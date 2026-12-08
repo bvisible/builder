@@ -117,8 +117,14 @@ const baseProps = computed(() => {
 		setModelValue:
 			props.setModelValue ||
 			((value: string | number | boolean) => blockController.setStyle(props.propertyKey, value)),
-		getPlaceholder:
-			props.getPlaceholder || (() => blockController.getCascadingStyle(props.propertyKey) ?? __("unset")), //// Neoffice
+		//// Neoffice — the word is translated where it is shown: the spacing controls get "unset" from cssUtils, which
+		//// compares it as a value (maintenance#1200).
+		getPlaceholder: () => {
+			const shown = props.getPlaceholder
+				? props.getPlaceholder()
+				: (blockController.getCascadingStyle(props.propertyKey) ?? "unset");
+			return shown === "unset" ? __("unset") : shown;
+		},
 	};
 });
 </script>
