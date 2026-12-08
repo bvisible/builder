@@ -136,7 +136,7 @@ const props = withDefaults(
 		getControlAttrs?: (variant: string | null) => Record<string, unknown>;
 	}>(),
 	{
-		placeholder: "unset",
+		placeholder: __("unset"), //// Neoffice
 		controlType: "style",
 		enableSlider: false,
 		unitOptions: () => [],

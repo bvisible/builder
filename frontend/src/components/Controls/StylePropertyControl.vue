@@ -118,7 +118,7 @@ const baseProps = computed(() => {
 			props.setModelValue ||
 			((value: string | number | boolean) => blockController.setStyle(props.propertyKey, value)),
 		getPlaceholder:
-			props.getPlaceholder || (() => blockController.getCascadingStyle(props.propertyKey) ?? "unset"),
+			props.getPlaceholder || (() => blockController.getCascadingStyle(props.propertyKey) ?? __("unset")), //// Neoffice
 	};
 });
 </script>

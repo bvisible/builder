@@ -14036,3 +14036,15 @@ msgstr "Une phrase sous le titre, dans la langue du site. Exemple : Posez-nous v
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json
 msgid "What the visitor reads once the message is sent. Leave empty for the form's own sentence."
 msgstr "Ce que le visiteur lit une fois le message envoyé. Laissez vide pour la phrase propre au formulaire."
+
+msgid "Ungrouped"
+msgstr "Non groupé"
+
+msgid "Mixed"
+msgstr "Mixte"
+
+msgid "unset"
+msgstr "non défini"
+
+msgid "loading…"
+msgstr "chargement…"

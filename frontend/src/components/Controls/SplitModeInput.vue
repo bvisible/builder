@@ -1,10 +1,11 @@
 <template>
 	<div class="flex w-full min-w-0 flex-col gap-2" v-bind="rootAttrs">
 		<div class="flex w-full min-w-0 gap-2">
+			<!-- //// Neoffice — « Mixed » goes through __() (maintenance#1200) -->
 			<Input
 				class="min-w-0 flex-1"
 				:modelValue="displayValue"
-				:placeholder="split && splitCount && !displayValue && modelValue ? 'Mixed' : placeholder"
+				:placeholder="split && splitCount && !displayValue && modelValue ? __('Mixed') : placeholder"
 				:type="type"
 				v-bind="controlAttrs"
 				@update:modelValue="setUniformValue" />

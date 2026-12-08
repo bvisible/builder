@@ -80,7 +80,7 @@ const props = withDefaults(
 		minValue: 0,
 		maxValue: null,
 		showInputAsOption: false,
-		placeholder: "unset",
+		placeholder: __("unset"), //// Neoffice
 		hideClearButton: false,
 	},
 );

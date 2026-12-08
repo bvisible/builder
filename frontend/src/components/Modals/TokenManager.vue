@@ -528,7 +528,8 @@ type Row = Partial<BuilderToken> & { id: string; isNew: boolean };
 type RowGroup = { group: string | null; open: boolean; rows: Row[] };
 type EditableField = "token_name" | "group" | "value" | "dark_value";
 
-const UNGROUPED_LABEL = "Ungrouped";
+//// Neoffice — the words left in English in the editor go through __() (maintenance#1200)
+const UNGROUPED_LABEL = __("Ungrouped");
 
 // row objects are reused across recomputes so that an open cell editor is never
 // rebuilt or stomped by a save round-trip

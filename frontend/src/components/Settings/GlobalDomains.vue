@@ -163,7 +163,7 @@ const dnsRecords = computed(() => {
 	records.push({
 		type: "A",
 		host: isSubdomain.value ? host : "@",
-		value: serverIP.value ?? "loading…",
+		value: serverIP.value ?? __("loading…"), //// Neoffice
 		copyValue: serverIP.value ?? "",
 		recommended: !isSubdomain.value,
 		hint: isSubdomain.value
