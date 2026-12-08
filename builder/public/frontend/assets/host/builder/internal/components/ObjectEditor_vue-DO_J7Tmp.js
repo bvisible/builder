@@ -1,0 +1,1 @@
+import{vr as e}from"../../../../blocks~72-CCzpviNt.js";export{e as default};
