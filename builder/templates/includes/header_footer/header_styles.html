@@ -910,6 +910,15 @@ document.addEventListener('DOMContentLoaded', function() {
 				closeMenu();
 			}
 		});
+
+		// //// Neoffice — a link to a place of this very page does not load anything: the menu stayed open over it and the
+		// //// page stayed locked. Such a link closes the menu; a link to another page needs nothing (maintenance#3342).
+		mobileMenu.addEventListener('click', function(e) {
+			const link = e.target.closest('a[href*="#"]');
+			if (link && link.pathname === location.pathname && link.host === location.host) {
+				closeMenu();
+			}
+		});
 	}
 
 	// //// Neoffice — priority navigation (the .site-nav__more rules above). Every
