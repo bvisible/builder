@@ -1,1 +1,0 @@
-import{A as e}from"../../../../../BlockPropertySections~10-Cl2uAoGb.js";export{e as default};

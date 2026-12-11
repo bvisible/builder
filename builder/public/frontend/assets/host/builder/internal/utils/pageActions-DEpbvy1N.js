@@ -1,0 +1,1 @@
+import{C as e,D as t,E as n,O as r,S as i,T as a,k as o,w as s,x as c}from"../../../../Settings~60-DQlJN_fO.js";export{c as FOLDER_PAGE_LIMIT,i as createPageIn,e as deletePage,s as folderPages,a as notifyPagesChanged,n as openPage,t as pageMenu,r as pagesVersion,o as shortTitle};

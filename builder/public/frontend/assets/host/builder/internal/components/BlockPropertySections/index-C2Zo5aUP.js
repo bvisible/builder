@@ -1,0 +1,1 @@
+import{t as e}from"../../../../../BlockPropertySections~10-BGsKs90q.js";export{e as propertySections};
