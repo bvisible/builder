@@ -53,3 +53,4 @@ builder.builder.patches.enable_image_generation_where_the_host_has_it # //// Neo
 builder.builder.patches.enable_the_hub_library_where_the_hub_is_set # //// Neoffice — the hub's blocks in the editor and in the sites Nora builds, on every instance that names a hub (2026-11-01)
 builder.builder.patches.connected_forms_speak_the_page_language # //// Neoffice — a connected form's button words in the page's language (2026-11-18)
 builder.builder.patches.think_over_the_site_brief_and_plan_on_the_host # //// Neoffice — the host's model thinks over the brief and the plan of every site it writes (2026-12-11)
+builder.builder.patches.turn_on_the_neoffice_editor_extension # //// Neoffice — our editor extension (builder_plugins) ships off, as upstream makes every app plugin: the update turns it on (2026-12-11)

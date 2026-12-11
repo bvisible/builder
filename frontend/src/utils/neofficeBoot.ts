@@ -39,3 +39,7 @@ export const showUsersTab = (): boolean => aiCapabilities().users_tab !== false;
 /** the model behind the assistant is the host's choice on a managed instance: a client sees
  * the assistant's name where the host's Administrator sees the picker */
 export const showModelPicker = (): boolean => aiCapabilities().model_picker !== false;
+
+/** our editor extension (builder/neoffice_editor), not the editor, registers what Neoffice adds to it: the site key
+ * `builder_neoffice_plugin`, off by default (builder/site_ai/editor_extension.py). Read by both sides of each moved item. */
+export const editorExtensionOn = (): boolean => capabilities().editor_extension === true;

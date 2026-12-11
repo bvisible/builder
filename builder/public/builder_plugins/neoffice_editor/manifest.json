@@ -1,0 +1,9 @@
+{
+	"v": 1,
+	"name": "neoffice/editor",
+	"label": "Neoffice",
+	"description": "Les outils de Neoffice dans l'éditeur : le thème du site, ses blocs, ses formulaires et la discussion avec Nora.",
+	"version": "1.0.0",
+	"entry": "main.js",
+	"icon": "icon.svg"
+}

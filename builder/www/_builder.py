@@ -68,13 +68,15 @@ def get_boot() -> dict:
 	# //// before any request. See builder/site_ai/capabilities.py and builder/plugins.py.
 	from builder.plugins import get_capabilities
 	from builder.site_ai.capabilities import ai_capabilities
+	from builder.site_ai.editor_extension import is_on as editor_extension_on
 
 	return {
 		# Frappe Cloud v2 signs the first user in without one, and onboarding asks for it
 		"is_password_needed": is_password_needed(),
 		"translated_messages": messages,
 		"assistant_name": ai_capabilities()["assistant_name"],  # //// Neoffice — see above
-		"capabilities": {**get_capabilities(), "ai": ai_capabilities()},
+		# //// Neoffice — editor_extension: whether our editor extension, not the editor, registers our items (key builder_neoffice_plugin)
+		"capabilities": {**get_capabilities(), "ai": ai_capabilities(), "editor_extension": editor_extension_on()},
 		# the trial card opens Cloud Settings with this context, so the SDK skips its own lookup
 		"cloud_settings": get_cloud_settings(),
 		# content blockers stop the Pulse client, so onboarding reads the server's verdict instead

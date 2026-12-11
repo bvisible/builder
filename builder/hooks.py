@@ -212,7 +212,17 @@ doc_events = {
 	"Website Profile": {
 		"on_trash": "builder.site_ai.nora.site_delete.on_profile_trash",
 	},
+	# //// Neoffice — our editor extension (neoffice/editor) does not turn off: the Neoffice tools of the editor live in it
+	# //// (builder.site_ai.editor_extension.keep_on, 2026-12-11; a Website Manager could turn it off in Settings → Plugins).
+	"Builder Plugin": {
+		"validate": "builder.site_ai.editor_extension.keep_on",
+	},
 }
+
+# //// Neoffice — added (2026-12-11): our editor extension, a project folder of this module (upstream's app plugins,
+# //// builder/plugins/app_plugins.py). CI builds it into public/builder_plugins/neoffice_editor and commits it; a server
+# //// never builds it. Plan: Obsidian Neoffice/Builder/Projet-Builder-v15/64-Plan-Nos-Ajouts-De-L-Editeur-En-Extension-Builder-2026-12-11.
+builder_plugins = ["neoffice_editor"]
 
 # Scheduled Tasks
 # ---------------

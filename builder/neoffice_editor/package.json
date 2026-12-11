@@ -1,0 +1,15 @@
+{
+	"name": "neoffice-editor",
+	"version": "1.0.0",
+	"private": true,
+	"description": "The editor extension of Neoffice, built by CI into builder/public/builder_plugins/neoffice_editor and committed; never built on a server.",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"build": "vite build"
+	},
+	"devDependencies": {
+		"frappe-builder-plugin-sdk": "link:../../frontend/plugin-sdk",
+		"vite": "5.4.21"
+	}
+}

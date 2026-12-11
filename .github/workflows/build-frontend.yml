@@ -10,8 +10,11 @@ on:
       - 'frontend/**'
       - 'package.json'
       - 'yarn.lock'
+      # //// Neoffice — our editor extension (builder_plugins hook): its sources rebuild it, its build does not
+      - 'builder/neoffice_editor/**'
       - '!**/node_modules/**'
       - '!builder/public/frontend/**'
+      - '!builder/public/builder_plugins/**'
       - '!builder/www/_builder.html'
 
 permissions:
@@ -68,11 +71,20 @@ jobs:
         # the skip gate.
         run: FORCE_REBUILD=1 yarn build
 
+      # //// Neoffice — our editor extension (builder/neoffice_editor), built here like the editor and committed with
+      # //// it: upstream's SDK chains a plugin's build into the root `build`, which would run Vite on every server at
+      # //// `bench build`. Its own lockfile, outside the workspaces: a server never installs it.
+      - name: Build the Neoffice editor extension
+        run: |
+          yarn --cwd builder/neoffice_editor install --frozen-lockfile
+          yarn --cwd builder/neoffice_editor build
+          test -f builder/public/builder_plugins/neoffice_editor/main.js
+
       - name: Commit artifacts
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add builder/public/frontend builder/www/_builder.html
+          git add builder/public/frontend builder/www/_builder.html builder/public/builder_plugins
           if git diff --cached --quiet; then
             echo "No artifact changes to commit"
             exit 0

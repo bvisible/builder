@@ -1,0 +1,131 @@
+# //// Neoffice — added file (no upstream equivalent): our editor extension, shipped by this app, turned on and kept on.
+"""Our editor extension (`builder/neoffice_editor`, manifest name `neoffice/editor`): upstream 1.40's `builder_plugins`
+hook declares it, CI builds it and commits the build, the update turns it on, nobody turns it off, and the site key
+`builder_neoffice_plugin` (off by default) chooses whether it or the editor registers what Neoffice adds."""
+
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import frappe
+
+from builder.site_ai import editor_extension
+
+MODULE = Path(frappe.get_app_path("builder"))
+PROJECT = MODULE / editor_extension.FOLDER
+BUILD = MODULE / "public" / "builder_plugins" / editor_extension.FOLDER
+
+
+class FakeRow:
+	"""A Builder Plugin row as `validate` sees it."""
+
+	def __init__(
+		self, plugin=editor_extension.PLUGIN, enabled=0, new=False, changed=("enabled",), source="App"
+	):
+		self.values = {"plugin": plugin, "enabled": enabled, "source": source}
+		self.new = new
+		self.changed = changed
+
+	def get(self, key):
+		return self.values.get(key)
+
+	def is_new(self):
+		return self.new
+
+	def has_value_changed(self, key):
+		return key in self.changed
+
+
+class TestTheExtensionIsShipped(unittest.TestCase):
+	def test_the_hook_names_the_project_folder(self):
+		self.assertIn(editor_extension.FOLDER, frappe.get_hooks("builder_plugins", app_name="builder"))
+
+	def test_the_project_manifest_is_read_as_upstream_reads_it(self):
+		from builder.plugins.package import parse_manifest
+
+		manifest = parse_manifest((PROJECT / "manifest.json").read_bytes())
+		self.assertEqual(manifest["name"], editor_extension.PLUGIN)
+		self.assertEqual(manifest["entry"], "main.js")
+
+	def test_the_build_is_committed_where_upstream_looks_for_it(self):
+		for name in ("main.js", "manifest.json", "icon.svg"):
+			self.assertTrue((BUILD / name).is_file(), name)
+
+	def test_a_server_never_builds_it(self):
+		# the root `build` is what `bench build --app builder` runs on a server
+		root = json.loads((MODULE.parent / "package.json").read_text())
+		self.assertNotIn(editor_extension.FOLDER, json.dumps(root["scripts"]))
+		self.assertNotIn(f"builder/{editor_extension.FOLDER}", root.get("workspaces", []))
+
+
+class TestTheKey(unittest.TestCase):
+	def on(self, conf):
+		with patch.object(frappe, "conf", frappe._dict(conf)):
+			return editor_extension.is_on()
+
+	def test_off_without_the_key(self):
+		self.assertFalse(self.on({}))
+
+	def test_on_with_the_key(self):
+		self.assertTrue(self.on({"builder_neoffice_plugin": 1}))
+
+	def test_a_zero_written_as_text_is_off(self):
+		# `bench set-config` without -p writes "0" as text, and a text is true
+		self.assertFalse(self.on({"builder_neoffice_plugin": "0"}))
+
+
+class TestTheLock(unittest.TestCase):
+	def test_ours_does_not_turn_off(self):
+		with self.assertRaises(frappe.ValidationError):
+			editor_extension.keep_on(FakeRow(enabled=0))
+
+	def test_the_sync_may_create_it_off(self):
+		editor_extension.keep_on(FakeRow(enabled=0, new=True))
+
+	def test_it_may_turn_on(self):
+		editor_extension.keep_on(FakeRow(enabled=1))
+
+	def test_a_save_that_leaves_it_off_is_not_a_change(self):
+		editor_extension.keep_on(FakeRow(enabled=0, changed=()))
+
+	def test_the_sync_may_take_a_dev_row_over_turned_off(self):
+		# AppPlugin.sync turns off a row a dev server made; the update turns it back on
+		editor_extension.keep_on(FakeRow(enabled=0, source="App", changed=("enabled", "source")))
+
+	def test_another_plugin_turns_off_as_upstream_lets_it(self):
+		editor_extension.keep_on(FakeRow(plugin="someone/else", enabled=0))
+
+	def test_the_hook_is_declared(self):
+		events = frappe.get_hooks("doc_events", app_name="builder").get("Builder Plugin", {})
+		self.assertIn("builder.site_ai.editor_extension.keep_on", events.get("validate", []))
+
+
+class TestTheUpdateTurnsItOn(unittest.TestCase):
+	def turn_on(self, row):
+		with (
+			patch("builder.plugins.app_plugins.sync_app_plugins") as sync,
+			patch("builder.plugins.access.find_installation", return_value=row),
+			patch.object(frappe.db, "set_value") as set_value,
+		):
+			name = editor_extension.turn_on()
+		return sync, set_value, name
+
+	def test_the_row_is_synced_then_enabled(self):
+		sync, set_value, name = self.turn_on("neoffice-editor-row")
+		sync.assert_called_once()
+		set_value.assert_called_once_with("Builder Plugin", "neoffice-editor-row", "enabled", 1)
+		self.assertEqual(name, "neoffice-editor-row")
+
+	def test_nothing_is_written_when_the_hook_names_no_such_plugin(self):
+		_sync, set_value, name = self.turn_on(None)
+		set_value.assert_not_called()
+		self.assertIsNone(name)
+
+	def test_the_patch_runs_after_the_model_sync(self):
+		patches = (MODULE / "patches.txt").read_text()
+		after = patches.split("[post_model_sync]", 1)[1]
+		self.assertIn("builder.builder.patches.turn_on_the_neoffice_editor_extension", after)
+		from builder.builder.patches import turn_on_the_neoffice_editor_extension
+
+		self.assertTrue(callable(turn_on_the_neoffice_editor_extension.execute))
