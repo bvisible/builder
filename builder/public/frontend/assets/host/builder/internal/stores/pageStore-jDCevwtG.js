@@ -1,0 +1,1 @@
+import{c as e,s as t}from"../../../../createRegistry~75-qfRY-U3s.js";export{t as DETACHED_PREVIEW_CHANNEL,e as default};

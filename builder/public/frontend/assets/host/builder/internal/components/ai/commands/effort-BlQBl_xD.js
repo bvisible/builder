@@ -1,1 +1,0 @@
-import{A as e,O as t,k as n}from"../../../../../../BuilderAIChatPanel~12-I4mB3Ucb.js";export{t as EFFORTS,n as effortLabel,e as effortLevel};
