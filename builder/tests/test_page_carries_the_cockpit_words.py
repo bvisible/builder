@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.translate import get_translations_from_apps, get_user_translations
+from frappe.translate import get_all_translations, get_translations_from_apps, get_user_translations
 
 from builder.www import _builder
 
@@ -33,3 +33,11 @@ class TestTheCockpitWordsReachBuilder(FrappeTestCase):
 		messages = self.boot_messages()
 		expected = {source: users.get(source, translated) for source, translated in own.items()}
 		self.assertEqual({source: messages.get(source) for source in own}, expected)
+
+	def test_a_word_builder_leaves_to_another_app_is_the_desks(self):
+		# « Disable » (Settings, Extensions): Builder's catalog leaves it to the app that translates it on the
+		# desk, and the editor showed it in English (11.12). See desk_words.
+		desk = get_all_translations("fr").get("Disable")
+		if not desk or desk == "Disable":
+			self.skipTest("no app of this site translates « Disable »")
+		self.assertNotEqual(self.boot_messages().get("Disable", "Disable"), "Disable")

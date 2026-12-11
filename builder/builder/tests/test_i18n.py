@@ -10,7 +10,18 @@ from frappe.tests.utils import FrappeTestCase
 # //// Neoffice — cockpit_catalogs: the catalogs the boot carries (test_boot_carries_only_builder_translations);
 # //// nora_chat_boot, strings_of: Nora's one conversation in the Chat tab (13.11).
 # //// desk_defaults: what the cards to validate read of the desk (13.11).
-from builder.www._builder import cockpit_catalogs, desk_defaults, get_boot, nora_chat_boot, strings_of
+# //// builder_strings, desk_words, words_left_to_the_desk: the desk's word for a string Builder leaves to another
+# //// app (11.12).
+from builder.www._builder import (
+	builder_strings,
+	cockpit_catalogs,
+	desk_defaults,
+	desk_words,
+	get_boot,
+	nora_chat_boot,
+	strings_of,
+	words_left_to_the_desk,
+)
 
 FRONTEND_SRC = os.path.join("frontend", "src")
 
@@ -186,3 +197,41 @@ class TestI18n(FrappeTestCase):
 			strings_of([code], catalog),
 			{"Stop": "Arrêter", "{0} steps:Nora's steps": "{0} étapes", "Working…": "Au travail…"},
 		)
+
+	# //// Neoffice — the desk's word for a string Builder leaves to the apps that translate it (desk_words, 11.12).
+	def test_the_editor_takes_the_desks_word_only_for_builders_untranslated_strings(self):
+		desk = {
+			"Disable": "Désactiver",
+			"Publish": "Publier ailleurs",
+			"Run:Page change": "Lancer",
+			"Invoice": "Facture",
+		}
+		own = {"Publish": "Publier"}
+		strings = ["Disable", "Nowhere", "Publish", "Run", "Run:Page change"]
+		with (
+			patch("builder.www._builder.builder_strings", return_value=strings),
+			patch(
+				"frappe.translate.get_translations_from_apps",
+				side_effect=lambda lang, apps=None: own if apps else desk,
+			) as from_apps,
+		):
+			words = words_left_to_the_desk("fr")
+		# Builder's own word stays (« Publish »); a word Builder never says is not carried (« Invoice »)
+		self.assertEqual(words, {"Disable": "Désactiver", "Run:Page change": "Lancer"})
+		# the desk's catalogs are every app's, the editor's own the three it loads
+		self.assertEqual(from_apps.call_args_list[0].args, ("fr",))
+		self.assertEqual(from_apps.call_args_list[1].args, ("fr", cockpit_catalogs()))
+
+	def test_english_carries_no_desk_words(self):
+		with patch("builder.www._builder.words_left_to_the_desk") as left:
+			self.assertEqual(desk_words("en"), {})
+		left.assert_not_called()
+
+	def test_builder_strings_are_its_template(self):
+		strings = set(builder_strings())
+		self.assertIn("All Pages", strings)
+		self.assertIn("Disable", strings)
+		# a string said with a context, keyed as __ looks it up, and the plain one it falls back to
+		self.assertIn("script:Page change", strings)
+		self.assertIn("script", strings)
+		self.assertNotIn("Invoice", strings)

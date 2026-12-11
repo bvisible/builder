@@ -57,6 +57,9 @@ def get_boot() -> dict:
 	# //// Without them « Search… », « Favorites », « Collapse menu » stayed English on /builder (07.10).
 	# //// Builder's own catalog comes last, so its words keep its translations.
 	messages = get_translations_from_apps(lang, cockpit_catalogs())
+	# //// Neoffice — and, under them, the desk's word for each string of Builder's own they leave untranslated
+	# //// (see desk_words): « Disable », « Video », « Your trial has ended » stayed English on /builder (11.12).
+	messages = {**desk_words(lang), **messages}
 	messages.update(get_user_translations(lang) or {})
 	# //// Neoffice — the Chat tab draws Nora's one conversation (see nora_chat_boot): its files, and only
 	# //// its own strings, under the cockpit's and Builder's, which keep their words.
@@ -119,6 +122,57 @@ def cockpit_catalogs() -> list:
 	"""The apps whose translations /builder carries: the cockpit's, then Builder's own."""
 	installed = set(frappe.get_installed_apps())
 	return [app for app in ("frappe", "neoffice_theme") if app in installed] + ["builder"]
+
+
+# //// Neoffice — added functions (see get_boot). Builder's catalog leaves a bare word empty when another app of the
+# //// bench already translates it: Frappe merges every catalog into one dictionary, so a word of ours would override
+# //// theirs across the desk (neoffice-devops scripts/translate/fill_po_in_place.py, `todo`). The desk shows such a
+# //// word in French; the editor, which loads three catalogs only, showed it in English. Here the editor takes the
+# //// desk's own word for the strings Builder says, and for those only: the whole catalogs of erpnext, crm or hrms
+# //// would weigh megabytes on every opening, and nothing in any catalog changes, so the desk stays as it is.
+def desk_words(lang: str) -> dict:
+	"""The desk's translation of each string of Builder's own that the editor's catalogs leave untranslated."""
+	if not lang or lang == "en":
+		return {}
+	# cleared with the site's cache (bench clear-cache, migrate), as the desk's own merged dictionary is
+	return frappe.cache().hget("builder_editor_desk_words", lang, lambda: words_left_to_the_desk(lang))
+
+
+def words_left_to_the_desk(lang: str) -> dict:
+	"""{string Builder says: the desk's translation}, for the strings frappe, the theme and Builder leave untranslated."""
+	from frappe import translate
+
+	# every app's catalog in the desk's order; the users' translations ride on top of the boot, as before
+	desk = translate.get_translations_from_apps(lang)
+	own = translate.get_translations_from_apps(lang, cockpit_catalogs())
+	return {key: desk[key] for key in builder_strings() if key in desk and key not in own}
+
+
+def builder_strings() -> list:
+	"""Every string Builder says, keyed as the editor's __ looks it up: its template locale/main.pot, read once."""
+	import os
+
+	path = frappe.get_app_path("builder", "locale", "main.pot")
+	try:
+		stamp = str(os.path.getmtime(path))
+	except OSError:
+		return []
+
+	def build() -> list:
+		from babel.messages.pofile import read_po
+
+		keys = set()
+		with open(path, "rb") as handle:
+			for message in read_po(handle):
+				if not message.id or not isinstance(message.id, str):
+					continue
+				# a string said with a context falls back to the plain one, in the editor's __ as on the desk
+				keys.add(message.id)
+				if message.context:
+					keys.add(f"{message.id}:{message.context}")
+		return sorted(keys)
+
+	return frappe.cache().hget("builder_editor_strings", stamp, build)
 
 
 # //// Neoffice — added functions (see get_boot). Nora's one conversation in the editor's Chat tab.
