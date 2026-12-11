@@ -1,1 +1,0 @@
-import{i as e}from"../../../../../TemplateGallery~67-CEDopKD4.js";export{e as default};

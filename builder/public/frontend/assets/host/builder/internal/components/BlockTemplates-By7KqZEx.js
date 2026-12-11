@@ -1,0 +1,1 @@
+import{Bt as e,zt as t}from"../../../../LeftPanelTabs~44-BdeI2FMI.js";export{t as blockTemplates,e as getBlockTemplateSections};

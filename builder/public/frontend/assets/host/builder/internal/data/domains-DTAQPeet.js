@@ -1,0 +1,1 @@
+import{n as e}from"../../../../GlobalDomains~30-DGqowlgm.js";export{e as useDomains};
