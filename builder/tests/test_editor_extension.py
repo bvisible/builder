@@ -53,6 +53,23 @@ class TestTheExtensionIsShipped(unittest.TestCase):
 		for name in ("main.js", "manifest.json", "icon.svg"):
 			self.assertTrue((BUILD / name).is_file(), name)
 
+	def test_it_imports_only_what_the_editor_serves(self):
+		# a module upstream renames or removes would make the import throw, and every item the extension
+		# registers would be gone without a sound. The editor serves `builder/internal/<path>` for each
+		# frontend/src/<path>.ts and <path>.vue (frontend/vite/hostModules.mjs); read from the sources, not
+		# from the committed import map, which CI rewrites only after the commit that adds a module
+		src = MODULE.parent / "frontend" / "src"
+		code = (BUILD / "main.js").read_text(encoding="utf-8")
+		imported = set(re.findall(r'(?:from|import)\s*"([^"]+)"', code))
+		self.assertIn("builder/internal/utils/neofficeBoot", imported)
+		missing = []
+		for name in sorted(imported - {"builder"}):
+			path = name.removeprefix("builder/internal/")
+			served = (src / path).is_file() if path.endswith(".vue") else (src / f"{path}.ts").is_file()
+			if path == name or path in ("main", "main.ts") or not served:
+				missing.append(name)
+		self.assertEqual(missing, [])
+
 	def test_a_server_never_builds_it(self):
 		# the root `build` is what `bench build --app builder` runs on a server
 		root = json.loads((MODULE.parent / "package.json").read_text())

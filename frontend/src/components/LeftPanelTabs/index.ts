@@ -4,14 +4,14 @@ import BlocksTab from "@/components/LeftPanelTabs/BlocksTab.vue";
 import CodeTab from "@/components/LeftPanelTabs/CodeTab.vue";
 import LayersTab from "@/components/LeftPanelTabs/LayersTab.vue";
 //// Neoffice — see the Site blocks tab below.
-import SiteBlocksPanel from "@/components/SiteBlocksPanel.vue";
+import { siteBlocksTab } from "@/components/neofficeEditorItems";
 import useBuilderStore from "@/stores/builderStore";
 import { createRegistry, type RegistryItem } from "@/utils/createRegistry";
 import type { KeyboardShortcutCombo } from "frappe-ui";
 import { defineAsyncComponent, type Component } from "vue";
 import { __ } from "@/translation";
-//// Neoffice — see the Chat tab below.
-import { assistantName } from "@/utils/neofficeBoot";
+//// Neoffice — see the Site blocks and Chat tabs below.
+import { assistantName, editorExtensionOn } from "@/utils/neofficeBoot";
 import NoraOrb from "@/components/Icons/NoraOrb.vue";
 import { hasNoraChat } from "@/utils/noraChatHost";
 
@@ -91,17 +91,9 @@ leftPanelTabs.register({
 	isActive: () => builderStore.showTokenManager,
 });
 
-//// Neoffice — the site's live blocks (builder/site_ai/components.py, 2026-09-15). NOT the
-//// Components tab above, which holds blocks a user designed: these are provided by the apps and
-//// they draw the site's own data — its products, its brands, its hours, its posts.
-leftPanelTabs.register({
-	name: "SiteBlocks",
-	label: __("Site blocks"),
-	icon: "lucide-layout-template",
-	component: SiteBlocksPanel,
-	shortcut: { key: "b", ctrl: true, shift: true },
-	lazy: true,
-});
+//// Neoffice — the site's live blocks and forms (components/neofficeEditorItems.ts), before Chat. Under the key
+//// builder_neoffice_plugin our editor extension registers the tab instead (builder/neoffice_editor).
+if (!editorExtensionOn()) leftPanelTabs.register(siteBlocksTab);
 
 leftPanelTabs.register({
 	name: "Chat",

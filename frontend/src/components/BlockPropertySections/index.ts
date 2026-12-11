@@ -21,6 +21,8 @@ import transitionSection from "@/components/BlockPropertySections/TransitionSect
 import typographySection from "@/components/BlockPropertySections/TypographySection";
 import videoOptionsSection from "@/components/BlockPropertySections/VideoOptionsSection";
 import { createRegistry, type RegistryItem } from "@/utils/createRegistry";
+//// Neoffice — see the first entry of `sections` below.
+import { editorExtensionOn } from "@/utils/neofficeBoot";
 import type { Component, ComputedRef } from "vue";
 
 export type BlockProperty = {
@@ -41,8 +43,9 @@ export type PropertySection = RegistryItem & {
 export const propertySections = createRegistry<PropertySection>();
 
 const sections = [
-	//// Neoffice — first, so a block that carries a component's tag shows the way to its options before its raw HTML
-	siteComponentSection,
+	//// Neoffice — first, so a block that carries a component's tag shows the way to its options before its raw HTML.
+	//// Under the key builder_neoffice_plugin our editor extension registers it, first too (builder/neoffice_editor).
+	...(editorExtensionOn() ? [] : [siteComponentSection]),
 	standardPropsInputSection,
 	collectionOptionsSection,
 	linkSection,
