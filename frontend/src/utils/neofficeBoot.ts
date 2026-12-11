@@ -3,6 +3,8 @@
 //// get_boot). Registry conditions read these at module load, so they must be synchronous: the
 //// values are inlined by _builder.html before the app script runs. The vite dev server has no boot,
 //// hence the permissive defaults.
+import { editorDemo } from "@/utils/editorDemo";
+
 export type AICapabilities = {
 	assistant_name: string;
 	managed: boolean;
@@ -43,6 +45,18 @@ export const showModelPicker = (): boolean => aiCapabilities().model_picker !== 
 /** the manifest name of our editor extension (builder/neoffice_editor), which does not turn off */
 export const EDITOR_EXTENSION = "neoffice/editor";
 
+/** the editor loads no plugin in its demo, nor in a browser where its person turned plugins off (data/plugins.ts,
+ * `builderPluginsDisabled`): there the editor registers our items itself, or they would be gone */
+const pluginsLoadHere = (): boolean => {
+	if (editorDemo) return false;
+	try {
+		return window.localStorage.getItem("builderPluginsDisabled") !== "true";
+	} catch {
+		return true;
+	}
+};
+
 /** our editor extension (builder/neoffice_editor), not the editor, registers what Neoffice adds to it: the site key
- * `builder_neoffice_plugin`, off by default (builder/site_ai/editor_extension.py). Read by both sides of each moved item. */
-export const editorExtensionOn = (): boolean => capabilities().editor_extension === true;
+ * `builder_neoffice_plugin`, off by default (builder/site_ai/editor_extension.py), where plugins load. Read by both
+ * sides of each moved item, so exactly one of them registers it. */
+export const editorExtensionOn = (): boolean => capabilities().editor_extension === true && pluginsLoadHere();

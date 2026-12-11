@@ -1,1 +1,1 @@
-import{editorExtensionOn as t}from"builder/internal/utils/neofficeBoot";const i={install(){t()}};export{i as default};
+import{settingsItems as t}from"builder";import{addNeofficePanes as o}from"builder/internal/components/Settings/neoffice";import{editorExtensionOn as e}from"builder/internal/utils/neofficeBoot";const m={install(){e()&&o(t)}};export{m as default};

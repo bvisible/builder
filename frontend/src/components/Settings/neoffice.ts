@@ -11,7 +11,7 @@
 import type { SettingsItem } from "@/components/Settings";
 import { __ } from "@/translation";
 import type { createRegistry } from "@/utils/createRegistry";
-import { isManagedAI, showUsersTab } from "@/utils/neofficeBoot";
+import { editorExtensionOn, isManagedAI, showUsersTab } from "@/utils/neofficeBoot";
 import { defineAsyncComponent, type Component } from "vue";
 
 type SettingsPane = Omit<SettingsItem, "component"> & { load: () => Promise<{ default: Component }> };
@@ -51,7 +51,14 @@ const withComponent = (pane: SettingsPane): SettingsItem => ({
 	component: defineAsyncComponent(pane.load),
 });
 
+/** the editor's own call (./index.ts): while our editor extension registers the panes (key builder_neoffice_plugin),
+ * the editor leaves them to it */
 export function registerNeofficePanes(registry: SettingsRegistry) {
+	if (!editorExtensionOn()) addNeofficePanes(registry);
+}
+
+/** the panes and the take-overs, from the editor (key off) or from our editor extension (builder/neoffice_editor) */
+export function addNeofficePanes(registry: SettingsRegistry) {
 	panes.forEach((pane) => registry.register(withComponent(pane)));
 
 	// re-registering under an existing name keeps its slot and takes the entry over
