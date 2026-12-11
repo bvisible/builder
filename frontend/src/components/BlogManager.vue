@@ -1,5 +1,6 @@
 <!-- //// Neoffice — added file (no upstream equivalent): the Articles screen (the blog app's own admin is
-     //// the desk, which the Studio hides). Neoffice-only screen. First commit 45e67b23 2026-08-04. -->
+     //// the desk, which the Studio hides). Neoffice-only screen. First commit 45e67b23 2026-08-04; a dashboard
+     //// view since 2026-12-11. -->
 <template>
 	<!-- The blog app administers itself through the Frappe desk, which the Studio
 	     hides. Without this screen, enabling the blog gives an owner a site
@@ -174,8 +175,13 @@
 </template>
 <script setup lang="ts">
 import { __ } from "@/translation";
+import type { DashboardItemProps } from "@/components/DashboardItems";
 import { Button, createResource, FormControl, Switch, toast } from "frappe-ui";
 import { computed, onMounted, reactive, ref, watch } from "vue";
+
+// a view of the dashboard beside All Pages (/dashboard/articles). Its props are declared, unused, so they are not
+// written onto the root element as attributes
+defineProps<DashboardItemProps>();
 
 const API = "builder.blog_api";
 

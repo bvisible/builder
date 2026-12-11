@@ -8,11 +8,13 @@
 //// itself, as before; on, the editor steps aside and this extension registers them. The items still
 //// live in frontend/src and are reached through the editor's own modules (`builder/internal/...`), so
 //// there is one copy of each; they come into this folder once the key is on everywhere.
-import { leftPanelTabs, propertySections, settingsItems, toolbarItems } from "builder";
+import { dashboardItems, leftPanelTabs, propertySections, settingsItems, toolbarItems } from "builder";
 import siteComponentSection from "builder/internal/components/BlockPropertySections/SiteComponentSection";
 import standardPropsInputSection from "builder/internal/components/BlockPropertySections/StandardPropsInputSection";
 import {
+	articlesView,
 	isChat,
+	mediaView,
 	neofficeChatTab,
 	siteBlocksTab,
 	websiteOnlineItem,
@@ -34,5 +36,8 @@ export default {
 		// L4: Nora's conversation in upstream's Chat tab, same name and slot (upstream's Bob panel where nora is not)
 		const chat = leftPanelTabs.all.value.find(isChat);
 		if (chat) leftPanelTabs.register(neofficeChatTab(chat));
+		// Media and Articles, views of the dashboard beside All Pages (11.12, they were dialogs)
+		dashboardItems.register(mediaView);
+		dashboardItems.register(articlesView);
 	},
 };

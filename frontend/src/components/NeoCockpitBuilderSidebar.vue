@@ -10,7 +10,6 @@
 			@failed="failed = true"
 		/>
 		<!-- the fallback DashboardSidebar mounts its own, so only here -->
-		<MediaLibrary v-model="showMedia" />
 		<ThemeDialog v-model="showTheme" />
 	</template>
 </template>
@@ -35,8 +34,7 @@ import { useDashboardState } from "@/composables/useDashboardState";
 import { useRoute, useRouter } from "vue-router";
 import { computed, defineAsyncComponent, ref } from "vue";
 
-// loaded on demand: most visits never open them
-const MediaLibrary = defineAsyncComponent(() => import("@/components/MediaLibrary.vue"));
+// loaded on demand: most visits never open it
 const ThemeDialog = defineAsyncComponent(() => import("@/components/ThemeDialog.vue"));
 
 const router = useRouter();
@@ -44,7 +42,6 @@ const route = useRoute();
 const builderStore = useBuilderStore();
 const { showSettingsDialog, settingsTab } = useDashboardState();
 const failed = ref(false);
-const showMedia = ref(false);
 const showTheme = ref(false);
 
 const surfaceApp = {
@@ -83,16 +80,6 @@ const contextNav = computed(() => {
 						if (route.params.item) router.push({ name: "home" });
 					},
 				},
-				// the views an editor plugin adds beside All Pages (dashboardItems), as upstream's sidebar
-				// lists them; the cockpit only draws lucide class names, so a component icon gets the plugin one
-				...dashboardItems.visible.value.map((item) => ({
-					label: item.label,
-					icon: typeof item.icon === "string" ? item.icon : "lucide-puzzle",
-					active: route.params.item === item.name,
-					onClick: () => {
-						router.push({ name: "dashboard-item", params: { item: item.name } });
-					},
-				})),
 				{
 					label: __("Create with AI"),
 					icon: "lucide-sparkles",
@@ -111,15 +98,17 @@ const contextNav = computed(() => {
 						showTheme.value = true;
 					},
 				},
-				{
-					label: __("Media"),
-					icon: "lucide-image",
+				// the views of the dashboard (dashboardItems), as upstream's sidebar lists them: ours, Media and
+				// Articles (components/neofficeEditorItems.ts), where Media's dialog sat, then those a plugin adds.
+				// The cockpit only draws lucide class names, so a component icon gets the plugin one
+				...dashboardItems.visible.value.map((item) => ({
+					label: item.label,
+					icon: typeof item.icon === "string" ? item.icon : "lucide-puzzle",
+					active: route.params.item === item.name,
 					onClick: () => {
-						// which images the site holds, where each one is used, and
-						// which links lead nowhere — none of it was visible before
-						showMedia.value = true;
+						router.push({ name: "dashboard-item", params: { item: item.name } });
 					},
-				},
+				})),
 				{
 					label: __("Settings"),
 					icon: "lucide-settings",

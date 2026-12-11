@@ -2,15 +2,17 @@
 //// each item. While the key builder_neoffice_plugin is off the editor registers them itself (the marked lines of
 //// each registry's index.ts); when it is on our editor extension does (builder/neoffice_editor). Both sides read
 //// editorExtensionOn() (utils/neofficeBoot.ts), so exactly one of them registers an item.
+import type { DashboardItem } from "@/components/DashboardItems";
 import NoraOrb from "@/components/Icons/NoraOrb.vue";
 import type { LeftPanelTab } from "@/components/LeftPanelTabs";
 import SiteBlocksPanel from "@/components/SiteBlocksPanel.vue";
 import type { ToolbarItem } from "@/components/ToolbarItems";
 import WebsiteOnlineToggle from "@/components/WebsiteOnlineToggle.vue";
 import { __ } from "@/translation";
-import { assistantName } from "@/utils/neofficeBoot";
+import { assistantName, capabilities } from "@/utils/neofficeBoot";
 import { hasNoraChat } from "@/utils/noraChatHost";
-import { defineAsyncComponent } from "vue";
+import { call } from "frappe-ui";
+import { defineAsyncComponent, ref } from "vue";
 
 /**
  * The whole-site on/off switch (b4400516), left of Publish. Upstream publishes page by page and has no notion of a
@@ -56,3 +58,35 @@ export const neofficeChatTab = (upstream: LeftPanelTab): LeftPanelTab => ({
 	),
 	minWidth: 420,
 });
+
+/**
+ * The site's images and where each one is used, and the links that lead nowhere (798e7817). A view of the dashboard
+ * since 11.12 (Jérémy: "Oui, en vues"), no longer a dialog: /dashboard/media, its Links tab /dashboard/media/links.
+ */
+export const mediaView: DashboardItem = {
+	name: "media",
+	label: __("Media"),
+	icon: "lucide-image",
+	component: defineAsyncComponent(() => import("@/components/MediaLibrary.vue")),
+};
+
+// the boot says whether the blog plugin is on; Settings > Site plugins announces a change, and the entry follows it
+// without a reload. An unknown state shows the entry, as the sidebar always did
+const blogOn = ref(capabilities().blog !== false);
+window.addEventListener("unpress:capabilities-changed", () => {
+	call("builder.plugins.get_capabilities")
+		.then((state: Record<string, boolean> | null) => (blogOn.value = state?.blog !== false))
+		.catch(() => {});
+});
+
+/**
+ * The blog's articles, written by hand or by the AI (45e67b23): the blog app administers itself in the desk, which
+ * the Studio hides. A view of the dashboard since 11.12 (/dashboard/articles), while the blog plugin is on.
+ */
+export const articlesView: DashboardItem = {
+	name: "articles",
+	label: __("Articles"),
+	icon: "lucide-newspaper",
+	component: defineAsyncComponent(() => import("@/components/BlogManager.vue")),
+	condition: () => blogOn.value,
+};

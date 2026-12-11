@@ -20,18 +20,12 @@
 				<SidebarItem :label="__('Settings')" @click="showSettingsDialog = true">
 					<template #prefix><SettingsIcon class="size-4" /></template>
 				</SidebarItem>
-				<!-- //// Neoffice — added entries: Create with AI (0ab11671), Theme (050b8aa3), Media (798e7817)
-				     //// and Articles (45e67b23, hidden when the blog plugin is off). Upstream's sidebar lists
-				     //// pages only. This native sidebar is the fallback of NeoCockpitBuilderSidebar, which
-				     //// offers the same entries inside the cockpit. -->
+				<!-- //// Neoffice — added entries: Create with AI (0ab11671) and Theme (050b8aa3). Media and
+				     //// Articles are views of the dashboard since 11.12, listed above with dashboardItems
+				     //// (components/neofficeEditorItems.ts). This native sidebar is the fallback of
+				     //// NeoCockpitBuilderSidebar, which offers the same entries inside the cockpit. -->
 				<SidebarItem :label="__('Create with AI')" icon="lucide-sparkles" @click="startSiteCreation()" />
 				<SidebarItem :label="__('Theme')" icon="lucide-palette" @click="showTheme = true" />
-				<SidebarItem :label="__('Media')" icon="lucide-image" @click="showMedia = true" />
-				<SidebarItem
-					v-if="capabilities.blog !== false"
-					:label="__('Articles')"
-					icon="lucide-newspaper"
-					@click="showBlog = true" />
 			</nav>
 
 			<div class="mt-5 flex h-7 items-center justify-between">
@@ -114,9 +108,7 @@
 	</Sidebar>
 	<!-- //// Neoffice — the Settings dialog upstream rendered HERE lives in PageBuilderDashboard, because
 	     //// the cockpit replaces this sidebar and the dialog must stay reachable (575f427e); its open
-	     //// state is the shared one in useDashboardState. Below, the modals our entries open. -->
-	<MediaLibrary v-model="showMedia" />
-	<BlogManager v-model="showBlog" />
+	     //// state is the shared one in useDashboardState. Below, the Theme dialog our entry opens. -->
 	<ThemeDialog v-model="showTheme" />
 </template>
 <script lang="ts" setup>
@@ -154,10 +146,8 @@ import { computed, defineAsyncComponent, h, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 //// Neoffice — upstream imports reka-ui's DialogDescription and DialogTitle here: they went with the dialog (see above)
 
-//// Neoffice — the three screens our entries open, lazily: each pulls in its own chunk and most
-//// visits never open them. BuilderSettings is no longer imported here (575f427e).
-const MediaLibrary = defineAsyncComponent(() => import("@/components/MediaLibrary.vue"));
-const BlogManager = defineAsyncComponent(() => import("@/components/BlogManager.vue"));
+//// Neoffice — the Theme dialog our entry opens, lazily: it pulls in its own chunk and most visits never
+//// open it. BuilderSettings is no longer imported here (575f427e).
 const ThemeDialog = defineAsyncComponent(() => import("@/components/ThemeDialog.vue"));
 const isDark = useDark({
 	attribute: "data-theme",
@@ -168,26 +158,8 @@ const builderStore = useBuilderStore();
 //// at the bottom of this file (575f427e).
 const { showTemplatesDialog, showSettingsDialog } = useDashboardState();
 const renamingFolder = ref("");
-//// Neoffice — state of our entries (see the template).
-const showMedia = ref(false);
-const showBlog = ref(false);
+//// Neoffice — state of our Theme entry (see the template).
 const showTheme = ref(false);
-
-// What this bench is allowed to show. A plugin the owner turned off must not
-// leave a dead button behind — and `!== false` is deliberate: an unknown
-// plugin, or a bench whose registry has not synced yet, stays visible.
-const capabilities = ref<Record<string, boolean>>({});
-const capabilitiesResource = createResource({
-	url: "builder.plugins.get_capabilities",
-	auto: true,
-	onSuccess(data: Record<string, boolean>) {
-		capabilities.value = data || {};
-	},
-	onError() {
-		capabilities.value = {};
-	},
-});
-window.addEventListener("unpress:capabilities-changed", () => capabilitiesResource.reload());
 const route = useRoute();
 const router = useRouter();
 const activeItem = computed(() => route.params.item);

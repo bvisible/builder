@@ -70,6 +70,28 @@ class TestTheExtensionIsShipped(unittest.TestCase):
 				missing.append(name)
 		self.assertEqual(missing, [])
 
+	def test_each_item_has_its_two_registrations(self):
+		# one copy of each item (components/neofficeEditorItems.ts), registered by the editor while the key is off and by
+		# the extension when it is on: an item that only one side registers is gone on the other, without a sound
+		src = MODULE.parent / "frontend" / "src"
+		items = src / "components" / "neofficeEditorItems.ts"
+		code = items.read_text(encoding="utf-8")
+		exported = set(re.findall(r"^export const (\w+)", code, re.M)) - {"isChat"}
+		self.assertIn("mediaView", exported)
+		extension = (PROJECT / "src" / "main.ts").read_text(encoding="utf-8")
+		editor = "\n".join(
+			path.read_text(encoding="utf-8")
+			for path in src.rglob("*.ts")
+			if path != items and not path.name.endswith((".test.ts", ".d.ts"))
+		)
+		missing = [
+			f"{name} ({side})"
+			for name in sorted(exported)
+			for side, code in (("extension", extension), ("editor", editor))
+			if not re.search(rf"\b{name}\b", code)
+		]
+		self.assertEqual(missing, [])
+
 	def test_a_server_never_builds_it(self):
 		# the root `build` is what `bench build --app builder` runs on a server
 		root = json.loads((MODULE.parent / "package.json").read_text())
