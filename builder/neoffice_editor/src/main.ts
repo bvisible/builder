@@ -8,8 +8,9 @@
 //// itself, as before; on, the editor steps aside and this extension registers them. The items still
 //// live in frontend/src and are reached through the editor's own modules (`builder/internal/...`), so
 //// there is one copy of each; they come into this folder once the key is on everywhere.
-import { settingsItems } from "builder";
+import { settingsItems, toolbarItems } from "builder";
 import { addNeofficePanes } from "builder/internal/components/Settings/neoffice";
+import WebsiteOnlineToggle from "builder/internal/components/WebsiteOnlineToggle.vue";
 import { editorExtensionOn } from "builder/internal/utils/neofficeBoot";
 
 export default {
@@ -17,5 +18,12 @@ export default {
 		if (!editorExtensionOn()) return;
 		// L1: the Theme, Social and Site plugins panes, and the managed-instance rules of the AI and Users panes
 		addNeofficePanes(settingsItems);
+		// L2: the whole-site on/off switch, left of Publish
+		toolbarItems.register({
+			name: "website-online",
+			region: "right",
+			component: WebsiteOnlineToggle,
+			before: "publish",
+		});
 	},
 };

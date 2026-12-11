@@ -24,6 +24,7 @@ import { __ } from "@/translation";
  * dashboard (page list) gets the cockpit — the full-screen page editor is
  * left untouched. Recipe: neoffice ADR-015.
  */
+import { dashboardItems } from "@/components/DashboardItems";
 import DashboardSidebar from "@/components/DashboardSidebar.vue";
 import NeoCockpitBridge from "@/components/NeoCockpitBridge.vue";
 
@@ -31,7 +32,7 @@ import builderProjectFolder from "@/data/builderProjectFolder";
 import useBuilderStore from "@/stores/builderStore";
 import { startSiteCreation } from "@/composables/useSiteCreation";
 import { useDashboardState } from "@/composables/useDashboardState";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { computed, defineAsyncComponent, ref } from "vue";
 
 // loaded on demand: most visits never open them
@@ -39,6 +40,7 @@ const MediaLibrary = defineAsyncComponent(() => import("@/components/MediaLibrar
 const ThemeDialog = defineAsyncComponent(() => import("@/components/ThemeDialog.vue"));
 
 const router = useRouter();
+const route = useRoute();
 const builderStore = useBuilderStore();
 const { showSettingsDialog, settingsTab } = useDashboardState();
 const failed = ref(false);
@@ -62,9 +64,10 @@ const contextNav = computed(() => {
 		(p: { folder_name: string }) => ({
 			label: p.folder_name,
 			icon: "lucide-folder",
-			active: builderStore.activeFolder === p.folder_name,
+			active: !route.params.item && builderStore.activeFolder === p.folder_name,
 			onClick: () => {
 				builderStore.activeFolder = p.folder_name;
+				if (route.params.item) router.push({ name: "home" });
 			},
 		})
 	);
@@ -74,11 +77,22 @@ const contextNav = computed(() => {
 				{
 					label: __("All Pages"),
 					icon: "lucide-files",
-					active: !builderStore.activeFolder,
+					active: !builderStore.activeFolder && !route.params.item,
 					onClick: () => {
 						builderStore.activeFolder = "";
+						if (route.params.item) router.push({ name: "home" });
 					},
 				},
+				// the views an editor plugin adds beside All Pages (dashboardItems), as upstream's sidebar
+				// lists them; the cockpit only draws lucide class names, so a component icon gets the plugin one
+				...dashboardItems.visible.value.map((item) => ({
+					label: item.label,
+					icon: typeof item.icon === "string" ? item.icon : "lucide-puzzle",
+					active: route.params.item === item.name,
+					onClick: () => {
+						router.push({ name: "dashboard-item", params: { item: item.name } });
+					},
+				})),
 				{
 					label: __("Create with AI"),
 					icon: "lucide-sparkles",

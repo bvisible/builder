@@ -11,6 +11,8 @@ import WebsiteOnlineToggle from "@/components/WebsiteOnlineToggle.vue";
 import useBuilderStore from "@/stores/builderStore";
 import usePageStore from "@/stores/pageStore";
 import { createRegistry, type RegistryItem } from "@/utils/createRegistry";
+//// Neoffice — see the registration at the bottom of this file.
+import { editorExtensionOn } from "@/utils/neofficeBoot";
 import type { Component } from "vue";
 
 export type ToolbarRegion = "left" | "center" | "right";
@@ -61,10 +63,12 @@ toolbarItems.register({
 
 //// Neoffice — the whole-site on/off switch (b4400516), left of Publish. Upstream publishes page by
 //// page and has no notion of a site being offline; the component hides itself on a bench without
-//// neoffice_theme. Registered last so the `before` anchor resolves.
-toolbarItems.register({
-	name: "website-online",
-	region: "right",
-	component: WebsiteOnlineToggle,
-	before: "publish",
-});
+//// neoffice_theme. Registered last so the `before` anchor resolves. Under the key builder_neoffice_plugin
+//// our editor extension registers it instead (builder/neoffice_editor), so this block goes with the key.
+if (!editorExtensionOn())
+	toolbarItems.register({
+		name: "website-online",
+		region: "right",
+		component: WebsiteOnlineToggle,
+		before: "publish",
+	});
