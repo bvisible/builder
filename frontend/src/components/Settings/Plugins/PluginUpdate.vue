@@ -1,10 +1,16 @@
 <template>
 	<!-- shows nothing until the Hub has a newer release -->
 	<div v-if="update" class="flex items-center justify-between gap-2 rounded-6 bg-surface-gray-2 px-3 py-2">
+		<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 		<span class="text-p-sm text-ink-gray-7">
-			{{ isUpdating ? `Updating to ${update.version}…` : `Version ${update.version} is available.` }}
+			{{
+				isUpdating
+					? __("Updating to {0}…", [update.version])
+					: __("Version {0} is available.", [update.version])
+			}}
 		</span>
-		<Button size="sm" variant="solid" label="Update" :loading="isUpdating" @click="start" />
+		<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+		<Button size="sm" variant="solid" :label="__('Update')" :loading="isUpdating" @click="start" />
 	</div>
 </template>
 

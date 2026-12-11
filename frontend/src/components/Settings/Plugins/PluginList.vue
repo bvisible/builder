@@ -2,31 +2,35 @@
 	<!-- laid out as the Users pane: search and the main action, then a list per section -->
 	<div class="flex flex-col gap-5">
 		<div class="flex items-center justify-between gap-2">
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<BuilderInput
 				type="text"
 				class="w-72"
-				placeholder="Search plugins"
+				:placeholder="__('Search plugins')"
 				icon-left="lucide-search"
 				:model-value="filter"
 				@input="(value: string) => (filter = value)" />
 			<div class="flex items-center gap-2">
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 				<Button
 					icon="lucide-power"
-					aria-label="Turn off plugins"
-					tooltip="Turn off plugins"
+					:aria-label="__('Turn off plugins')"
+					:tooltip="__('Turn off plugins')"
 					@click="setPluginsDisabled(true)" />
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 				<Button
 					v-if="isDeveloperMode && canManagePlugins"
 					variant="solid"
 					icon-left="lucide-plug"
-					label="Load dev plugin"
+					:label="__('Load dev plugin')"
 					@click="showDevPluginDialog = true" />
 			</div>
 		</div>
 
 		<div class="flex flex-col">
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<span class="sticky top-0 z-10 bg-surface-base pb-1 text-p-sm text-ink-gray-5">
-				Installed ({{ installed.length }})
+				{{ __("Installed ({0})", [installed.length]) }}
 			</span>
 			<div
 				v-for="plugin in installed"
@@ -45,24 +49,28 @@
 					</span>
 				</div>
 				<div class="ml-auto flex shrink-0 items-center gap-1">
-					<Badge v-if="plugin.install_state === 'Failed'" theme="red" label="Failed" />
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+					<Badge v-if="plugin.install_state === 'Failed'" theme="red" :label="__('Failed')" />
 					<template v-else-if="plugin.install_state === 'Installing'">
-						<Badge theme="blue" label="Installing" />
+						<Badge theme="blue" :label="__('Installing')" />
 						<LoadingIndicator class="size-4 text-ink-gray-5" />
 					</template>
 					<template v-else-if="isDevPlugin(plugin)">
-						<Tooltip text="Served by a dev server in this browser tab.">
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+						<Tooltip :text="__('Served by a dev server in this browser tab.')">
 							<Badge theme="amber" label="Dev" />
 						</Tooltip>
-						<Tooltip text="Stop this dev plugin">
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+						<Tooltip :text="__('Stop this dev plugin')">
 							<Button variant="ghost" size="sm" icon="lucide-unplug" @click.stop="stop" />
 						</Tooltip>
 					</template>
 					<span class="lucide-chevron-right size-4 text-ink-gray-5" aria-hidden="true" />
 				</div>
 			</div>
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<div v-if="!installed.length" class="py-6 text-center text-p-sm text-ink-gray-5">
-				{{ filter ? "Nothing here matches that." : "No plugins installed." }}
+				{{ filter ? __("Nothing here matches that.") : __("No plugins installed.") }}
 			</div>
 			<div
 				v-if="isBuildWithBobShown && canManagePlugins && builderStore.isAIEnabled && !filter"
@@ -72,21 +80,24 @@
 				@click="buildWithBob"
 				@keydown.enter.self="buildWithBob">
 				<PluginIcon icon="lucide-sparkle" />
-				<span class="truncate text-p-sm text-ink-gray-6">Build one with Bob</span>
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+				<span class="truncate text-p-sm text-ink-gray-6">{{ __("Build one with Bob") }}</span>
 			</div>
 		</div>
 
 		<!-- the catalog comes from the Builder Hub. Another Hub is set by builder_hub_url in the site config -->
 		<!-- an unreachable Hub is nothing the user can fix, so the section goes rather than say so -->
 		<div v-if="!pluginsCatalog.error" class="flex flex-col">
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<span class="sticky top-0 z-10 bg-surface-base pb-1 text-p-sm text-ink-gray-5">
-				Marketplace ({{ notInstalled.length }})
+				{{ __("Marketplace ({0})", [notInstalled.length]) }}
 			</span>
 			<div
 				v-if="pluginsCatalog.loading && !catalog.length"
 				class="flex items-center justify-center gap-2 py-6 text-p-sm text-ink-gray-5">
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 				<LoadingIndicator class="size-4" />
-				Loading plugins…
+				{{ __("Loading plugins…") }}
 			</div>
 			<div v-else-if="!notInstalled.length" class="py-6 text-center text-p-sm text-ink-gray-5">
 				{{ emptyMarketplaceText }}
@@ -127,6 +138,8 @@ import {
 } from "@/data/plugins";
 import { isDevPlugin, showDevPluginDialog, stopDevPlugin } from "@/plugins/devPlugin";
 import useBuilderStore from "@/stores/builderStore";
+//// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
+import { __ } from "@/translation";
 import { Badge, Button, LoadingIndicator, Tooltip } from "frappe-ui";
 import { computed, ref } from "vue";
 
@@ -148,7 +161,7 @@ const buildWithBob = () => {
 const stop = async () => {
 	await stopDevPlugin();
 	await reloadInstallations();
-	promptReload("Dev plugin stopped");
+	promptReload(__("Dev plugin stopped")); //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 };
 
 // a dev load runs code that the site did not install. So only a developer sees the button
@@ -176,8 +189,9 @@ const notInstalled = computed<CatalogPlugin[]>(() => {
 
 /** The Hub answered. So an empty section means a search with no match, all plugins installed, or an empty Hub. */
 const emptyMarketplaceText = computed(() => {
-	if (filter.value) return "Nothing here matches that.";
-	if (catalog.value.length) return "You have installed every plugin on the Hub.";
-	return "The Hub has no plugins yet.";
+	//// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
+	if (filter.value) return __("Nothing here matches that.");
+	if (catalog.value.length) return __("You have installed every plugin on the Hub.");
+	return __("The Hub has no plugins yet.");
 });
 </script>

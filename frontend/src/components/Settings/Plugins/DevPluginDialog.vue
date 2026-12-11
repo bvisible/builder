@@ -1,9 +1,11 @@
 <template>
 	<!-- one field and two buttons. The default "lg" size is too wide -->
-	<Dialog v-model="showDevPluginDialog" title="Load Dev Plugin" size="sm">
+	<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+	<Dialog v-model="showDevPluginDialog" :title="__('Load Dev Plugin')" size="sm">
 		<template #default>
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<p class="text-p-sm text-ink-gray-6">
-				The address of the dev server running the plugin. It runs in this browser tab until you stop it.
+				{{ __("The address of the dev server running the plugin. It runs in this browser tab until you stop it.") }}
 			</p>
 
 			<FormControl
@@ -18,8 +20,9 @@
 		</template>
 		<template #actions>
 			<div class="flex justify-end gap-2">
-				<Button variant="subtle" @click="showDevPluginDialog = false">Cancel</Button>
-				<Button variant="solid" :loading="loading" @click="load">Load</Button>
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+				<Button variant="subtle" @click="showDevPluginDialog = false">{{ __("Cancel") }}</Button>
+				<Button variant="solid" :loading="loading" @click="load">{{ __("Load") }}</Button>
 			</div>
 		</template>
 	</Dialog>
@@ -29,6 +32,8 @@
 import Dialog from "@/components/Controls/Dialog.vue";
 import { reloadInstallations } from "@/data/plugins";
 import { lastDevUrl, loadDevPlugin, showDevPluginDialog } from "@/plugins/devPlugin";
+//// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
+import { __ } from "@/translation";
 import { Button, FormControl, toast } from "frappe-ui";
 import { ref, watch } from "vue";
 
@@ -51,7 +56,7 @@ const load = async () => {
 		// the panel opens the new record. So the list must name it
 		await reloadInstallations();
 		showDevPluginDialog.value = false;
-		toast.success(`Loaded ${plugin.label}`);
+		toast.success(__("Loaded {0}", [plugin.label])); //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 	} catch (thrown) {
 		error.value = (thrown as Error).message;
 	} finally {

@@ -6,15 +6,23 @@
 		bare
 		@update:modelValue="(value: boolean) => emit('update:open', value)">
 		<div class="bg-surface-elevation-2 p-5">
-			<DialogTitle as="h3" class="text-md-semibold text-ink-gray-9">{{ action }} {{ label }}?</DialogTitle>
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+			<DialogTitle as="h3" class="text-md-semibold text-ink-gray-9">
+				{{ action === "Install" ? __("Install {0}?", [label]) : __("Enable {0}?", [label]) }}
+			</DialogTitle>
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 			<p class="pt-2 text-p-sm text-ink-gray-6">
-				A plugin can change your pages and site data. Only {{ action.toLowerCase() }} plugins from sources you
-				trust.
+				{{
+					action === "Install"
+						? __("A plugin can change your pages and site data. Only install plugins from sources you trust.")
+						: __("A plugin can change your pages and site data. Only enable plugins from sources you trust.")
+				}}
 			</p>
 
 			<div class="flex justify-end gap-2 pt-4">
-				<Button variant="subtle" label="Cancel" @click="emit('update:open', false)" />
-				<Button variant="solid" :label="action" @click="emit('confirm')" />
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+				<Button variant="subtle" :label="__('Cancel')" @click="emit('update:open', false)" />
+				<Button variant="solid" :label="action === 'Install' ? __('Install') : __('Enable')" @click="emit('confirm')" />
 			</div>
 		</div>
 	</Dialog>

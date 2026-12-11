@@ -1,7 +1,8 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
 		<div class="-ml-2 flex shrink-0 items-center gap-1 bg-surface-base pb-3">
-			<Button variant="ghost" size="sm" icon-left="lucide-arrow-left" label="Back" @click="emit('back')" />
+			<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+			<Button variant="ghost" size="sm" icon-left="lucide-arrow-left" :label="__('Back')" @click="emit('back')" />
 		</div>
 
 		<div class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -23,7 +24,8 @@
 						<span class="truncate text-base text-ink-gray-9">{{ details.label }}</span>
 						<span class="truncate text-xs text-ink-gray-5">{{ details.name }}</span>
 						<div class="flex items-center gap-1.5">
-							<span class="text-xs text-ink-gray-5">Version {{ details.version }}</span>
+							<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+							<span class="text-xs text-ink-gray-5">{{ __("Version {0}", [details.version]) }}</span>
 							<Badge v-if="details.is_development" size="sm" theme="amber" label="Dev" />
 						</div>
 					</div>
@@ -31,18 +33,20 @@
 
 				<p v-if="details.description" class="text-p-sm text-ink-gray-7">{{ details.description }}</p>
 
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 				<Tooltip
 					v-if="!isInstalled"
-					text="Only a System Manager or a Website Manager can install plugins."
+					:text="__('Only a System Manager or a Website Manager can install plugins.')"
 					:disabled="canManagePlugins">
 					<!-- a disabled button gets no hover events, so the tooltip listens on this box -->
 					<div>
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 						<Button
 							class="w-full"
 							variant="solid"
 							size="sm"
 							icon-left="lucide-download"
-							label="Install"
+							:label="__('Install')"
 							:disabled="!canManagePlugins"
 							:loading="isAskingInstall"
 							@click="isInstallDialogOpen = true" />
@@ -50,47 +54,54 @@
 				</Tooltip>
 
 				<div v-else-if="details.is_development" class="flex gap-2">
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 					<Button
 						v-if="openHandler"
 						variant="solid"
 						size="sm"
 						icon-left="lucide-panel-right"
-						label="Open"
+						:label="__('Open')"
 						@click="openHandler" />
-					<Button variant="subtle" size="sm" icon-left="lucide-unplug" label="Stop" @click="stop" />
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+					<Button variant="subtle" size="sm" icon-left="lucide-unplug" :label="__('Stop')" @click="stop" />
 				</div>
 
 				<div v-else-if="isPending" class="flex flex-col gap-2">
 					<div class="flex items-center gap-2 text-p-sm text-ink-gray-6">
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 						<LoadingIndicator class="size-4" />
-						Installing this plugin…
+						{{ __("Installing this plugin…") }}
 					</div>
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 					<Button
 						v-if="canManagePlugins"
 						variant="ghost"
 						size="sm"
-						label="Cancel"
+						:label="__('Cancel')"
 						:loading="working"
 						@click="discardInstall" />
 				</div>
 
 				<div v-else-if="isFailed" class="flex flex-col gap-2">
-					<p class="text-p-sm text-ink-red-6">{{ details.install_error || "The install did not finish." }}</p>
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+					<p class="text-p-sm text-ink-red-6">{{ details.install_error || __("The install did not finish.") }}</p>
 					<!-- an app plugin's build fixes it, so neither action applies -->
 					<div v-if="canManagePlugins && details.source !== 'App'" class="flex gap-2">
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 						<Button
 							variant="solid"
 							size="sm"
 							icon-left="lucide-refresh-cw"
-							label="Retry"
+							:label="__('Retry')"
 							:loading="isAskingInstall"
 							@click="isInstallDialogOpen = true" />
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 						<Button
 							variant="subtle"
 							theme="red"
 							size="sm"
 							icon-left="lucide-trash-2"
-							label="Remove"
+							:label="__('Remove')"
 							:loading="working"
 							@click="discardInstall" />
 					</div>
@@ -109,13 +120,14 @@
 					@set-tab-hidden="(hidden: boolean) => setPluginTabHidden(plugin, hidden)"
 					@uninstall="uninstall" />
 
+				<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
 				<Button
 					v-if="isChangeWithBobShown && details.source === 'Bob' && builderStore.isAIEnabled"
 					class="self-start"
 					variant="subtle"
 					size="sm"
 					icon-left="lucide-sparkle"
-					label="Change it with Bob"
+					:label="__('Change it with Bob')"
 					@click="changeWithBob" />
 
 				<PluginUpdate
@@ -132,12 +144,14 @@
 					v-html="readme" />
 
 				<div class="flex flex-col gap-1 border-t border-outline-gray-1 pt-4 text-xs text-ink-gray-5">
-					<p v-if="!isInstalled">{{ details.repository_url || "From the Builder Hub" }}</p>
-					<p v-else-if="details.is_development">Served by {{ details.development_server }}</p>
+					<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+					<p v-if="!isInstalled">{{ details.repository_url || __("From the Builder Hub") }}</p>
+					<p v-else-if="details.is_development">{{ __("Served by {0}", [details.development_server]) }}</p>
 					<template v-else-if="isReady || details.source === 'App'">
 						<p v-if="details.source === 'Hub'">{{ details.hub_url }}</p>
-						<p v-else-if="details.source === 'App'">Comes with {{ details.source_app }}</p>
-						<p>Installed on {{ installedOn }}</p>
+						<!-- //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only -->
+						<p v-else-if="details.source === 'App'">{{ __("Comes with {0}", [details.source_app]) }}</p>
+						<p>{{ __("Installed on {0}", [installedOn]) }}</p>
 					</template>
 				</div>
 			</div>
@@ -182,6 +196,8 @@ import {
 import { openHandlers } from "@/plugins/context";
 import { stopDevPlugin } from "@/plugins/devPlugin";
 import useBuilderStore from "@/stores/builderStore";
+//// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
+import { __ } from "@/translation";
 import { confirm } from "@/utils/helpers";
 import { Badge, Button, LoadingIndicator, toast, Tooltip } from "frappe-ui";
 import { computed, ref, shallowRef, watch } from "vue";
@@ -216,7 +232,7 @@ const tabHidden = computed(() =>
 const stop = async () => {
 	await stopDevPlugin();
 	await reloadInstallations();
-	promptReload("Dev plugin stopped");
+	promptReload(__("Dev plugin stopped")); //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 	emit("back");
 };
 
@@ -277,7 +293,7 @@ const install = async () => {
 	working.value = true;
 	try {
 		await installFromHub(props.plugin, details.value!.version);
-		toast.success("Installing…");
+		toast.success(__("Installing…")); //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 		await activeInstallation.value?.reload();
 	} catch (thrown) {
 		toast.error((thrown as Error).message);
@@ -291,7 +307,7 @@ const discardInstall = async () => {
 	working.value = true;
 	try {
 		await uninstallPlugin(props.plugin);
-		toast.success("Removed");
+		toast.success(__("Removed")); //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 	} catch (thrown) {
 		toast.error((thrown as Error).message);
 	} finally {
@@ -336,8 +352,9 @@ const saveEnabled = async (enabled: boolean) => {
 const uninstall = async () => {
 	working.value = true;
 	try {
-		const message = "This removes it for everyone. Your site keeps any data it saved.";
-		if (await confirm(message, `Uninstall ${details.value?.label}?`)) {
+		//// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
+		const message = __("This removes it for everyone. Your site keeps any data it saved.");
+		if (await confirm(message, __("Uninstall {0}?", [details.value?.label]))) {
 			const isFromHub = details.value?.source === "Hub";
 			await uninstallPlugin(props.plugin);
 			// the watch shows the Hub page. A plugin with no Hub has no page to show
