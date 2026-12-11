@@ -221,7 +221,7 @@ def route_owner(route: str, site: str | None = None) -> str | None:
 
 	bare = route.strip("/")
 	filters = {"route": ("in", (bare, f"/{bare}"))}
-	for scope in site_scope.own_site_filters(site) if site else ({},):
+	for scope in site_scope.own_site_filters(site) if site else ({},):  # //// Neoffice — see `site` above
 		row = frappe.db.get_value("Builder Page", {**filters, **scope}, ["page_title", "name"], as_dict=True)
 		if row:
 			return row.page_title or row.name

@@ -161,7 +161,7 @@ def confirm_pending_settings(message_id: str, decision: str = "apply", skip: lis
 	if msg.status != "pending_action":
 		frappe.throw(_("No pending action on this message"))
 	meta = AISession.load_metadata(msg.metadata_json)
-	kind = meta.get("kind")
+	kind = meta.get("kind")  # //// Neoffice — read once: the gates of a deleted site below need it
 	# Page changes check each page's own permission as they apply.
 	on_pages = kind == "page_changes"
 	# //// Neoffice — a site's deletion (kind delete_site) is held to the right to delete that site

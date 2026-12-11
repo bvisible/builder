@@ -70,6 +70,7 @@ import { DialogDescription, DialogTitle } from "reka-ui";
 import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
 
+//// Neoffice — the Settings dialog's component and state, moved here from the sidebar (575f427e)
 const BuilderSettings = defineAsyncComponent(() => import("@/components/BuilderSettings.vue"));
 const { showSettingsDialog, settingsTab } = useDashboardState();
 

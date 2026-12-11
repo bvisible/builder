@@ -152,6 +152,7 @@ import {
 import { TrialBanner } from "@framework/ui/components/TrialBanner";
 import { computed, defineAsyncComponent, h, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+//// Neoffice — upstream imports reka-ui's DialogDescription and DialogTitle here: they went with the dialog (see above)
 
 //// Neoffice — the three screens our entries open, lazily: each pulls in its own chunk and most
 //// visits never open them. BuilderSettings is no longer imported here (575f427e).

@@ -103,6 +103,7 @@ def _kept_out_of_the_cache(installed: set) -> bool:
 	  found »: one cached page would answer both, so none is cached on such a site;
 	- a signed-in person's rendering is never written: the page cache is the anonymous visitor's.
 	"""
+	# //// Neoffice — the two cases of the docstring above (#2727)
 	if frappe.session.user != "Guest":
 		return True
 	return any(spec["app"] not in installed for spec in RESERVED.values())

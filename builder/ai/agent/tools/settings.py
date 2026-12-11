@@ -187,7 +187,7 @@ def publish_pages(ctx, args: dict) -> str:
 def publish_one(ref: str, held: set[str], ctx=None) -> tuple[str | None, str]:
 	"""Publish one page as the editor's Publish button does. Returns the page id when
 	it went live, and a result line for the model."""
-	page_id, why = resolve_page_reference(ref, ctx)
+	page_id, why = resolve_page_reference(ref, ctx)  # //// Neoffice — `ctx`: see above
 	if not page_id:
 		return None, f"FAILED: {why}."
 	if owner := site_scope.other_site_of(page_id, ctx):  # //// Neoffice — see above
@@ -219,7 +219,7 @@ def pages_sharing(ref: str, page_id: str, ctx=None) -> str:
 		return ""
 	path = urlparse(ref).path if "://" in ref else ref
 	bare = path.strip().strip("/")
-	site = site_scope.current_profile(ctx)
+	site = site_scope.current_profile(ctx)  # //// Neoffice — `ctx`: see above
 	rows = []
 	for scope in site_scope.own_site_filters(site) if site else ({},):
 		rows += frappe.get_all(
