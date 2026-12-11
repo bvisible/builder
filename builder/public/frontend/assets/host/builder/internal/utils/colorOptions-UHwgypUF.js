@@ -1,0 +1,1 @@
+import{a as e}from"../../../../ColorInput~17-CNceBiuD.js";export{e as getColorVariableOptions};
