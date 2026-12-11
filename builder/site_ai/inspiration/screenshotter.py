@@ -573,6 +573,13 @@ LAYOUT_PROBE = r"""
     const all = ((sec.innerText || '').replace(/\s+/g, ' ').trim());
     const headText = heads.map(h => text(h)).join(' ');
     const rest = all.length - headText.length;
+    // //// Neoffice — a heading over a call to action and nothing else (a link or a button, at most an eyebrow) is a
+    // //// closing band, not a void (2026-12-11): layout.drop_hollow_sections keeps such a section for the same reason (a
+    // //// link shows something), but this check refused it, four revisions left it as it was, and the whole page was
+    // //// taken off the site — a contact page twice in three builds. It is a point to improve, no longer a refusal.
+    const calls = heads.length ? [...sec.querySelectorAll('a[href], button')].filter(visible).map(c => text(c)).filter(Boolean) : [];
+    const callText = calls.reduce((n, c) => n + c.length, 0);
+    if (rest < 40 && r.height > 24 && calls.length && rest - callText <= 24) { out.push({kind: 'thin-call-to-action', severity: 'medium', where: 'section "' + text(heads[0]) + '"', detail: 'a heading and ' + (calls.length > 1 ? 'its buttons' : 'one button') + ' with no sentence (' + Math.max(0, rest - callText) + ' other characters): add one line that says what the visitor gets by clicking, or drop the band if the page already ends on its call to action'}); continue; }
     if (rest < 40 && r.height > 24) out.push({kind: 'heading-over-nothing', severity: 'high', where: 'section "' + (heads.length ? text(heads[0]) : all.slice(0, 40)) + '"', detail: 'the section is ' + (heads.length ? 'its heading' : 'a label') + ' and nothing else (' + Math.max(0, rest) + ' characters under it, ' + Math.round(r.height) + 'px tall): the content it announces never rendered — a repeater without data, or a section left unwritten; write the content inline or drop the section'});
   }
 

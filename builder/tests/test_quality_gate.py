@@ -53,6 +53,25 @@ class TestTheVerdict(unittest.TestCase):
 		self.assertFalse(visual_check.accepted(r, lenient=True))
 		self.assertFalse(visual_check.refused(r))
 
+	def test_a_closing_band_of_a_heading_and_its_button_keeps_the_page(self):
+		# //// Neoffice — measured on a contact page (2026-12-11): the band « Write to us » over one button was a refusal,
+		# //// four revisions left it as it was and the page was taken off the site. A heading over a call to action is now a
+		# //// medium point (screenshotter, `thin-call-to-action`); a heading over nothing at all stays a refusal.
+		thin = {"kind": "thin-call-to-action", "severity": "medium", "width": 1440, "where": 'section "Écrivez-nous"', "detail": "a heading and one button with no sentence"}
+		void = {"kind": "heading-over-nothing", "severity": "high", "width": 1440, "where": 'section "Nos services"', "detail": "the section is its heading and nothing else"}
+		self.assertTrue(visual_check.accepted(report(gate=[thin])))
+		self.assertFalse(visual_check.refused(report(gate=[thin])))
+		self.assertTrue(visual_check.refused(report(gate=[thin, void])))
+
+	def test_the_browser_check_tells_a_call_to_action_from_a_void(self):
+		from builder.site_ai.inspiration import screenshotter
+
+		source = open(screenshotter.__file__).read()
+		self.assertIn("kind: 'thin-call-to-action', severity: 'medium'", source)
+		# the call to action is told only under a heading: a section that is a lone label stays refused
+		self.assertIn("const calls = heads.length ?", source)
+		self.assertLess(source.index("thin-call-to-action"), source.index("kind: 'heading-over-nothing'"))
+
 	def test_a_page_that_answered_an_error_is_refused(self):
 		r = report(http_error=417, error="the page answered HTTP 417")
 		self.assertTrue(visual_check.refused(r))
