@@ -1,1 +1,0 @@
-import{d as e,u as t}from"../../../TemplateGallery~67-BI-bh1P1.js";export{t as getUserInfo,e as getUsersInfo};
