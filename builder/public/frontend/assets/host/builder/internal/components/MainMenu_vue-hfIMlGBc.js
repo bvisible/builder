@@ -1,0 +1,1 @@
+import{Gt as e}from"../../../../BlockPropertySections~10-BiswSa6H.js";export{e as default};
