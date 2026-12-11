@@ -109,6 +109,11 @@ class LiteLLMProvider(BaseProvider):
         # //// a row and fell back to the static plans. A caller that asks for 900 s gets 900 s.
         if self.timeout:
             params["timeout"] = int(self.timeout)
+        # //// Neoffice — what the caller adds to every call of this provider (2026-12-11): the level the host's model
+        # //// thinks at on its reasoning lane (site_ai.nora.thinking.route), in `extra_body`
+        extra = (self.extra_config or {}).get("extra_params") or {}
+        if extra:
+            params.update(extra)
         return params
 
     def generate(self, prompt, system_prompt=None, temperature=None, max_tokens=None, images=None, **kwargs) -> str:

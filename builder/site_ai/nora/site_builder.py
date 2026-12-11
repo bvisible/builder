@@ -21,7 +21,10 @@ import frappe
 from frappe import _
 from frappe.utils import now
 
-from builder.site_ai.nora import legal  # //// Neoffice — the legal pages, see legal.py
+from builder.site_ai.nora import (
+    legal,  # //// Neoffice — the legal pages, see legal.py
+    thinking,  # //// Neoffice — how hard the host's model thinks at each step, see thinking.py
+)
 from builder.site_ai.nora.contrast import palette_roles
 from builder.site_ai.nora.page_form import ensure_form, wants_form  # //// Neoffice — see page_form.py
 
@@ -3107,7 +3110,9 @@ def build_site(ctx, spec: dict) -> str:
         logo_url = (frappe.utils.get_url() + logo_image) if logo_image and logo_image.startswith("/") else logo_image
         # the page model: the same Kimi as the chat on its highspeed serving, so the brief's
         # minute of reasoning becomes seconds
-        brief, validation = BriefGenerator(provider="litellm", model=_page_model(ctx), config=settings).generate_brief_with_validation(
+        # //// Neoffice — the host's model thinks over the brief at the level site_config names (2026-12-11, thinking.route)
+        brief_model, brief_extra = thinking.route("brief", _page_model(ctx))
+        brief, validation = BriefGenerator(provider="litellm", model=brief_model, config=settings, extra_params=brief_extra).generate_brief_with_validation(
             prompt=prompt,
             site_name=site_name,
             site_type=site_type,
@@ -3415,7 +3420,9 @@ def build_site(ctx, spec: dict) -> str:
                     # //// Neoffice — a first attempt cut at the provider's output ceiling is asked again for a
                     # //// more compact page; the second keeps what it gets (OutputCut, _stream_text)
                     with meter.kind(meter.WRITING):
-                        raw = _stream_text(ctx, page_model, messages, llm.TASK_PARAMS["complex"], keep_cut=attempt == 1)
+                        # //// Neoffice — and over the page at the level site_config names (2026-12-11, thinking.route)
+                        write_model, write_extra = thinking.route("page", page_model)
+                        raw = _stream_text(ctx, write_model, messages, thinking.page_params(llm.TASK_PARAMS["complex"], write_extra), keep_cut=attempt == 1)
                     blocks, data_script = expand_page_yaml(BlockCodec.strip_fences(raw))
                 # //// Neoffice — a page written without the words of its headings is asked for again, once, with the
                 # //// elements named: the visual check only saw "a hero with no headline" after a screenshot round
@@ -3992,7 +3999,7 @@ def build_site(ctx, spec: dict) -> str:
         if (over := meter.over_budget()) and not over_budget_at:
             over_budget_at = page["title"]
             ai_log("warning", "Token budget passed", page=page["title"], over_by_k=over)
-        ai_log("info", "Page written", page=page["title"], name=name, route=route, model=page_model)
+        ai_log("info", "Page written", page=page["title"], name=name, route=route, model=page_model, thinking=thinking.level("page") or "")
         # //// Neoffice — the root follows the new home at once (see point_home_at): the old one was
         # //// deleted at the start of the build, and until this was set the site served the
         # //// instance's own welcome screen to its visitors.

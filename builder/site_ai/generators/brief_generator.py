@@ -468,7 +468,8 @@ class BriefGenerator:
         self,
         provider: str = None,
         model: str = None,
-        config: AIConfig = None
+        config: AIConfig = None,
+        extra_params: dict | None = None,
     ):
         self.config = config or get_ai_settings()
 
@@ -485,6 +486,8 @@ class BriefGenerator:
             base_url=self.config.base_url,
             temperature=0.7,  # Higher temperature for design variety
             timeout=self.config.request_timeout,
+            # //// Neoffice — what every call adds (2026-12-11): the level the host's model thinks at (site_ai.nora.thinking)
+            extra_params=extra_params,
         )
 
         # Validator for brief completeness

@@ -331,10 +331,13 @@ def keep_offered_photos(plan: SitePlan, photos: list[dict]) -> int:
 def plan_site(model: str, site: dict, brief, pages: list[dict], includes_by_route: dict[str, list[str]], photos: list[dict], language: str, logo_image: str | None = None, inspiration_images: list[str] | None = None, background_mode: str = "auto") -> SitePlan | None:
     """The plan, written by `model` from the brief and the material, or None when it could not be
     written (the caller then keeps the static plans). Never raises."""
+    from builder.site_ai.nora import thinking
     from builder.site_ai.providers import get_provider
 
     try:
-        llm = get_provider("litellm", model=model, temperature=0.7, timeout=900)
+        # //// Neoffice — the host's model thinks over the plan at the level site_config names (2026-12-11, thinking.route)
+        model, extra = thinking.route("plan", model)
+        llm = get_provider("litellm", model=model, temperature=0.7, timeout=900, extra_params=extra)
         images = []
         if logo_image:
             images.append(logo_image)
