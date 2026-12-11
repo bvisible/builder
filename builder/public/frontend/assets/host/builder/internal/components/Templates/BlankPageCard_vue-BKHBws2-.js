@@ -1,1 +1,0 @@
-import{l as e}from"../../../../../TemplateGallery~65-D_z1h7nj.js";export{e as default};

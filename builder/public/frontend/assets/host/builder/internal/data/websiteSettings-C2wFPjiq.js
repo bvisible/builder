@@ -1,0 +1,1 @@
+import{b as e}from"../../../../toast~97-BPnYvY1G.js";var t=e({doctype:`Website Settings`,name:`Website Settings`});export{t as websiteSettings};

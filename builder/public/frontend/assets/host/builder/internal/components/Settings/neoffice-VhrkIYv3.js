@@ -1,0 +1,1 @@
+import{a as e}from"../../../../../Settings~60-BG_NGNaS.js";export{e as registerNeofficePanes};

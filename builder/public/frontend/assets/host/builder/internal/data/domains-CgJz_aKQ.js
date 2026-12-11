@@ -1,0 +1,1 @@
+import{n as e}from"../../../../GlobalDomains~30-lv2e01Hl.js";export{e as useDomains};
