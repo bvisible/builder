@@ -2070,6 +2070,15 @@ def _stream_text(ctx, model: str, messages: list, params: dict, keep_cut: bool =
         except Exception as exc:
             ai_log("warning", "Page stream could not be resumed", model=model, round=rounds, error=str(exc)[:160])
             break
+        # //// Neoffice — a provider that does not carry on from the assistant's own text writes the page again
+        # //// from its first line (2026-12-11, Qwen4 on the host: three resumes wrote the same page three times,
+        # //// 64 000 characters, then the page was asked again anyway): that is no resume. A new page that ended
+        # //// is the page; one cut again leaves the first one cut
+        if _starts_again(head, more):
+            ai_log("warning", "Page stream resume started the page again", model=model, round=rounds, chars=len(head), added=len(more), finish=finish)
+            if finish != "length":
+                text = more
+            break
         ai_log("info", "Page stream resumed after the output ceiling", model=model, round=rounds, chars=len(head), added=len(more))
         text = head + more
     # //// Neoffice — a stream still cut after its resumes is a half page (see OutputCut)
@@ -2078,6 +2087,14 @@ def _stream_text(ctx, model: str, messages: list, params: dict, keep_cut: bool =
         if not keep_cut:
             raise OutputCut(f"the model's output was cut at the provider's ceiling after {len(text)} characters", text)
     return text
+
+
+def _starts_again(head: str, more: str) -> bool:
+    """//// Neoffice — whether a resume opens with the same first two lines as the page it was to carry on
+    (see _stream_text): a page's opening (`el: div` then `name: body`) is never what follows its middle."""
+    first = [line for line in head.splitlines() if line.strip()][:2]
+    again = [line for line in more.splitlines() if line.strip()][:2]
+    return len(first) == 2 and first == again
 
 
 def _stream_once(ctx, model: str, messages: list, params: dict, already: int = 0) -> tuple[str, str | None]:

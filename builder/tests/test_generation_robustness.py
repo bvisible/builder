@@ -314,6 +314,33 @@ class TestCutStream(FrappeTestCase):
 				site_builder._stream_text(FakeCtx(), "m", [], {}, keep_cut=True), "el: div\nc: []\nx"
 			)
 
+	def test_a_resume_that_starts_the_page_again_is_stopped(self):
+		page = "el: div\nname: body\nc:\n  - el: section\n    name: intro\n"
+		calls = []
+
+		def complete(model, messages, params, stream):
+			calls.append(1)
+			return iter_stream([chunk(page, "length")])
+
+		with patch.object(llm, "complete", complete):
+			with self.assertRaises(site_builder.OutputCut) as raised:
+				site_builder._stream_text(FakeCtx(), "m", [], {})
+		self.assertEqual(len(calls), 2)
+		self.assertEqual(raised.exception.text, page)
+
+	def test_a_page_written_again_to_its_end_is_the_page(self):
+		cut = "el: div\nname: body\nc:\n  - el: section\n    na"
+		whole = "el: div\nname: body\nc: []\n"
+		calls = []
+
+		def complete(model, messages, params, stream):
+			calls.append(1)
+			return iter_stream([chunk(cut, "length")] if len(calls) == 1 else [chunk(whole, "stop")])
+
+		with patch.object(llm, "complete", complete):
+			self.assertEqual(site_builder._stream_text(FakeCtx(), "m", [], {}), whole)
+		self.assertEqual(len(calls), 2)
+
 	def test_a_stream_that_ended_normally_is_returned(self):
 		with patch.object(llm, "complete", return_value=self.stream("stop")):
 			self.assertEqual(site_builder._stream_text(FakeCtx(), "m", [], {}), "el: div\nc: []")
