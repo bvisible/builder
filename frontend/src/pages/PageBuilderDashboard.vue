@@ -1,5 +1,7 @@
 <template>
-	<div class="flex h-screen">
+	<!-- //// Neoffice — a column under 768 px: the cockpit's phone strip on top, the view under it (upstream: a row
+	     //// at every width, its sidebar hidden on a phone; 11.12) -->
+	<div class="flex h-screen flex-col md:flex-row">
 		<!-- //// Neoffice — the NeoCockpit chrome replaces upstream's DashboardSidebar here; the native
 		     //// sidebar stays as the fallback inside NeoCockpitBuilderSidebar (575f427e). -->
 		<NeoCockpitBuilderSidebar></NeoCockpitBuilderSidebar>

@@ -4,7 +4,7 @@
 <template>
   <div
     ref="host"
-    class="neocockpit-host hidden sm:block h-full flex-shrink-0"
+    class="neocockpit-host w-full md:w-auto md:h-full md:flex-shrink-0"
   />
 </template>
 
@@ -41,6 +41,9 @@ const props = defineProps({
   searchKbd: { type: String, default: "" },
 })
 
+// Under 768 px the cockpit draws its phone strip (menu, search) and its drawer, as on the desk and in Drive
+// (drive 0e450731): the host's `hidden sm:block` hid them under 640 px and left the dashboard without any way to
+// move (11.12); the host now takes the full width on a phone and the parent row turns into a column.
 const host = ref(null)
 //// Neoffice — the cockpit is served by neoffice_theme, not by our Frappe fork: on a stock Frappe 16 the fork's copy
 //// does not exist and the app fell back to its native sidebar (neoffice-maintenance#3262).
