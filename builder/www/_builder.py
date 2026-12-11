@@ -161,15 +161,15 @@ def builder_strings() -> list:
 	def build() -> list:
 		from babel.messages.pofile import read_po
 
-		keys = set()
+		# //// Neoffice — a string said with a context is keyed with it, and only so: the plain word of
+		# //// another app is the very meaning the context was given to avoid (the « Built » of a page
+		# //// build would read as a year of construction)
 		with open(path, "rb") as handle:
-			for message in read_po(handle):
-				if not message.id or not isinstance(message.id, str):
-					continue
-				# a string said with a context falls back to the plain one, in the editor's __ as on the desk
-				keys.add(message.id)
-				if message.context:
-					keys.add(f"{message.id}:{message.context}")
+			keys = {
+				f"{message.id}:{message.context}" if message.context else message.id
+				for message in read_po(handle)
+				if message.id and isinstance(message.id, str)
+			}
 		return sorted(keys)
 
 	return frappe.cache().hget("builder_editor_strings", stamp, build)

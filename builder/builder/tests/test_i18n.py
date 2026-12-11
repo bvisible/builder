@@ -231,7 +231,8 @@ class TestI18n(FrappeTestCase):
 		strings = set(builder_strings())
 		self.assertIn("All Pages", strings)
 		self.assertIn("Disable", strings)
-		# a string said with a context, keyed as __ looks it up, and the plain one it falls back to
-		self.assertIn("script:Page change", strings)
-		self.assertIn("script", strings)
+		# //// Neoffice — a string said with a context is keyed with it, as __ looks it up first
+		self.assertIn("Built:Page build", strings)
+		# //// and never as the plain word, which another app translates in another sense (a year of construction)
+		self.assertNotIn("Built", strings)
 		self.assertNotIn("Invoice", strings)
