@@ -2,7 +2,7 @@
 """The host's model (Qwen4-35B-A3B since 2026-12-04) thinks at the level a request names in `chat_template_kwargs`,
 but its plain lane forces thinking off on every request without tools: the "high" the page writer asked for never
 reached it (2026-12-11). site_config `nora_site_thinking` sends a step to the reasoning lane of the same model with
-a level; without the key nothing changes. No model is called."""
+a level and the builder's family (the lane's "site" ceiling); without the key nothing changes. No model is called."""
 
 import unittest
 from unittest.mock import patch
@@ -13,6 +13,7 @@ from builder.site_ai.nora import thinking
 from builder.site_ai.providers.litellm_provider import LiteLLMProvider
 
 REGISTERED = {"name": "nora-think/nora"}
+FAMILY = {"X-Nora-Family": "site"}
 
 
 def conf(value=None):
@@ -32,13 +33,31 @@ class TestRoute(unittest.TestCase):
 		for step in thinking.STEPS:
 			self.assertEqual(self.route(None, step), ("nora/nora", {}))
 
-	def test_a_step_goes_to_the_reasoning_lane_with_its_level(self):
+	def test_a_step_goes_to_the_reasoning_lane_with_its_level_and_the_family(self):
 		levels = {"brief": "high", "plan": "high", "page": "low"}
 		for step, level in levels.items():
 			self.assertEqual(
 				self.route(levels, step),
-				("nora-think/nora", {"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}}}),
+				(
+					"nora-think/nora",
+					{
+						"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}},
+						"extra_headers": FAMILY,
+					},
+				),
 			)
+
+	def test_off_is_the_reasoning_lane_without_thinking(self):
+		self.assertEqual(
+			self.route({"page": "off"}, "page"),
+			(
+				"nora-think/nora",
+				{
+					"extra_body": {"chat_template_kwargs": {"reasoning_effort": "off"}},
+					"extra_headers": FAMILY,
+				},
+			),
+		)
 
 	def test_a_step_left_out_stays_on_its_lane(self):
 		self.assertEqual(self.route({"plan": "high"}, "page"), ("nora/nora", {}))
@@ -47,8 +66,8 @@ class TestRoute(unittest.TestCase):
 		for step in thinking.STEPS:
 			self.assertEqual(self.route("low", step)[0], "nora-think/nora")
 
-	def test_off_and_unknown_levels_change_nothing(self):
-		for value in ("off", "medium", "max", "", {"page": "loud"}):
+	def test_unknown_levels_change_nothing(self):
+		for value in ("medium", "max", "", {"page": "loud"}):
 			self.assertEqual(self.route(value, "page"), ("nora/nora", {}), value)
 
 	def test_a_json_string_from_set_config_is_read(self):
@@ -69,12 +88,13 @@ class TestPageParams(unittest.TestCase):
 		self.assertIs(thinking.page_params(params, {}), params)
 
 	def test_the_level_rides_in_the_template_kwargs_and_the_resume_keeps_it(self):
-		extra = {"extra_body": {"chat_template_kwargs": {"reasoning_effort": "low"}}}
+		extra = {"extra_body": {"chat_template_kwargs": {"reasoning_effort": "low"}}, "extra_headers": FAMILY}
 		params = thinking.page_params(
 			{"max_tokens": 40000, "temperature": 0.7, "reasoning_effort": "high"}, extra
 		)
 		self.assertNotIn("reasoning_effort", params)
 		self.assertEqual(params["extra_body"], extra["extra_body"])
+		self.assertEqual(params["extra_headers"], FAMILY)
 		# the resume after the output ceiling (site_builder._stream_text) adds its own keys to extra_body
 		resume = {**params, "extra_body": {**params["extra_body"], "continue_final_message": True}}
 		self.assertEqual(resume["extra_body"]["chat_template_kwargs"], {"reasoning_effort": "low"})
@@ -94,6 +114,11 @@ class TestProviderParams(unittest.TestCase):
 		)
 
 	def test_extra_params_reach_every_call(self):
-		extra = {"extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}}}
+		extra = {
+			"extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
+			"extra_headers": FAMILY,
+		}
 		provider = LiteLLMProvider(model="nora-think/nora", temperature=0.7, timeout=900, extra_params=extra)
-		self.assertEqual(provider._params(None, 4000, json_mode=True)["extra_body"], extra["extra_body"])
+		params = provider._params(None, 4000, json_mode=True)
+		self.assertEqual(params["extra_body"], extra["extra_body"])
+		self.assertEqual(params["extra_headers"], FAMILY)

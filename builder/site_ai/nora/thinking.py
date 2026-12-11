@@ -7,15 +7,21 @@ high or xhigh, read from `chat_template_kwargs`. Its two lanes are the same mode
 - the plain lane (`nora/<id>`, site_config `nora_base_url`) forces thinking off on every request without tools,
   whatever the caller asks: the "high" a page asks for (llm.TASK_PARAMS["complex"]) never reached the model;
 - the reasoning lane (`nora-think/<id>`, `nora_thinking_url`) thinks, at the level the request names in
-  `chat_template_kwargs` ("medium" when it names none). Its gate caps an answer at 6 000 tokens, reasoning included.
+  `chat_template_kwargs` ("medium", read "high", when it names none). Its gate caps an answer at 6 000 tokens,
+  reasoning included; a request that carries `X-Nora-Family: site` and asks for more is served up to 12 000 (since
+  2026-12-11, for the pages of 4 000 to 5 000 tokens this builder writes).
+
+Neither lane carries on from a cut answer (the engine does not read `continue_final_message`): a page cut at the plain
+lane's 4 096 tokens is asked again, shorter.
 
 site_config `nora_site_thinking` says how hard the model thinks at each step:
 
     "low"                                                every step at that level
-    {"brief": "high", "plan": "high", "page": "low"}     step by step; a step left out stays as it was
+    {"brief": "high", "plan": "high", "page": "off"}     step by step; a step left out stays as it was
 
-A step at a level other than "off" goes to the reasoning lane of the same model, with its level. Without the key, at
-"off", or on a model that is not the host's (Kimi, Claude…), nothing changes: the call goes where it went, as it went.
+A step with a level goes to the reasoning lane of the same model, with its level and the builder's family, so its
+answer has room: "off" is that lane without thinking. Without the key, or on a model that is not the host's (Kimi,
+Claude…), nothing changes: the call goes where it went, as it went.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ STEPS = ("brief", "plan", "page")
 LEVELS = ("off", "low", "high", "xhigh")
 PLAIN_PREFIX = "nora"  # managed.NORA_ROUTE_PREFIX
 THINK_PREFIX = "nora-think"  # managed.NORA_JUDGE_LANES, the reasoning lane
+FAMILY = {"X-Nora-Family": "site"}  # what the reasoning lane's gate serves up to its "site" ceiling
 
 
 def level(step: str) -> str | None:
@@ -49,9 +56,10 @@ def level(step: str) -> str | None:
 
 def route(step: str, model: str) -> tuple[str, dict]:
 	"""(model, extra call parameters) for one call of `step`: the reasoning lane of the host's model with the step's
-	level, or `model` and nothing when the step has no level of its own, is "off", or the model is not the host's."""
+	level and the builder's family, or `model` and nothing when the step has no level of its own or the model is not
+	the host's."""
 	wanted = level(step)
-	if not wanted or wanted == "off" or not model:
+	if not wanted or not model:
 		return model, {}
 	prefix, _, model_id = model.partition("/")
 	if prefix not in (PLAIN_PREFIX, THINK_PREFIX) or not model_id:
@@ -61,14 +69,20 @@ def route(step: str, model: str) -> tuple[str, dict]:
 
 	if not ModelRegistry.find(lane):
 		return model, {}
-	return lane, {"extra_body": {"chat_template_kwargs": {"reasoning_effort": wanted}}}
+	return lane, {
+		"extra_body": {"chat_template_kwargs": {"reasoning_effort": wanted}},
+		"extra_headers": dict(FAMILY),
+	}
 
 
 def page_params(params: dict, extra: dict) -> dict:
 	"""A page's call parameters on the reasoning lane: the level rides in `chat_template_kwargs`, so the top-level
-	`reasoning_effort` (meant for Kimi and Claude) does not go along to say something else."""
+	`reasoning_effort` (meant for Kimi and Claude) does not go along to say something else; the family rides in the
+	headers."""
 	if not extra:
 		return params
 	merged = {k: v for k, v in params.items() if k != "reasoning_effort"}
-	merged["extra_body"] = {**(params.get("extra_body") or {}), **extra["extra_body"]}
+	merged["extra_body"] = {**(params.get("extra_body") or {}), **extra.get("extra_body", {})}
+	if extra.get("extra_headers"):
+		merged["extra_headers"] = {**(params.get("extra_headers") or {}), **extra["extra_headers"]}
 	return merged
