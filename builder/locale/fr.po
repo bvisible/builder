@@ -14187,3 +14187,171 @@ msgstr "Votre compte a déjà un mot de passe."
 #, python-brace-format
 msgid "{0} can't view images. Pick a vision-capable model or remove the attachments."
 msgstr "{0} ne peut pas voir les images. Choisissez un modèle capable de lire les images, ou retirez les pièces jointes."
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:18
+msgid "A plugin can change your pages and site data. Only enable plugins from sources you trust."
+msgstr "Une extension peut modifier vos pages et les données de votre site. N'activez que des extensions provenant de sources auxquelles vous faites confiance."
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:17
+msgid "A plugin can change your pages and site data. Only install plugins from sources you trust."
+msgstr "Une extension peut modifier vos pages et les données de votre site. N'installez que des extensions provenant de sources auxquelles vous faites confiance."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:84
+msgid "Build one with Bob"
+msgstr "Créez-en une avec Bob"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:130
+msgid "Change it with Bob"
+msgstr "Modifiez-la avec Bob"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:153
+#, python-brace-format
+msgid "Comes with {0}"
+msgstr "Fournie avec {0}"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:235
+#: frontend/src/components/Settings/Plugins/PluginList.vue:164
+msgid "Dev plugin stopped"
+msgstr "Extension de développement arrêtée"
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
+#, python-brace-format
+msgid "Enable {0}?"
+msgstr "Activer {0} ?"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:148
+msgid "From the Builder Hub"
+msgstr "Depuis le Builder Hub"
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "Installer {0} ?"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:33
+#, python-brace-format
+msgid "Installed ({0})"
+msgstr "Installées ({0})"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:154
+#, python-brace-format
+msgid "Installed on {0}"
+msgstr "Installée le {0}"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:73
+msgid "Installing this plugin…"
+msgstr "Installation de cette extension…"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:296
+msgid "Installing…"
+msgstr "Installation…"
+
+#: frontend/src/components/Settings/Plugins/DevPluginDialog.vue:4
+msgid "Load Dev Plugin"
+msgstr "Charger une extension de développement"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:25
+msgid "Load dev plugin"
+msgstr "Charger une extension de développement"
+
+#: frontend/src/components/Settings/Plugins/DevPluginDialog.vue:59
+#, python-brace-format
+msgid "Loaded {0}"
+msgstr "{0} chargée"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:100
+msgid "Loading plugins…"
+msgstr "Chargement des extensions…"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:93
+#, python-brace-format
+msgid "Marketplace ({0})"
+msgstr "Catalogue ({0})"
+
+#: frontend/src/components/Settings/Plugins/PluginActions.vue:30
+msgid "More plugin actions"
+msgstr "Autres actions sur l'extension"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:73
+msgid "No plugins installed."
+msgstr "Aucune extension installée."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:73
+#: frontend/src/components/Settings/Plugins/PluginList.vue:193
+msgid "Nothing here matches that."
+msgstr "Aucun résultat ne correspond."
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:39
+msgid "Only a System Manager or a Website Manager can install plugins."
+msgstr "Seul un System Manager ou un Website Manager peut installer des extensions."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:9
+msgid "Search plugins"
+msgstr "Rechercher des extensions"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:60
+msgid "Served by a dev server in this browser tab."
+msgstr "Servie par un serveur de développement dans cet onglet."
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:149
+#, python-brace-format
+msgid "Served by {0}"
+msgstr "Servie par {0}"
+
+#: frontend/src/components/Settings/Plugins/PluginActions.vue:68
+msgid "Show in left bar"
+msgstr "Afficher dans la barre de gauche"
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:64
+msgid "Stop this dev plugin"
+msgstr "Arrêter cette extension de développement"
+
+#: frontend/src/components/Settings/Plugins/DevPluginDialog.vue:8
+msgid "The address of the dev server running the plugin. It runs in this browser tab until you stop it."
+msgstr "L'adresse du serveur de développement qui fait tourner l'extension. Elle tourne dans cet onglet jusqu'à son arrêt."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:195
+msgid "The Hub has no plugins yet."
+msgstr "Le Hub ne propose pas encore d'extensions."
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:87
+msgid "The install did not finish."
+msgstr "L'installation n'a pas abouti."
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:356
+msgid "This removes it for everyone. Your site keeps any data it saved."
+msgstr "Elle sera retirée pour tout le monde. Votre site conserve les données qu'elle a enregistrées."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:17
+#: frontend/src/components/Settings/Plugins/PluginList.vue:18
+msgid "Turn off plugins"
+msgstr "Désactiver les extensions"
+
+#: frontend/src/components/Settings/Plugins/PluginActions.vue:92
+msgid "Uninstall"
+msgstr "Désinstaller"
+
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:357
+#, python-brace-format
+msgid "Uninstall {0}?"
+msgstr "Désinstaller {0} ?"
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginUpdate.vue:8
+#, python-brace-format
+msgid "Updating to {0}…"
+msgstr "Mise à jour vers {0}…"
+
+#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: frontend/src/components/Settings/Plugins/PluginUpdate.vue:9
+#, python-brace-format
+msgid "Version {0} is available."
+msgstr "La version {0} est disponible."
+
+#: frontend/src/components/Settings/Plugins/PluginList.vue:194
+msgid "You have installed every plugin on the Hub."
+msgstr "Vous avez installé toutes les extensions du Hub."

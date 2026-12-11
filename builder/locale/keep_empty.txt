@@ -31,3 +31,9 @@ Question {0}
 Questions
 script
 section
+# The same in French (merge of upstream 1.40.1, 2026-12-11): a DocType name, a password-strength word, a version
+# line, and a duration.
+Builder AI Session Page
+Excellent
+Version {0}
+{0} minutes
