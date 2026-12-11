@@ -41,7 +41,7 @@ class TestRoute(unittest.TestCase):
 				(
 					"nora-think/nora",
 					{
-						"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}},
+						"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}, "priority": 20},
 						"extra_headers": FAMILY,
 					},
 				),
@@ -53,7 +53,7 @@ class TestRoute(unittest.TestCase):
 			(
 				"nora-think/nora",
 				{
-					"extra_body": {"chat_template_kwargs": {"reasoning_effort": "off"}},
+					"extra_body": {"chat_template_kwargs": {"reasoning_effort": "off"}, "priority": 20},
 					"extra_headers": FAMILY,
 				},
 			),

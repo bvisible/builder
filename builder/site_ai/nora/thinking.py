@@ -20,7 +20,7 @@ site_config `nora_site_thinking` says how hard the model thinks at each step:
     {"brief": "high", "plan": "high", "page": "off"}     step by step; a step left out stays as it was
 
 A step with a level goes to the reasoning lane of the same model, with its level and the builder's family, so its
-answer has room: "off" is that lane without thinking. Without the key, or on a model that is not the host's (Kimi,
+answer has room, and the priority of work done in the background: "off" is that lane without thinking. Without the key, or on a model that is not the host's (Kimi,
 Claude…), nothing changes: the call goes where it went, as it went.
 """
 
@@ -35,6 +35,7 @@ LEVELS = ("off", "low", "high", "xhigh")
 PLAIN_PREFIX = "nora"  # managed.NORA_ROUTE_PREFIX
 THINK_PREFIX = "nora-think"  # managed.NORA_JUDGE_LANES, the reasoning lane
 FAMILY = {"X-Nora-Family": "site"}  # what the reasoning lane's gate serves up to its "site" ceiling
+PRIORITY = 20  # the box's convention for work done in the background: served after the voice and the agents
 
 
 def level(step: str) -> str | None:
@@ -70,7 +71,7 @@ def route(step: str, model: str) -> tuple[str, dict]:
 	if not ModelRegistry.find(lane):
 		return model, {}
 	return lane, {
-		"extra_body": {"chat_template_kwargs": {"reasoning_effort": wanted}},
+		"extra_body": {"chat_template_kwargs": {"reasoning_effort": wanted}, "priority": PRIORITY},
 		"extra_headers": dict(FAMILY),
 	}
 
