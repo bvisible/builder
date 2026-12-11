@@ -85,6 +85,25 @@ async function loadBoot() {
   window.frappe.boot = { ...(window.frappe.boot || {}), ...boot }
 }
 
+// On a phone the cockpit closes its drawer when one of its own entries is picked, but not when it hands an entry
+// of the app's menu (contextNav) or a route back to us: the page changed under a drawer that stayed open (11.12).
+// The drawer's veil is the cockpit's one way to close it from outside: its click sets the drawer shut.
+function closeDrawer() {
+  host.value?.querySelector(".nc-overlay.open")?.click()
+}
+function closingDrawer(nav) {
+  return (nav || []).map((section) =>
+    section && {
+      ...section,
+      items: (section.items || []).map((item) =>
+        item.onClick
+          ? { ...item, onClick: (...args) => { closeDrawer(); return item.onClick(...args) } }
+          : item
+      ),
+    }
+  )
+}
+
 function render() {
   if (!host.value || !window.NeoCockpit?.mount) return
   // frame the whole app row: warm page bg + 8px gutter, siblings become
@@ -94,12 +113,13 @@ function render() {
     env: "spa",
     layout: "sidebar",
     surfaceApp: props.surfaceApp,
-    contextNav: props.contextNav,
+    contextNav: closingDrawer(props.contextNav),
     contextFooter: props.contextFooter,
     onSearch: props.onSearch || undefined,
     searchKbd: props.searchKbd || undefined,
     onNavigate: (route) => {
       if (!route) return
+      closeDrawer()
       if (route.startsWith("/app") || route.startsWith("http")) {
         window.location.href = route
       } else {
