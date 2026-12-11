@@ -55,14 +55,17 @@
 			</div>
 
 			<div class="flex min-h-0 flex-1 gap-4">
-				<div class="flex-1 overflow-y-auto rounded-lg border border-outline-gray-1 p-3">
+				<!-- on a phone the selected image's panel takes the grid's place, and its cross brings the grid back -->
+				<div
+					class="flex-1 overflow-y-auto rounded-lg border border-outline-gray-1 p-3"
+					:class="{ 'hidden sm:block': selected }">
 					<div v-if="media.loading" class="p-4 text-base text-ink-gray-5">
 						{{ __("Loading...") }}
 					</div>
 					<div
 						v-else-if="!media.data?.items?.length"
 						class="p-4 text-base text-ink-gray-5">
-						{{ __("No image yet.") }}
+						{{ emptyMessage }}
 					</div>
 					<div v-else class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
 						<button
@@ -85,6 +88,7 @@
 								:src="item.thumbnail_url || item.file_url"
 								:alt="item.file_name"
 								loading="lazy"
+								@error="showOriginal($event, item)"
 								class="aspect-[4/3] w-full rounded bg-surface-gray-1 object-contain" />
 							<span class="truncate text-xs text-ink-gray-7">{{ item.file_name }}</span>
 							<span
@@ -100,7 +104,16 @@
 				     can I delete this, and what breaks if I do -->
 				<div
 					v-if="selected"
-					class="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-outline-gray-1 p-3">
+					class="flex w-full shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-outline-gray-1 p-3 sm:w-72">
+					<div class="flex justify-end">
+						<Button
+							size="sm"
+							variant="ghost"
+							icon="lucide-x"
+							:title="__('Close')"
+							:aria-label="__('Close')"
+							@click="selected = null" />
+					</div>
 					<img
 						:src="selected.file_url"
 						:alt="selected.file_name"
@@ -136,7 +149,7 @@
 							:key="page.page"
 							:href="`/${page.route || ''}`"
 							target="_blank"
-							class="text-sm text-ink-blue-3 hover:underline">
+							class="text-sm text-ink-gray-8 underline decoration-outline-gray-3 hover:decoration-ink-gray-8">
 							{{ page.title }}
 							<span v-if="!page.published" class="text-ink-gray-5">
 								({{ __("draft") }})
@@ -177,8 +190,8 @@
 						class="rounded px-2.5 py-1"
 						:class="
 							links.data.counts.broken
-								? 'bg-surface-red-1 text-ink-red-4'
-								: 'bg-surface-green-1 text-ink-green-3'
+								? 'bg-surface-red-1 text-ink-red-7'
+								: 'bg-surface-green-1 text-ink-green-7'
 						">
 						{{ __("{0} leading nowhere", [links.data.counts.broken]) }}
 					</span>
@@ -196,7 +209,7 @@
 									:key="i"
 									class="border-b border-outline-gray-1 last:border-0">
 									<td class="py-1.5 pr-3 text-ink-gray-7">{{ row.title }}</td>
-									<td class="py-1.5 font-mono text-xs text-ink-red-4">{{ row.href }}</td>
+									<td class="py-1.5 font-mono text-xs text-ink-red-7">{{ row.href }}</td>
 								</tr>
 							</tbody>
 						</table>
@@ -229,7 +242,7 @@
 <script setup lang="ts">
 import { __ } from "@/translation";
 import type { DashboardItemProps } from "@/components/DashboardItems";
-import { watchDebounced } from "@vueuse/core";
+import { useEventListener, watchDebounced } from "@vueuse/core";
 import { Button, createResource, FormControl, Switch, toast } from "frappe-ui";
 import { computed, onMounted, ref, watch } from "vue";
 
@@ -254,8 +267,26 @@ const deleting = ref(false);
 
 const media = createResource({
 	url: `${API}.list_media`,
-	makeParams: () => ({ search: search.value, unused_only: unusedOnly.value ? 1 : 0 }),
+	makeParams: () => ({ search: search.value.trim(), unused_only: unusedOnly.value ? 1 : 0 }),
 });
+
+// an empty grid says why: nothing uploaded yet is not the same as a search that found nothing
+const emptyMessage = computed(() => {
+	if (search.value.trim()) return __("No image matches this search.");
+	if (unusedOnly.value) return __("Every image is used somewhere.");
+	return __("No image yet.");
+});
+
+// Escape closes the selected image's panel, as its cross does
+useEventListener(document, "keydown", (event: KeyboardEvent) => {
+	if (event.key === "Escape" && selected.value) selected.value = null;
+});
+
+// a thumbnail whose file is gone falls back to the image itself, once
+const showOriginal = (event: Event, item: MediaItem) => {
+	const img = event.target as HTMLImageElement;
+	if (item.file_url && !img.src.endsWith(item.file_url)) img.src = item.file_url;
+};
 
 const links = createResource({ url: `${API}.list_links` });
 
@@ -281,8 +312,8 @@ const usageLabel = (item: MediaItem) => {
 };
 
 const usageClass = (item: MediaItem) => {
-	if (item.missing) return "text-ink-red-4";
-	return item.in_chrome || item.used_in?.length ? "text-ink-gray-5" : "text-ink-amber-3";
+	if (item.missing) return "text-ink-red-7";
+	return item.in_chrome || item.used_in?.length ? "text-ink-gray-5" : "text-ink-amber-8";
 };
 
 const humanSize = (bytes: number) => {

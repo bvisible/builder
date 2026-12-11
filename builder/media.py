@@ -176,7 +176,8 @@ def _ensure_thumbnail(name: str, file_url: str, existing: str | None) -> str:
 	Never fatal: a thumbnail that cannot be produced (a corrupt file, an
 	unsupported mode) must not take the media screen down with it.
 	"""
-	if existing:
+	# a recorded thumbnail whose file is gone is made again: the grid asked for it and got a 404
+	if existing and _on_disk(existing):
 		return existing
 	if not _on_disk(file_url):
 		return file_url
@@ -195,9 +196,11 @@ def _ensure_thumbnail(name: str, file_url: str, existing: str | None) -> str:
 
 
 @frappe.whitelist()
-def list_media(search: str | None = None, unused_only: int | str = 0) -> dict:
+def list_media(search: str | None = None, unused_only: int | str | None = 0) -> dict:
 	"""Every image the site holds, with where it is used."""
 	frappe.only_for(MEDIA_ROLES)
+	# a search of spaces is no search: it used to match nothing and empty the grid
+	search = (search or "").strip()
 
 	usage, _ = _page_index()
 	chrome = _chrome_urls()

@@ -10,8 +10,7 @@
 					<span class="lucide-newspaper size-4 text-ink-gray-8" aria-hidden="true" />
 					<h2 class="text-lg font-semibold text-ink-gray-9">{{ __("Articles") }}</h2>
 					<span v-if="status.counts" class="text-xs text-ink-gray-5">
-						{{ status.counts.published }} {{ __("published") }} ·
-						{{ status.counts.draft }} {{ __("drafts") }}
+						{{ countsLabel }}
 					</span>
 					<div class="flex-1" />
 					<Button v-if="!editing" variant="solid" icon-left="lucide-plus" @click="startNew">
@@ -197,6 +196,14 @@ const statusFilter = ref("all");
 const posts = ref<Post[]>([]);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const status = ref<Record<string, any>>({});
+// one article is « 1 publié », never « 1 publiés »: the singular has its own string
+const countsLabel = computed(() => {
+	const { published = 0, draft = 0 } = status.value.counts || {};
+	const publishedLabel =
+		published === 1 ? __("1 published", [], "Articles") : __("{0} published", [published], "Articles");
+	const draftLabel = draft === 1 ? __("1 draft", [], "Articles") : __("{0} drafts", [draft], "Articles");
+	return `${publishedLabel} · ${draftLabel}`;
+});
 const draft = reactive<Post>({});
 const draftRoute = ref("");
 const topic = ref("");
