@@ -14634,3 +14634,7 @@ msgstr "balise"
 msgctxt "Page change"
 msgid "text"
 msgstr "texte"
+
+#: builder/site_ai/editor_extension.py:55
+msgid "The Neoffice extension stays on: the editor needs it."
+msgstr "L’extension Neoffice reste activée : l’éditeur en a besoin."

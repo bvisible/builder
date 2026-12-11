@@ -13706,3 +13706,7 @@ msgstr ""
 #: frontend/src/components/Settings/GlobalGeneral.vue:114
 msgid "Robots.txt Guide"
 msgstr ""
+
+#: builder/site_ai/editor_extension.py:55
+msgid "The Neoffice extension stays on: the editor needs it."
+msgstr ""
