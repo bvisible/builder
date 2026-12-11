@@ -1,0 +1,1 @@
+import{t as e}from"../../../../createRegistry~75-CDBi5yXQ.js";var t=e();export{t as dashboardItems};

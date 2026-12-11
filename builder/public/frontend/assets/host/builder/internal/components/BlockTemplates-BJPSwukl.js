@@ -1,0 +1,1 @@
+import{It as e,Lt as t}from"../../../../LeftPanelTabs~44-BjCnWADC.js";export{e as blockTemplates,t as getBlockTemplateSections};
