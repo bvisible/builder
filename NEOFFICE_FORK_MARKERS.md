@@ -348,6 +348,10 @@ it marked:
   and our document categories to `BlockTemplates.ts`.
 - **Dashboard views of plugins** show in upstream's `DashboardSidebar` only: our NeoCockpit sidebar does not list
   them yet.
+- **Bob's page card and the builds of new pages** (1.39, 1.40) are drawn in the Chat tab by Nora's conversation
+  (`frontend/src/components/ai/noraEditorChat.ts`: one card per page, « Leave out » / « Include », then how each page
+  came out), not by upstream's `AIPageCard` and `AIPageBuild`, which stay the fallback panel's. « Go back » keeps
+  upstream's `canRevert` there. The card's sentences in `pageChanges.ts` go through `__()`, whole ones.
 - **Taken from `develop` as separate commits, since the tag lacks them**: the prosemirror pins of `c2359fc52` (paste
   XSS, GHSA-c8x8-7fp4-3x9w: `package.json` resolutions and `yarn.lock` as upstream's backport to `master`) and the
   route cache of `917081447` (`builder_page.py`, marked). `c8d5476be` needed nothing: our `make_click_log` already

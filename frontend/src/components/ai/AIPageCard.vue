@@ -15,20 +15,23 @@
 				type="button"
 				class="shrink-0 text-p-xs text-ink-gray-5 transition-colors hover:text-ink-gray-8"
 				@click="toggleAll">
-				{{ unticked.size ? "Select all" : "Select none" }}
+				<!-- //// Neoffice — through __(): upstream's page card is English only -->
+				{{ unticked.size ? __("Select all") : __("Select none") }}
 			</button>
 		</div>
+		<!-- //// Neoffice — through __(): upstream's page card is English only -->
 		<p v-if="pending && rows.some((r) => r.isNew)" class="px-1.5 text-p-xs text-ink-gray-5">
-			New pages are built one at a time after you apply.
+			{{ __("New pages are built one at a time after you apply.") }}
 		</p>
 
 		<ul class="m-0 flex list-none flex-col p-0" :class="pending ? 'mt-1.5' : 'mt-1'">
 			<li v-for="row in shownRows" :key="row.key">
 				<div class="flex min-h-7 items-center gap-2" :class="pending && 'px-1.5'">
+					<!-- //// Neoffice — through __(): upstream's page card is English only -->
 					<Checkbox
 						v-if="pending && interactive && rows.length > 1"
 						:model-value="!unticked.has(row.key)"
-						:aria-label="`Include ${row.title}`"
+						:aria-label="__('Include {0}', [row.title])"
 						@update:model-value="toggle(row.key)" />
 					<span v-else class="size-3.5 shrink-0" :class="rowIcon(row)" />
 					<!-- one truncating line, so a long route gives way before the title -->
@@ -56,8 +59,9 @@
 							:class="expanded.has(row.key) && 'rotate-90'" />
 					</button>
 				</div>
+				<!-- //// Neoffice — through __(): upstream's page card is English only -->
 				<p v-if="row.result?.status === 'failed'" class="mb-1 pl-[22px] text-p-xs text-ink-red-6">
-					{{ capitalise(row.result.detail || "Something went wrong") }}
+					{{ capitalise(row.result.detail || __("Something went wrong")) }}
 				</p>
 				<ul
 					v-if="expanded.has(row.key)"
@@ -73,7 +77,8 @@
 			class="mt-0.5 text-p-xs text-ink-gray-5 transition-colors hover:text-ink-gray-8"
 			:class="pending && 'px-1.5'"
 			@click="showAll = true">
-			{{ shownRows.length ? `Show ${hiddenCount} more` : `Show the ${hiddenCount} pages` }}
+			<!-- //// Neoffice — through __(): upstream's page card is English only -->
+			{{ shownRows.length ? __("Show {0} more", [hiddenCount]) : __("Show the {0} pages", [hiddenCount]) }}
 		</button>
 
 		<div v-if="pending && interactive" class="mt-2.5 flex gap-2 px-1.5">
@@ -85,13 +90,19 @@
 				@click="emit('apply', [...unticked])">
 				{{ applyLabel(ticked) }}
 			</Button>
-			<Button variant="subtle" size="sm" :disabled="confirming || busy" @click="emit('skip')">Skip</Button>
+			<!-- //// Neoffice — through __(): upstream's page card is English only -->
+			<Button variant="subtle" size="sm" :disabled="confirming || busy" @click="emit('skip')">
+				{{ __("Skip") }}
+			</Button>
 		</div>
-		<p v-else-if="pending" class="mt-1.5 px-1.5 text-p-xs text-ink-gray-5">Not applied</p>
+		<!-- //// Neoffice — through __(): upstream's page card is English only -->
+		<p v-else-if="pending" class="mt-1.5 px-1.5 text-p-xs text-ink-gray-5">{{ __("Not applied") }}</p>
 	</div>
 </template>
 
 <script setup lang="ts">
+//// Neoffice — through __(): upstream's page card is English only
+import { __ } from "@/translation";
 import {
 	applyLabel,
 	cardOutcome,
@@ -166,8 +177,9 @@ function rowIcon(row: PageCardRow): string {
 	return row.isNew ? NEW_PAGE_ICON : "lucide-file-pen-line text-ink-gray-5";
 }
 
+//// Neoffice — through __() (see the import above)
 function rowMeta(row: PageCardRow): string {
-	if (row.isNew) return "Brief";
-	return `${row.count} ${row.count === 1 ? "change" : "changes"}`;
+	if (row.isNew) return __("Brief");
+	return row.count === 1 ? __("1 change") : __("{0} changes", [row.count]);
 }
 </script>

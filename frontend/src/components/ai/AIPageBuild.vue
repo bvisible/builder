@@ -4,13 +4,15 @@
 	<div class="w-full">
 		<div class="flex min-h-7 items-center gap-2">
 			<span class="size-3.5 shrink-0" :class="icon" />
+			<!-- //// Neoffice — through __(): upstream's page build is English only -->
 			<template v-if="running">
-				<span class="animate-shine min-w-0 truncate text-sm text-ink-gray-7">Building {{ page.title }}</span>
+				<span class="animate-shine min-w-0 truncate text-sm text-ink-gray-7">{{ __("Building {0}", [page.title]) }}</span>
 				<span class="min-w-0 flex-1 truncate text-xs text-ink-gray-5">{{ currentStep }}</span>
 			</template>
 			<template v-else>
+				<!-- //// Neoffice — through __(): upstream's page build is English only -->
 				<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-7">
-					{{ page.built ? "Built" : "Couldn't build" }}
+					{{ page.built ? __("Built", [], "Page build") : __("Couldn't build", [], "Page build") }}
 					<a
 						:href="router.resolve({ name: 'builder', params: { pageId: page.page_id } }).href"
 						class="decoration-outline-gray-4 text-ink-gray-8 underline-offset-2 hover:underline"
@@ -44,13 +46,16 @@
 				class="flex w-fit items-center gap-1 text-p-xs text-ink-gray-4 transition-colors hover:text-ink-gray-7"
 				@click="emit('inspect')">
 				<span class="lucide-activity size-3" />
-				Inspect this build
+				<!-- //// Neoffice — through __(): upstream's page build is English only -->
+				{{ __("Inspect this build") }}
 			</button>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
+//// Neoffice — through __(): upstream's page build is English only
+import { __ } from "@/translation";
 import AITurnTimeline from "@/components/ai/AITurnTimeline.vue";
 import { renderMarkdown } from "@/components/ai/markdown";
 import type { BuildPage } from "@/components/ai/pageChanges";
@@ -83,7 +88,8 @@ const currentStep = computed(() => {
 	const step =
 		[...props.steps].reverse().find((s) => s.status === "running") || props.steps[props.steps.length - 1];
 	if (!step) return "";
-	return step.kind === "thinking" ? "Thinking" : step.summary || "";
+	//// Neoffice — through __() (see the import above)
+	return step.kind === "thinking" ? __("Thinking") : step.summary || "";
 });
 
 const elapsed = computed(() => {

@@ -441,6 +441,7 @@ const context = (): PaintContext => ({
 		return said.includes(" | ") ? said.split(" | ").slice(1).join(" | ") : "";
 	},
 	inspect,
+	pageId: chat.pageId.value || "",
 });
 
 let frame = 0;
@@ -502,8 +503,18 @@ function act(value: string, coreId: number) {
 	const message = painter?.messageOf(coreId);
 	if (what === "block") return chat.selectBlockById(arg);
 	if (what === "script") return chat.openScriptByName(arg);
+	// another page of the conversation (a page card's, a built page's, the page a message was sent from): the
+	// editor opens it and the conversation goes on there (upstream's openPage)
+	if (what === "page") return chat.openPage(arg);
 	if (!message) return;
-	if (what === "apply" || what === "skip") return chat.confirmPendingAction(message as ChatMessage, what);
+	// a page card's « Leave out » / « Include »: its rows are the painter's until « Apply » passes them on
+	if (what === "pagerow") {
+		painter?.toggleRow(message.id, arg);
+		return repaint();
+	}
+	if (what === "apply")
+		return chat.confirmPendingAction(message as ChatMessage, what, painter?.leftOut(message.id) || []);
+	if (what === "skip") return chat.confirmPendingAction(message as ChatMessage, what);
 	if (what === "revert") return chat.revertTurn(message as ChatMessage);
 	if (what === "inspect") {
 		debugData.value = message.metadata?.debug || null;

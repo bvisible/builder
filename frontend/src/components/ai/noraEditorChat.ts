@@ -6,6 +6,15 @@
 import { __ } from "@/translation";
 import { cardAnswers } from "@/components/ai/cardAnswers";
 import { sentAttachmentChips } from "@/components/ai/attachments";
+import {
+	applyLabel as pageApplyLabel,
+	cardOutcome,
+	cardQuestion,
+	cardRows,
+	pageBuilds,
+	type BuildPage,
+	type PageCardRow,
+} from "@/components/ai/pageChanges";
 import type { AffectedBlock, AffectedScript, AITurnStep, ChatMessage } from "@/components/ai/types";
 
 /** What the painter needs of the page around it (the editor's state, the assistant's name). */
@@ -25,6 +34,8 @@ export type PaintContext = {
 	blockLabel: (id: string) => string;
 	/** « Inspect this turn » (Administrator, developer mode) */
 	inspect: boolean;
+	/** the page open in the editor: a conversation follows the person from page to page (upstream 1.39) */
+	pageId: string;
 };
 
 // ─────────────── the messages, as the upstream panel shows them ───────────────
@@ -33,6 +44,8 @@ export type PaintContext = {
  * (upstream's rule, BuilderAIChatPanel.vue). */
 export function visibleMessages(messages: ChatMessage[]): ChatMessage[] {
 	return messages.filter((message, i) => {
+		// the outcome of a page card, which the card itself says (upstream's rule)
+		if (message.metadata?.card) return false;
 		if (message.role !== "user") return true;
 		const card = messages[i - 1]?.metadata;
 		if (card?.status !== "ui" || !card?.ui?.length) return true;
@@ -101,6 +114,13 @@ export function applyLabel(kind?: string): string {
 /** Nora's words of a message: a card's lead-in, a pending action's question, a stopped turn said as such. */
 export function assistantText(message: ChatMessage, cancelling = false): string {
 	const meta = message.metadata || {};
+	// a page card asks what it does to which pages, then says how it went (its rows are its cards)
+	if (meta.kind === "page_changes") {
+		const rows = cardRows(meta);
+		return meta.status === "pending_action"
+			? cardQuestion(rows)
+			: cardOutcome(rows, meta.status === "action_skipped");
+	}
 	// a sensitive action is said as its question, asked or decided (its content is the model's summary, in English)
 	if (["pending_action", "action_skipped", "action_applied"].includes(meta.status) && meta.kind)
 		return pendingQuestion(meta);
@@ -172,9 +192,134 @@ export type Cards = {
 	note?: string;
 };
 
-/** The cards under a turn: one per block or script it changed, then going back (and the inspector). */
-export function changeCards(message: ChatMessage, isLast: boolean, ctx: PaintContext): Cards | null {
+// ─────────────── the pages she changes or creates besides the open one (upstream 1.39 and 1.40) ───────────────
+
+const withSlash = (route: string) => "/" + String(route || "").replace(/^\//, "");
+
+/** A page card's row of changes: the first three, then how many more (a new page's brief is its one line). */
+function rowLines(row: PageCardRow): string[] {
+	const lines = row.lines.slice(0, 3);
+	if (row.lines.length > 3) lines.push(__("And {0} more", [row.lines.length - 3]));
+	return lines;
+}
+
+/** How a page of the card stands: proposed (new, or its count of changes), left out, then how it came out. */
+function rowPill(row: PageCardRow, status: string, out: boolean): Card["pill"] {
+	if (status === "pending_action") {
+		if (out) return { tone: "muted", label: __("Left out", [], "Page card") };
+		if (row.isNew) return { tone: "info", label: __("New page") };
+		return { tone: "muted", label: row.count === 1 ? __("1 change") : __("{0} changes", [row.count]) };
+	}
+	if (status === "action_skipped") return { tone: "muted", label: __("Not applied") };
+	switch (row.result?.status) {
+		// a created page is empty until its own turn builds it
+		case "created":
+			if (row.built === true) return { tone: "success", label: __("Built", [], "Page build") };
+			if (row.built === false) return { tone: "danger", label: __("Couldn't build", [], "Page build") };
+			return { tone: "info", label: __("Created", [], "Page card") };
+		case "changed":
+			return { tone: "success", label: __("Changed", [], "Page card") };
+		case "skipped":
+			return { tone: "muted", label: __("Left out", [], "Page card") };
+		case "failed":
+			return { tone: "danger", label: __("Failed", [], "Page card") };
+	}
+	return undefined;
+}
+
+/** A page she may open from the conversation: another one than the page on the canvas. */
+function openButton(pageId: string | undefined, ctx: PaintContext): NonNullable<Card["buttons"]> {
+	return pageId && pageId !== ctx.pageId ? [{ label: __("Open"), value: `page:${pageId}` }] : [];
+}
+
+/** The card of her changes to other pages and of the pages she creates: one card per page, each with its choice
+ * (« Leave out » / « Include ») while there is one to make, then how each page came out, built pages included. Its
+ * question or its outcome is the message's words (assistantText). Upstream draws it as AIPageCard. */
+export function pageCards(
+	message: ChatMessage,
+	isLast: boolean,
+	ctx: PaintContext,
+	builds: Record<string, boolean>,
+	left: Set<string>,
+): Cards {
 	const meta = message.metadata || {};
+	const rows = cardRows(meta, builds);
+	const pending = meta.status === "pending_action";
+	const choose = pending && isLast && rows.length > 1;
+	const cards: Card[] = rows.map((row) => {
+		const out = left.has(row.key);
+		const done = row.result?.status === "created" || row.result?.status === "changed";
+		const failed = row.result?.status === "failed";
+		return {
+			icon: row.isNew ? "new" : "page",
+			title: row.title,
+			meta: row.route,
+			lines: pending ? rowLines(row) : failed ? [row.result?.detail || __("Something went wrong")] : [],
+			pill: rowPill(row, meta.status, out),
+			buttons: [
+				...(choose
+					? [{ label: out ? __("Include") : __("Leave out"), value: `pagerow:${row.key}` }]
+					: []),
+				...(done ? openButton(row.pageId, ctx) : []),
+			],
+		};
+	});
+	if (!pending) return { cards, footer: [] };
+	if (!isLast) return { cards, footer: [], note: __("Not applied") };
+	const ticked = rows.filter((row) => !left.has(row.key));
+	return {
+		cards,
+		footer: [
+			{
+				label: pageApplyLabel(ticked),
+				value: "apply",
+				primary: true,
+				disabled: ctx.working || !ticked.length,
+			},
+			{ label: __("Skip"), value: "skip", disabled: ctx.working },
+		],
+		note: rows.some((row) => row.isNew) ? __("New pages are built one at a time after you apply.") : undefined,
+	};
+}
+
+/** A turn that builds one of the new pages, off the canvas: the page, building and then built (upstream's
+ * AIPageBuild). Its steps and her summary stay the message's own, as for any turn. */
+export function buildCards(message: ChatMessage, isLast: boolean, ctx: PaintContext): Cards {
+	const meta = message.metadata || {};
+	const page: BuildPage = meta.buildPage;
+	const running = isLast && ctx.working && meta.status === "running";
+	const pill = running
+		? { tone: "info", label: __("Building…", [], "Page build") }
+		: page.built
+			? { tone: "success", label: __("Built", [], "Page build") }
+			: { tone: "danger", label: __("Couldn't build", [], "Page build") };
+	const footer: Cards["footer"] = [];
+	if (ctx.inspect && meta.debug) footer.push({ label: __("Inspect this turn"), value: "inspect" });
+	return {
+		cards: [
+			{
+				icon: "new",
+				title: page.title,
+				meta: withSlash(page.route),
+				pill,
+				buttons: !running && page.built ? openButton(page.page_id, ctx) : [],
+			},
+		],
+		footer,
+	};
+}
+
+/** The cards under a turn: one per block or script it changed, then going back (and the inspector). */
+export function changeCards(
+	message: ChatMessage,
+	isLast: boolean,
+	ctx: PaintContext,
+	builds: Record<string, boolean> = {},
+	left: Set<string> = new Set(),
+): Cards | null {
+	const meta = message.metadata || {};
+	if (meta.kind === "page_changes") return pageCards(message, isLast, ctx, builds, left);
+	if (meta.buildPage) return buildCards(message, isLast, ctx);
 	const footer: Cards["footer"] = [];
 	// a sensitive action waits for the person, on the last message only (upstream's rule)
 	if (meta.status === "pending_action") {
@@ -192,6 +337,8 @@ export function changeCards(message: ChatMessage, isLast: boolean, ctx: PaintCon
 	const pill = ctx.pageHasDraft
 		? { tone: "warn", label: __("Draft") }
 		: { tone: "success", label: __("Online", [], "Website") };
+	// a turn made on another page (the conversation followed the person here): its blocks are not on this canvas
+	const elsewhere = Boolean(meta.pageId) && meta.pageId !== ctx.pageId;
 	const cards: Card[] = [
 		...blocks.map((block) => {
 			const here = ctx.blockExists(block.block_id);
@@ -206,9 +353,15 @@ export function changeCards(message: ChatMessage, isLast: boolean, ctx: PaintCon
 				title: label || capitalized(elementWord(block.element)) || __("Block", [], SAID),
 				meta: label && !root ? elementWord(block.element) : "",
 				lines: [changedWords(block.changedProps)].filter(Boolean),
-				pill: here ? pill : { tone: "muted", label: __("Removed", [], SAID) },
+				pill: elsewhere
+					? { tone: "muted", label: __("On another page", [], SAID) }
+					: here
+						? pill
+						: { tone: "muted", label: __("Removed", [], SAID) },
 				buttons:
-					here && !root ? [{ label: __("Select"), value: `block:${block.block_id}`, icon: "pointer" }] : [],
+					here && !root && !elsewhere
+						? [{ label: __("Select"), value: `block:${block.block_id}`, icon: "pointer" }]
+						: [],
 			};
 		}),
 		...scripts.map((script) => ({
@@ -219,7 +372,8 @@ export function changeCards(message: ChatMessage, isLast: boolean, ctx: PaintCon
 			buttons: [{ label: __("Open the script"), value: `script:${script.script_name}`, icon: "code" }],
 		})),
 	];
-	if (meta.revertSnapshot)
+	// a snapshot restores onto its own page only (upstream's canRevert)
+	if (meta.revertSnapshot && !elsewhere)
 		footer.push({
 			label: __("Go back", [], "Nora's answer"),
 			value: "revert",
@@ -238,6 +392,12 @@ export function changeCards(message: ChatMessage, isLast: boolean, ctx: PaintCon
 
 // ─────────────── the painter ───────────────
 
+/** The page a message was sent from, when that is not the page open now (upstream's sentFrom). */
+function sentFrom(message: ChatMessage, ctx: PaintContext): { page_id: string; title: string } | null {
+	const page = message.metadata?.page;
+	return page?.page_id && page.page_id !== ctx.pageId ? page : null;
+}
+
 type Row = { role: string; coreId: number; sig: string; message: ChatMessage };
 
 /** Keeps nora.chat.Core in step with the controller's messages: the rows that still match are updated in place
@@ -245,7 +405,24 @@ type Row = { role: string; coreId: number; sig: string; message: ChatMessage };
  * again (another conversation, a turn taken back). */
 export class Painter {
 	rows: Row[] = [];
+	/** the pages the person left out of a page card, by the card's message, until it is answered */
+	private left = new Map<string, Set<string>>();
+	/** how each page built off the canvas came out, by page id (read from the whole conversation at each paint) */
+	private builds: Record<string, boolean> = {};
 	constructor(private core: any) {}
+
+	/** Leave a page out of a card, or take it back. */
+	toggleRow(messageId: string, key: string) {
+		const set = new Set(this.left.get(messageId));
+		if (set.has(key)) set.delete(key);
+		else set.add(key);
+		this.left.set(messageId, set);
+	}
+
+	/** The pages left out of a card, which its « Apply » passes on (the server's card keys). */
+	leftOut(messageId: string): string[] {
+		return [...(this.left.get(messageId) || [])];
+	}
 
 	reset() {
 		this.core.clearMessages();
@@ -258,6 +435,7 @@ export class Painter {
 	}
 
 	paint(all: ChatMessage[], ctx: PaintContext) {
+		this.builds = pageBuilds(all);
 		const list = visibleMessages(all);
 		const lastId = all.at(-1)?.id;
 		let i = 0;
@@ -277,7 +455,7 @@ export class Painter {
 			const message = list[i];
 			const isLast = message.id === lastId;
 			const coreId =
-				message.role === "user" ? this.addUser(message) : this.addAssistant(all, message, isLast, ctx);
+				message.role === "user" ? this.addUser(message, ctx) : this.addAssistant(all, message, isLast, ctx);
 			this.rows.push({ role: message.role, coreId, sig: this.signature(all, message, isLast, ctx), message });
 		}
 	}
@@ -290,6 +468,7 @@ export class Painter {
 				meta.selectedBlockContext,
 				meta.attachedImageUrl,
 				meta.attachedImages,
+				sentFrom(message, ctx),
 			]);
 		return JSON.stringify([
 			assistantText(message, isLast && ctx.cancelling),
@@ -314,19 +493,29 @@ export class Painter {
 				ctx.blockExists(b.block_id),
 				ctx.blockLabel(b.block_id),
 			]),
+			ctx.pageId,
+			meta.kind === "page_changes"
+				? [meta.payload, meta.results, this.leftOut(message.id), this.builds]
+				: null,
+			meta.buildPage || null,
 		]);
 	}
 
-	private addUser(message: ChatMessage): number {
+	private addUser(message: ChatMessage, ctx: PaintContext): number {
 		const meta = message.metadata || {};
+		const from = sentFrom(message, ctx);
 		return this.core.addMessage("user", meta.displayText || message.content, {
 			// a message keeps its images in attachedImages since upstream 1.40, an older one its one attachedImageUrl:
 			// the shared chat shows one picture, the first
 			attachment: sentAttachmentChips(meta)[0]?.thumb || null,
-			chips: (meta.selectedBlockContext || []).map((block: { id: string; label: string }) => ({
-				label: block.label,
-				value: `block:${block.id}`,
-			})),
+			chips: [
+				...(meta.selectedBlockContext || []).map((block: { id: string; label: string }) => ({
+					label: block.label,
+					value: `block:${block.id}`,
+				})),
+				// sent from another page: the chip says which and opens it (upstream's sentFrom)
+				...(from ? [{ label: __("From {0}", [from.title]), value: `page:${from.page_id}` }] : []),
+			],
 		});
 	}
 
@@ -355,7 +544,7 @@ export class Painter {
 		} else {
 			this.core.message(coreId).find(".nora-chat-form").remove();
 		}
-		const cards = changeCards(message, isLast, ctx);
+		const cards = changeCards(message, isLast, ctx, this.builds, new Set(this.leftOut(message.id)));
 		this.core.setCards(coreId, cards?.cards || [], {
 			title: cards?.title,
 			footer: cards?.footer || [],
