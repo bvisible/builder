@@ -1,0 +1,1 @@
+import{T as e}from"../../../../BlockPropertySections~10-B-AbUOYD.js";export{e as default};

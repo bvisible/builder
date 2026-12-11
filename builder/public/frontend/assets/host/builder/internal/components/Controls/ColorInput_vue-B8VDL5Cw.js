@@ -1,0 +1,1 @@
+import{ot as e}from"../../../../../LeftPanelTabs~44-xPzT1FZZ.js";export{e as default};

@@ -1,1 +1,0 @@
-import{d as e,u as t}from"../../../TemplateGallery~67-BODyeY4b.js";export{t as getUserInfo,e as getUsersInfo};

@@ -1,0 +1,1 @@
+import{A as e,C as t,D as n,E as r,O as i,S as a,T as o,k as s,w as c}from"../../../../Settings~60-Dsh0oKdr.js";export{a as FOLDER_PAGE_LIMIT,t as createPageIn,c as deletePage,o as folderPages,r as notifyPagesChanged,n as openPage,i as pageMenu,s as pagesVersion,e as shortTitle};
