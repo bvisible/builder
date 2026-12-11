@@ -14048,3 +14048,142 @@ msgstr "non défini"
 
 msgid "loading…"
 msgstr "chargement…"
+
+#: builder/plugins/installations.py:115
+#, python-brace-format
+msgid "\"{0}\" comes with {1}. Uninstall {1} to remove it."
+msgstr "« {0} » est fourni avec {1}. Désinstallez {1} pour le retirer."
+
+#: builder/ai/attachments.py:101
+#, python-brace-format
+msgid "Attach at most {0} images to a message."
+msgstr "Joignez au plus {0} images à un message."
+
+#: frontend/src/components/BuilderAIChatPanel.vue:484
+#: frontend/src/components/BuilderAIChatPanel.vue:485
+msgid "Attach images or a video"
+msgstr "Joindre des images ou une vidéo"
+
+#: builder/ai/api.py:217
+msgid "Bob is still working. Apply this once the current reply is done."
+msgstr "Bob est toujours en train de répondre. Appliquez ceci dès que la réponse en cours sera terminée."
+
+#: frontend/src/components/PinDiagram.vue:68
+msgid "bottom"
+msgstr "bas"
+
+#: builder/public/js/web_page_list.js:9
+msgid "Build new pages in Builder"
+msgstr "Créez de nouvelles pages dans Builder"
+
+#: builder/public/js/web_page.js:11
+msgid "Build new pages in Builder. This Web Page keeps working and stays editable here."
+msgstr "Créez de nouvelles pages dans Builder. Cette page web continue de fonctionner et reste modifiable ici."
+
+#: frontend/src/components/BlockPositionHandler.vue:119
+msgid "center"
+msgstr "centre"
+
+#: frontend/src/components/PinDiagram.vue:97
+msgid "Centering is off while the block has its own translate or transform"
+msgstr "Le centrage est désactivé tant que le bloc a sa propre propriété translate ou transform"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:1088
+msgid "Close Bob's Menu"
+msgstr "Fermer le menu de Bob"
+
+#: frontend/src/components/Onboarding/PasswordStep.vue:22
+msgid "Confirm password"
+msgstr "Confirmer le mot de passe"
+
+#: frontend/src/components/Onboarding/PasswordStep.vue:92
+msgid "Couldn't set your password. Try again in a moment."
+msgstr "Impossible de définir votre mot de passe. Réessayez dans un instant."
+
+#: frontend/src/components/BuilderAIChatPanel.vue:560
+msgid "Drop images or a video to attach"
+msgstr "Déposez des images ou une vidéo à joindre"
+
+#: frontend/src/pages/PageBuilderDashboard.vue:18
+msgid "Go to All Pages"
+msgstr "Aller à toutes les pages"
+
+#: builder/plugins/app_plugins.py:96
+#, python-brace-format
+msgid "Not built. Run bench build --app {0}."
+msgstr "Non compilée. Exécutez bench build --app {0}."
+
+#. Description of the 'Pages' (Table) field in DocType 'Builder AI Session'
+#: builder/builder/doctype/builder_ai_session/builder_ai_session.json:34
+msgid "Other pages this chat was used on or changed, so each of them lists it"
+msgstr "Autres pages sur lesquelles ce chat a été utilisé ou modifié, pour que chacune d'elles le liste"
+
+#: frontend/src/components/PinDiagram.vue:83
+#, python-brace-format
+msgid "Pin to {0}"
+msgstr "Épingler à {0}"
+
+#: frontend/src/components/PinDiagram.vue:85
+#, python-brace-format
+msgid "Pinned to {0}"
+msgstr "Épinglé à {0}"
+
+#: frontend/src/components/Settings/GlobalPlugins.vue:9
+msgid "Plugins are off"
+msgstr "Les extensions sont désactivées"
+
+#: frontend/src/pages/PagePersonaSurvey.vue:242
+msgid "Set a password"
+msgstr "Définissez un mot de passe"
+
+#: frontend/src/components/Onboarding/PasswordStep.vue:31
+msgid "Set password"
+msgstr "Définir le mot de passe"
+
+#. Description of the 'Source App' (Data) field in DocType 'Builder Plugin'
+#: builder/builder/doctype/builder_plugin/builder_plugin.json:56
+msgid "The Frappe app that this plugin comes with."
+msgstr "L'application Frappe dont cette extension provient."
+
+#: builder/ai/attachments.py:103
+msgid "These attachments are too large to send together. Remove some and try again."
+msgstr "Ces pièces jointes sont trop volumineuses pour être envoyées ensemble. Retirez-en quelques-unes et réessayez."
+
+#: frontend/src/pages/PageBuilderDashboard.vue:17
+msgid "This view is not available. Its plugin may be off or still loading."
+msgstr "Cette vue n'est pas disponible. Son extension est peut-être désactivée ou encore en cours de chargement."
+
+#: frontend/src/components/PinDiagram.vue:68
+msgid "top"
+msgstr "haut"
+
+#: frontend/src/components/Settings/GlobalPlugins.vue:14
+msgid "Turn On Plugins"
+msgstr "Activer les extensions"
+
+#: frontend/src/components/Settings/GlobalPlugins.vue:11
+msgid "Turn plugins on to load them in your editor again."
+msgstr "Activez les extensions pour les charger à nouveau dans votre éditeur."
+
+#: frontend/src/components/PinDiagram.vue:86
+#, python-brace-format
+msgid "Unpin {0}"
+msgstr "Désépingler {0}"
+
+#: builder/public/js/web_page_list.js:10
+msgid "Web Pages you already have keep working and stay editable here."
+msgstr "Les pages web que vous avez déjà continuent de fonctionner et restent modifiables ici."
+
+#: frontend/src/pages/PagePersonaSurvey.vue:243
+#, python-brace-format
+msgid "You sign in as {0} with it."
+msgstr "Vous vous connectez alors en tant que {0}."
+
+#: builder/account_onboarding.py:30
+msgid "Your account already has a password."
+msgstr "Votre compte a déjà un mot de passe."
+
+#: builder/ai/api.py:95
+#, python-brace-format
+msgid "{0} can't view images. Pick a vision-capable model or remove the attachments."
+msgstr "{0} ne peut pas voir les images. Choisissez un modèle capable de lire les images, ou retirez les pièces jointes."
