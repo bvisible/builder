@@ -1,0 +1,1 @@
+import{a as e}from"../../../../../TemplateGallery~67-BXpzfmog.js";export{e as default};

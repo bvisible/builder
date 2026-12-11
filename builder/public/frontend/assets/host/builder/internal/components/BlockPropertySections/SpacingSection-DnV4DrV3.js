@@ -1,0 +1,1 @@
+import{D as e}from"../../../../../BlockPropertySections~10-COxv4koG.js";export{e as default};

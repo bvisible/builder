@@ -1,1 +1,0 @@
-import{w as e}from"../../../../../BlockPropertySections~10-Def36lX5.js";export{e as default};

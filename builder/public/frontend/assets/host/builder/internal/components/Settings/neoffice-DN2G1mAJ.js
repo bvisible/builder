@@ -1,0 +1,1 @@
+import{a as e,o as t}from"../../../../../Settings~60-CtuWr_qw.js";export{e as addNeofficePanes,t as registerNeofficePanes};

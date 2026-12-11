@@ -1,1 +1,0 @@
-import{A as e,C as t,D as n,E as r,O as i,T as a,j as o,k as s,w as c}from"../../../../Settings~60-BkjQfpVR.js";export{t as FOLDER_PAGE_LIMIT,c as createPageIn,a as deletePage,r as folderPages,n as notifyPagesChanged,i as openPage,s as pageMenu,e as pagesVersion,o as shortTitle};
