@@ -156,4 +156,12 @@ describe("createRegistry", () => {
 
 		expect(registry.visible.value.map((item) => item.plugin)).toEqual([undefined, "acme/stickers"]);
 	});
+
+	//// Neoffice — see trackPluginItems: the Neoffice editor extension's items are the editor's own.
+	it("leaves the items of the Neoffice editor extension unmarked", () => {
+		const registry = createRegistry<TestItem>();
+		trackPluginItems("neoffice/editor", () => registry.register({ name: "SiteBlocks" }));
+
+		expect(registry.visible.value.map((item) => item.plugin)).toEqual([undefined]);
+	});
 });

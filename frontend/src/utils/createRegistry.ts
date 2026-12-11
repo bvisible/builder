@@ -1,3 +1,5 @@
+//// Neoffice — see trackPluginItems.
+import { EDITOR_EXTENSION } from "@/utils/neofficeBoot";
 import { computed, markRaw, reactive, ref, toRaw } from "vue";
 
 const isComponentLike = (value: unknown): value is object =>
@@ -24,7 +26,11 @@ const pluginItems = new Map<string, Array<() => void>>();
 
 /** Runs a plugin's install(), noting what it registers so `unregisterPluginItems` can take it back. */
 export function trackPluginItems(plugin: string, install: () => void) {
-	installingPlugin = plugin;
+	//// Neoffice — our editor extension (builder/neoffice_editor) carries the editor's own Neoffice parts and cannot be
+	//// turned off: what it registers is the editor's, not a plugin's (no separator and no "Hide from left bar" in the
+	//// left bar, no toggle in its details), so each item keeps the place and the look it had when the editor
+	//// registered it. Nothing to take back either: a new version re-registers the same names, which replace.
+	installingPlugin = plugin === EDITOR_EXTENSION ? null : plugin;
 	try {
 		install();
 	} finally {

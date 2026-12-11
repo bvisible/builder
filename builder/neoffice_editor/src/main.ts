@@ -11,7 +11,12 @@
 import { leftPanelTabs, propertySections, settingsItems, toolbarItems } from "builder";
 import siteComponentSection from "builder/internal/components/BlockPropertySections/SiteComponentSection";
 import standardPropsInputSection from "builder/internal/components/BlockPropertySections/StandardPropsInputSection";
-import { siteBlocksTab, websiteOnlineItem } from "builder/internal/components/neofficeEditorItems";
+import {
+	isChat,
+	neofficeChatTab,
+	siteBlocksTab,
+	websiteOnlineItem,
+} from "builder/internal/components/neofficeEditorItems";
 import { addNeofficePanes } from "builder/internal/components/Settings/neoffice";
 import { editorExtensionOn } from "builder/internal/utils/neofficeBoot";
 
@@ -26,5 +31,8 @@ export default {
 		// carries a component's tag, first of the block's properties (the canvas still draws it: BuilderBlock)
 		leftPanelTabs.register({ ...siteBlocksTab, before: "Chat" });
 		propertySections.register({ ...siteComponentSection, before: standardPropsInputSection.name });
+		// L4: Nora's conversation in upstream's Chat tab, same name and slot (upstream's Bob panel where nora is not)
+		const chat = leftPanelTabs.all.value.find(isChat);
+		if (chat) leftPanelTabs.register(neofficeChatTab(chat));
 	},
 };

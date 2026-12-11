@@ -3,17 +3,15 @@ import AssetsTab from "@/components/LeftPanelTabs/AssetsTab.vue";
 import BlocksTab from "@/components/LeftPanelTabs/BlocksTab.vue";
 import CodeTab from "@/components/LeftPanelTabs/CodeTab.vue";
 import LayersTab from "@/components/LeftPanelTabs/LayersTab.vue";
-//// Neoffice — see the Site blocks tab below.
-import { siteBlocksTab } from "@/components/neofficeEditorItems";
+//// Neoffice — see the Site blocks and Chat tabs below.
+import { isChat, neofficeChatTab, siteBlocksTab } from "@/components/neofficeEditorItems";
 import useBuilderStore from "@/stores/builderStore";
 import { createRegistry, type RegistryItem } from "@/utils/createRegistry";
 import type { KeyboardShortcutCombo } from "frappe-ui";
 import { defineAsyncComponent, type Component } from "vue";
 import { __ } from "@/translation";
 //// Neoffice — see the Site blocks and Chat tabs below.
-import { assistantName, editorExtensionOn } from "@/utils/neofficeBoot";
-import NoraOrb from "@/components/Icons/NoraOrb.vue";
-import { hasNoraChat } from "@/utils/noraChatHost";
+import { editorExtensionOn } from "@/utils/neofficeBoot";
 
 export type LeftPanelTab = RegistryItem & {
 	label: string;
@@ -98,19 +96,15 @@ if (!editorExtensionOn()) leftPanelTabs.register(siteBlocksTab);
 leftPanelTabs.register({
 	name: "Chat",
 	keepOpenOnSelection: true,
-	//// Neoffice — the assistant is named by the instance (boot), upstream's label is the fallback.
-	label: assistantName(__("Bob AI")),
-	//// Neoffice — where nora is installed, the tab is Nora's one conversation (NoraEditorChat.vue, 13.11): her orb, and
-	//// upstream's panel only where nora is not (or its files do not load).
-	icon: hasNoraChat() ? NoraOrb : "lucide-sparkle",
+	label: __("Bob AI"),
+	icon: "lucide-sparkle",
 	// the panel brings its own markdown, yaml and sanitiser stack, so it waits to be opened
-	component: defineAsyncComponent(() =>
-		hasNoraChat() ? import("@/components/NoraEditorChat.vue") : import("@/components/BuilderAIChatPanel.vue"),
-	),
+	component: defineAsyncComponent(() => import("@/components/BuilderAIChatPanel.vue")),
 	shortcut: "Mod+Shift+O",
 	// the composer's controls and the chat bubbles stop fitting below this
-	//// Neoffice — 420, not 300 (neoffice-maintenance#2614): a person who writes their site's text, reads Nora's cards and
-	//// answers them needs room for long lines; the panel opens at least this wide on the assistant's tab and the person
-	//// can still resize it (the panel's own maximum is 500).
-	minWidth: 420,
+	minWidth: 300,
 });
+
+//// Neoffice — Nora's conversation in the Chat tab (components/neofficeEditorItems.ts): same name, same slot. Under
+//// the key builder_neoffice_plugin our editor extension makes this change instead (builder/neoffice_editor).
+if (!editorExtensionOn()) leftPanelTabs.register(neofficeChatTab(leftPanelTabs.all.value.find(isChat)!));
