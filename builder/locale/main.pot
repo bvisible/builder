@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Frappe Builder VERSION\n"
 "Report-Msgid-Bugs-To: suraj@frappe.io\n"
-"POT-Creation-Date: 2026-12-11 15:18+0000\n"
-"PO-Revision-Date: 2026-12-11 15:18+0000\n"
+"POT-Creation-Date: 2026-12-11 19:03+0000\n"
+"PO-Revision-Date: 2026-12-11 19:03+0000\n"
 "Last-Translator: suraj@frappe.io\n"
 "Language-Team: suraj@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -125,8 +125,8 @@ msgstr ""
 msgid "+{0} more changes"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:4
-msgid ",G(JSON.stringify(c),!1)));function l(e){let t=n.cache(e);return i&&n.hmr&&(t.needArraySpread=!0),t}function u(e,t){if(e.children&&!ve(e.children)&&e.children.type===15){let n=e.children.properties.find(e=>e.key===t||e.key.content===t);return n&&n.value}}o.length&&n.transformHoist&&n.transformHoist(a,n,e)}function Pi(e,t){let{constantCache:n}=t;switch(e.type){case 1:if(e.tagType!==0)return 0;let r=n.get(e);if(r!==void 0)return r;let i=e.codegenNode;if(i.type!==13||i.isBlock&&e.tag!=="
+#: builder/public/frontend/assets/neofficeEditorItems~91-CDfNHpPv.js:4
+msgid ",R(JSON.stringify(c),!1)));function l(e){let t=n.cache(e);return i&&n.hmr&&(t.needArraySpread=!0),t}function u(e,t){if(e.children&&!N(e.children)&&e.children.type===15){let n=e.children.properties.find(e=>e.key===t||e.key.content===t);return n&&n.value}}o.length&&n.transformHoist&&n.transformHoist(a,n,e)}function tr(e,t){let{constantCache:n}=t;switch(e.type){case 1:if(e.tagType!==0)return 0;let r=n.get(e);if(r!==void 0)return r;let i=e.codegenNode;if(i.type!==13||i.isBlock&&e.tag!=="
 msgstr ""
 
 #. Description of the 'Opening Hours Display' (Select) field in DocType
@@ -152,12 +152,22 @@ msgstr ""
 msgid "1 change"
 msgstr ""
 
+#: frontend/src/components/BlogManager.vue:204
+msgctxt "Articles"
+msgid "1 draft"
+msgstr ""
+
 #: frontend/src/utils/timeAgo.ts:22
 msgid "1 hour"
 msgstr ""
 
 #: frontend/src/utils/timeAgo.ts:23
 msgid "1 minute"
+msgstr ""
+
+#: frontend/src/components/BlogManager.vue:203
+msgctxt "Articles"
+msgid "1 published"
 msgstr ""
 
 #: frontend/src/utils/timeAgo.ts:24
@@ -294,12 +304,12 @@ msgstr ""
 msgid "A panel for images missing alt text"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:18
 msgid "A plugin can change your pages and site data. Only enable plugins from sources you trust."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:17
 msgid "A plugin can change your pages and site data. Only install plugins from sources you trust."
 msgstr ""
@@ -494,7 +504,7 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/ArrayEditor.vue:16
 #: frontend/src/components/MoreStylesPanel.vue:51
 #: frontend/src/components/ObjectEditor.vue:35
@@ -594,7 +604,7 @@ msgstr ""
 msgid "Add menu item"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-BjGGUF6M.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-CSBNZiIU.js:1
 #: frontend/src/components/Settings/PageCode.vue:7
 msgid "Add meta tags, styles, and scripts to page head"
 msgstr ""
@@ -614,7 +624,7 @@ msgstr ""
 msgid "Add records"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-BjGGUF6M.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-CSBNZiIU.js:1
 #: frontend/src/components/Settings/PageCode.vue:17
 msgid "Add scripts to page body"
 msgstr ""
@@ -649,12 +659,12 @@ msgstr ""
 msgid "Add {0} sample records to “{1}”."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:15
 msgid "Added to end of body. For adding scripts."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:6
 msgid "Added to end of head. For meta tags, styles, and scripts."
 msgstr ""
@@ -679,7 +689,7 @@ msgstr ""
 msgid "Address Shown on the Site"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:304
+#: frontend/src/components/MediaLibrary.vue:329
 msgid "Address copied"
 msgstr ""
 
@@ -709,7 +719,7 @@ msgstr ""
 msgid "Align"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:248
+#: frontend/src/components/BlogManager.vue:261
 #: frontend/src/components/DashboardFilter.vue:59
 #: frontend/src/components/DashboardFilter.vue:67
 #: frontend/src/components/Templates/TemplateGallery.vue:65
@@ -814,7 +824,7 @@ msgstr ""
 msgid "An appointment"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:332
+#: frontend/src/components/BlogManager.vue:345
 msgid "An article needs a title."
 msgstr ""
 
@@ -921,7 +931,7 @@ msgstr ""
 msgid "Applied {0} changes to the page"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:33
 msgid "Applies to all pages"
 msgstr ""
@@ -949,7 +959,7 @@ msgstr ""
 msgid "Apply to {0} pages"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:226
+#: frontend/src/components/DashboardSidebar.vue:198
 msgid "Apps"
 msgstr ""
 
@@ -987,7 +997,7 @@ msgstr ""
 msgid "Are you sure you want to delete the redirect from \"{0}\" to \"{1}\"?"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:286
+#: frontend/src/components/DashboardSidebar.vue:258
 msgid "Are you sure you want to delete this folder? All the pages under this folder will be visible under \"All Pages\""
 msgstr ""
 
@@ -1047,8 +1057,8 @@ msgstr ""
 msgid "Article page"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:10
-#: frontend/src/components/DashboardSidebar.vue:32
+#: frontend/src/components/BlogManager.vue:11
+#: frontend/src/components/neofficeEditorItems.ts:88
 msgid "Articles"
 msgstr ""
 
@@ -1317,7 +1327,7 @@ msgstr ""
 msgid "Black"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-Bhd_39Q6.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-C5I2C8WG.js:2
 #: frontend/src/components/Templates/TemplatePageGrid.vue:12
 msgid "Blank Page"
 msgstr ""
@@ -1396,7 +1406,7 @@ msgstr ""
 msgid "Bob"
 msgstr ""
 
-#: frontend/src/components/LeftPanelTabs/index.ts:110
+#: frontend/src/components/LeftPanelTabs/index.ts:99
 msgid "Bob AI"
 msgstr ""
 
@@ -1929,7 +1939,7 @@ msgstr ""
 msgid "Calm"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/BlogManager.vue:168
 #: frontend/src/components/Settings/GlobalSitePlugins.vue:104
 #: frontend/src/components/Settings/Plugins/DevPluginDialog.vue:24
@@ -1957,7 +1967,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:167
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:71
 msgid "Canonical URL"
 msgstr ""
@@ -2084,7 +2094,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:130
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:132
 msgid "Change it with Bob"
 msgstr ""
 
@@ -2248,7 +2258,7 @@ msgstr ""
 msgid "Clicks"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/PageScript.vue:5
 #: frontend/src/components/Settings/GlobalCode.vue:22
 msgid "Client Script"
@@ -2278,6 +2288,8 @@ msgstr ""
 #: builder/templates/includes/header_footer/footer.html:405
 #: builder/templates/includes/site_form.html:37
 #: frontend/src/components/CommandPalette.vue:33
+#: frontend/src/components/MediaLibrary.vue:113
+#: frontend/src/components/MediaLibrary.vue:114
 msgid "Close"
 msgstr ""
 
@@ -2299,7 +2311,7 @@ msgstr ""
 msgid "Close search"
 msgstr ""
 
-#: frontend/src/components/LeftPanelTabs/index.ts:71
+#: frontend/src/components/LeftPanelTabs/index.ts:69
 #: frontend/src/components/Settings/index.ts:58
 #: frontend/src/components/Settings/index.ts:100
 msgid "Code"
@@ -2369,7 +2381,7 @@ msgstr ""
 msgid "Columns"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:153
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:155
 #, python-brace-format
 msgid "Comes with {0}"
 msgstr ""
@@ -2477,7 +2489,7 @@ msgid "Component {0} was deleted and will not render"
 msgstr ""
 
 #: frontend/src/components/LeftPanelTabs/AssetsTab.vue:4
-#: frontend/src/components/LeftPanelTabs/index.ts:62
+#: frontend/src/components/LeftPanelTabs/index.ts:60
 msgid "Components"
 msgstr ""
 
@@ -2689,7 +2701,7 @@ msgstr ""
 msgid "Copy pages, text and images from your website."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:127
+#: frontend/src/components/MediaLibrary.vue:136
 msgid "Copy the address"
 msgstr ""
 
@@ -2741,7 +2753,7 @@ msgstr ""
 msgid "Could not apply the change"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:306
+#: frontend/src/components/MediaLibrary.vue:331
 msgid "Could not copy the address"
 msgstr ""
 
@@ -2907,7 +2919,7 @@ msgid "Create these {0} pages?"
 msgstr ""
 
 #: frontend/src/components/DashboardSidebar.vue:27
-#: frontend/src/components/NeoCockpitBuilderSidebar.vue:83
+#: frontend/src/components/NeoCockpitBuilderSidebar.vue:84
 msgid "Create with AI"
 msgstr ""
 
@@ -3167,8 +3179,8 @@ msgstr ""
 msgid "Default Language"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:16
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:4
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:20
 #: frontend/src/components/PropsOptions/ColorOptions.vue:5
 #: frontend/src/components/PropsOptions/ImageOptions.vue:4
@@ -3188,13 +3200,13 @@ msgid "Default: /files/logo-default.png - Attach a different image to override"
 msgstr ""
 
 #: frontend/src/components/BlockContextMenuOptions/index.ts:274
-#: frontend/src/components/MediaLibrary.vue:161
+#: frontend/src/components/MediaLibrary.vue:170
 #: frontend/src/components/PageActionsDropdown.vue:36
 #: frontend/src/utils/pageActions.ts:161
 msgid "Delete"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:94
+#: frontend/src/components/DashboardSidebar.vue:88
 msgid "Delete Folder"
 msgstr ""
 
@@ -3230,7 +3242,7 @@ msgstr ""
 msgid "Delete {0} Variables"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:362
+#: frontend/src/components/BlogManager.vue:375
 msgid "Deleted"
 msgstr ""
 
@@ -3274,7 +3286,7 @@ msgstr ""
 #: builder/builder/doctype/builder_shortcode/builder_shortcode.json:68
 #: builder/builder/doctype/builder_site_inspiration/builder_site_inspiration.json:77
 #: builder/builder/doctype/website_plugin/website_plugin.json:71
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/GlobalTheme.vue:324
 #: frontend/src/components/Settings/PageMeta.vue:15
 msgid "Description"
@@ -3284,7 +3296,7 @@ msgstr ""
 msgid "Deselect Pages"
 msgstr ""
 
-#: frontend/src/components/LeftPanelTabs/index.ts:87
+#: frontend/src/components/LeftPanelTabs/index.ts:85
 #: frontend/src/components/Modals/TokenManager.vue:20
 msgid "Design Tokens"
 msgstr ""
@@ -3327,7 +3339,7 @@ msgstr ""
 msgid "Detected automatically. 200,000 is assumed when unknown."
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:235
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:239
 #: frontend/src/components/Settings/Plugins/PluginList.vue:164
 msgid "Dev plugin stopped"
 msgstr ""
@@ -3519,12 +3531,12 @@ msgstr ""
 msgid "Draft Blocks"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:228
+#: frontend/src/components/BlogManager.vue:241
 #, python-brace-format
 msgid "Draft ready: {0}"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:250
+#: frontend/src/components/BlogManager.vue:263
 msgid "Drafts"
 msgstr ""
 
@@ -3632,7 +3644,7 @@ msgstr ""
 msgid "Edit in the Builder"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-Bhd_39Q6.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-C5I2C8WG.js:2
 #: frontend/src/components/Templates/TemplatePageCard.vue:28
 msgid "Edit template"
 msgstr ""
@@ -3711,7 +3723,7 @@ msgstr ""
 msgid "Empty: no button, the page has its own link to #contact."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginActions.vue:17
 #: frontend/src/components/Settings/Plugins/PluginActions.vue:85
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:25
@@ -3723,7 +3735,7 @@ msgstr ""
 msgid "Enable View Tracking"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
 #, python-brace-format
 msgid "Enable {0}?"
@@ -3750,8 +3762,8 @@ msgstr ""
 msgid "End"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:16
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:4
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:35
 #: frontend/src/components/PropsOptions/NumberOptions.vue:23
 #: frontend/src/components/PropsOptions/SelectOptions.vue:14
@@ -3759,11 +3771,12 @@ msgstr ""
 msgid "Enter default value"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:16
 msgid "Enter false label display"
 msgstr ""
 
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/ImageOptions.vue:6
 msgid "Enter image URL or upload one"
 msgstr ""
@@ -3799,12 +3812,12 @@ msgstr ""
 msgid "Enter sends, Shift+Enter makes a new line. Type / for commands."
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:8
 msgid "Enter true label display"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/ArrayEditor.vue:6
 msgid "Enter value"
 msgstr ""
@@ -3847,7 +3860,11 @@ msgstr ""
 msgid "Event page for a design meetup"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:209
+#: frontend/src/components/MediaLibrary.vue:276
+msgid "Every image is used somewhere."
+msgstr ""
+
+#: frontend/src/components/MediaLibrary.vue:218
 msgid "Every internal link lands somewhere."
 msgstr ""
 
@@ -3950,7 +3967,7 @@ msgstr ""
 msgid "External URL"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:213
+#: frontend/src/components/MediaLibrary.vue:222
 msgid "External links"
 msgstr ""
 
@@ -4103,7 +4120,7 @@ msgstr ""
 msgid "Failed to upload font"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:12
 msgid "False Label"
 msgstr ""
@@ -4142,7 +4159,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:281
+#: frontend/src/components/MediaLibrary.vue:306
 msgid "File is gone"
 msgstr ""
 
@@ -4266,8 +4283,8 @@ msgstr ""
 msgid "Folder Name"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:38
-#: frontend/src/components/NeoCockpitBuilderSidebar.vue:119
+#: frontend/src/components/DashboardSidebar.vue:32
+#: frontend/src/components/NeoCockpitBuilderSidebar.vue:122
 msgid "Folders"
 msgstr ""
 
@@ -4511,7 +4528,7 @@ msgstr ""
 msgid "From Site Config"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:148
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:150
 msgid "From the Builder Hub"
 msgstr ""
 
@@ -4914,7 +4931,7 @@ msgstr ""
 msgid "Hello"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:247
+#: frontend/src/components/DashboardSidebar.vue:219
 #: frontend/src/components/MainMenu.vue:109
 msgid "Help"
 msgstr ""
@@ -5024,6 +5041,7 @@ msgstr ""
 msgid "Home page set to /{0}"
 msgstr ""
 
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:7
 #: frontend/src/components/LeftPanelTabs/PageRow.vue:16
 #: frontend/src/components/Settings/GlobalGeneral.vue:5
 #: frontend/src/components/Settings/PageGeneral.vue:94
@@ -5241,7 +5259,7 @@ msgstr ""
 msgid "Image converted to WebP"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:315
+#: frontend/src/components/MediaLibrary.vue:340
 msgid "Image deleted"
 msgstr ""
 
@@ -5259,7 +5277,7 @@ msgstr ""
 msgid "Image slots this photo suits: hero, gallery, service, team, background…"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:250
+#: frontend/src/components/MediaLibrary.vue:257
 msgid "Images"
 msgstr ""
 
@@ -5280,7 +5298,7 @@ msgstr ""
 msgid "Input Options"
 msgstr ""
 
-#: frontend/src/components/LeftPanelTabs/index.ts:46
+#: frontend/src/components/LeftPanelTabs/index.ts:44
 msgid "Insert"
 msgstr ""
 
@@ -5321,7 +5339,7 @@ msgstr ""
 msgid "Instagram URL"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/GlobalSitePlugins.vue:84
 #: frontend/src/components/Settings/Plugins/PluginDetails.vue:49
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:25
@@ -5342,7 +5360,7 @@ msgstr ""
 msgid "Install a plugin"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
 #, python-brace-format
 msgid "Install {0}?"
@@ -5367,7 +5385,7 @@ msgstr ""
 msgid "Installed On"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:154
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:156
 #, python-brace-format
 msgid "Installed on {0}"
 msgstr ""
@@ -5394,7 +5412,7 @@ msgstr ""
 msgid "Installing this plugin…"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:296
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:300
 msgid "Installing…"
 msgstr ""
 
@@ -5623,7 +5641,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:174
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/GlobalGeneral.vue:16
 #: frontend/src/components/Settings/PageMeta.vue:81
 msgid "Language"
@@ -5631,7 +5649,7 @@ msgstr ""
 
 #. Description of the 'Language' (Data) field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:171
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:82
 msgid "Language code for HTML (e.g., en, es, fr, de). Uses default if unset."
 msgstr ""
@@ -5707,7 +5725,7 @@ msgstr ""
 #: frontend/src/components/Commands/index.ts:41
 #: frontend/src/components/Commands/index.ts:151
 #: frontend/src/components/Commands/index.ts:164
-#: frontend/src/components/LeftPanelTabs/index.ts:54
+#: frontend/src/components/LeftPanelTabs/index.ts:52
 msgid "Layers"
 msgstr ""
 
@@ -5840,7 +5858,7 @@ msgid "LinkedIn URL"
 msgstr ""
 
 #: builder/brief_view.py:114 builder/hf_utils/header_footer.py:235
-#: frontend/src/components/MediaLibrary.vue:251
+#: frontend/src/components/MediaLibrary.vue:258
 #: frontend/src/components/Settings/GlobalTheme.vue:734
 #: frontend/src/components/Settings/GlobalTheme.vue:736
 msgid "Links"
@@ -5929,8 +5947,8 @@ msgstr ""
 
 #: frontend/src/components/BlogManager.vue:66
 #: frontend/src/components/BuilderSettings.vue:44
-#: frontend/src/components/MediaLibrary.vue:64
-#: frontend/src/components/MediaLibrary.vue:171
+#: frontend/src/components/MediaLibrary.vue:63
+#: frontend/src/components/MediaLibrary.vue:180
 #: frontend/src/components/Settings/AnalyticsOverview.vue:26
 #: frontend/src/components/Settings/GlobalAnalytics.vue:25
 #: frontend/src/components/Settings/GlobalSitePlugins.vue:6
@@ -6182,9 +6200,8 @@ msgstr ""
 
 #. Option for the 'Category' (Select) field in DocType 'Block Template'
 #: builder/builder/doctype/block_template/block_template.json:48
-#: frontend/src/components/DashboardSidebar.vue:29
-#: frontend/src/components/MediaLibrary.vue:14
-#: frontend/src/components/NeoCockpitBuilderSidebar.vue:101
+#: frontend/src/components/MediaLibrary.vue:10
+#: frontend/src/components/neofficeEditorItems.ts:68
 msgid "Media"
 msgstr ""
 
@@ -6297,7 +6314,7 @@ msgstr ""
 msgid "Meta"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:37
 msgid "Meta Image"
 msgstr ""
@@ -6567,7 +6584,7 @@ msgstr ""
 msgid "New Folder"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:215
+#: frontend/src/components/DashboardSidebar.vue:187
 #: frontend/src/components/MainMenu.vue:64
 msgid "New Page"
 msgstr ""
@@ -6597,7 +6614,7 @@ msgstr ""
 msgid "New chat"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:43
+#: frontend/src/components/DashboardSidebar.vue:37
 msgid "New folder"
 msgstr ""
 
@@ -6725,7 +6742,7 @@ msgstr ""
 msgid "No commands found"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:2
 #: frontend/src/components/BuilderAssets.vue:20
 msgid "No components saved"
 msgstr ""
@@ -6755,7 +6772,7 @@ msgstr ""
 msgid "No extractable text"
 msgstr ""
 
-#: builder/branding.py:101 builder/media.py:306
+#: builder/branding.py:101 builder/media.py:309
 msgid "No file provided."
 msgstr ""
 
@@ -6767,7 +6784,7 @@ msgstr ""
 msgid "No folder"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:50
+#: frontend/src/components/DashboardSidebar.vue:44
 msgid "No folders yet"
 msgstr ""
 
@@ -6780,7 +6797,11 @@ msgstr ""
 msgid "No image"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:69
+#: frontend/src/components/MediaLibrary.vue:275
+msgid "No image matches this search."
+msgstr ""
+
+#: frontend/src/components/MediaLibrary.vue:277
 msgid "No image yet."
 msgstr ""
 
@@ -6876,7 +6897,7 @@ msgstr ""
 msgid "No tokens match \"{0}\". Try a different search term."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:29
 msgid "No top page on this page"
 msgstr ""
@@ -6992,7 +7013,7 @@ msgstr ""
 msgid "Not ready yet. If this persists, contact support."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:284
+#: frontend/src/components/MediaLibrary.vue:309
 msgid "Not used"
 msgstr ""
 
@@ -7022,7 +7043,7 @@ msgstr ""
 msgid "Nothing here matches that."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:152
+#: frontend/src/components/MediaLibrary.vue:161
 msgid "Nowhere — safe to delete."
 msgstr ""
 
@@ -7290,14 +7311,14 @@ msgstr ""
 msgid "Opens in"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:73
 msgid "Optional. Set this to specify a preferred version of this page for search engines."
 msgstr ""
 
 #. Label of a Tab Break field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:236
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/BlockPropertySections/OptionsSection.ts:69
 #: frontend/src/components/PropsOptions/SelectOptions.vue:3
 msgid "Options"
@@ -7920,7 +7941,7 @@ msgstr ""
 #: builder/builder/doctype/block_template/block_template.json:39
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:290
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:303
-#: builder/public/frontend/assets/TemplateGallery~67-Bhd_39Q6.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-C5I2C8WG.js:2
 #: frontend/src/components/Templates/TemplateGroupCard.vue:19
 #: frontend/src/components/Templates/TemplatePageCard.vue:16
 #: frontend/src/components/ToolbarItems/ToolbarActions.vue:17
@@ -8006,7 +8027,7 @@ msgstr ""
 msgid "Properties"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/BlockPropertySections/DataKeySection.ts:39
 #: frontend/src/components/ObjectEditor.vue:10
 msgid "Property"
@@ -8070,7 +8091,7 @@ msgstr ""
 #: builder/builder/doctype/builder_page/builder_page.json:74
 #: frontend/src/components/BlogManager.vue:87
 #: frontend/src/components/BlogManager.vue:159
-#: frontend/src/components/BlogManager.vue:249
+#: frontend/src/components/BlogManager.vue:262
 msgid "Published"
 msgstr ""
 
@@ -8320,7 +8341,7 @@ msgid "Remove {0}"
 msgstr ""
 
 #: builder/plugin_install.py:254
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:310
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:314
 #: frontend/src/components/ai/noraEditorChat.ts:365
 msgid "Removed"
 msgstr ""
@@ -8339,7 +8360,7 @@ msgid "Removing {0}…"
 msgstr ""
 
 #: frontend/src/components/BlockContextMenuOptions/index.ts:252
-#: frontend/src/components/DashboardSidebar.vue:87
+#: frontend/src/components/DashboardSidebar.vue:81
 #: frontend/src/components/PageActionsDropdown.vue:9
 #: frontend/src/components/PageClientScriptManager.vue:45
 #: frontend/src/utils/dialogs.ts:199 frontend/src/utils/pageActions.ts:74
@@ -8720,7 +8741,7 @@ msgstr ""
 msgid "Save this form's submissions as “{0}” records{1}."
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:340
+#: frontend/src/components/BlogManager.vue:353
 #: frontend/src/components/Settings/GlobalSocial.vue:33
 #: frontend/src/components/Settings/GlobalTheme.vue:636
 msgid "Saved"
@@ -8876,7 +8897,7 @@ msgstr ""
 msgid "Search blocks..."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:39
+#: frontend/src/components/MediaLibrary.vue:35
 msgid "Search by file name"
 msgstr ""
 
@@ -8892,7 +8913,7 @@ msgstr ""
 msgid "Search commands..."
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:2
 #: frontend/src/components/BuilderAssets.vue:6
 msgid "Search component"
 msgstr ""
@@ -8936,7 +8957,7 @@ msgstr ""
 msgid "Search products..."
 msgstr ""
 
-#: builder/public/frontend/assets/PageBuilder~48-D0dMGBT_.js:43
+#: builder/public/frontend/assets/PageBuilder~49-D5lhkU2K.js:43
 #: frontend/src/components/BlockProperties.vue:7
 msgid "Search properties"
 msgstr ""
@@ -9060,7 +9081,7 @@ msgstr ""
 msgid "Select Template"
 msgstr ""
 
-#: builder/public/frontend/assets/PageBuilder~48-D0dMGBT_.js:43
+#: builder/public/frontend/assets/PageBuilder~49-D5lhkU2K.js:43
 #: frontend/src/components/BlockProperties.vue:31
 msgid "Select a block to edit properties"
 msgstr ""
@@ -9077,6 +9098,7 @@ msgstr ""
 msgid "Select date range"
 msgstr ""
 
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/ColorOptions.vue:10
 msgid "Select default color"
 msgstr ""
@@ -9156,7 +9178,7 @@ msgstr ""
 msgid "Served by a dev server in this browser tab."
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:149
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:151
 #, python-brace-format
 msgid "Served by {0}"
 msgstr ""
@@ -9272,9 +9294,9 @@ msgstr ""
 #: frontend/src/components/BuilderCommandPalette.vue:320
 #: frontend/src/components/BuilderSettings.vue:4
 #: frontend/src/components/DashboardSidebar.vue:20
-#: frontend/src/components/DashboardSidebar.vue:236
+#: frontend/src/components/DashboardSidebar.vue:208
 #: frontend/src/components/MainMenu.vue:99
-#: frontend/src/components/NeoCockpitBuilderSidebar.vue:110
+#: frontend/src/components/NeoCockpitBuilderSidebar.vue:113
 #: frontend/src/components/ToolbarItems/ToolbarActions.vue:14
 msgid "Settings"
 msgstr ""
@@ -9532,7 +9554,7 @@ msgstr ""
 msgid "Site Analytics"
 msgstr ""
 
-#: frontend/src/components/LeftPanelTabs/index.ts:99
+#: frontend/src/components/neofficeEditorItems.ts:35
 msgid "Site blocks"
 msgstr ""
 
@@ -9544,7 +9566,7 @@ msgstr ""
 msgid "Site is in read-only mode"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:282
+#: frontend/src/components/MediaLibrary.vue:307
 msgid "Site logo"
 msgstr ""
 
@@ -9684,7 +9706,7 @@ msgstr ""
 msgid "Social Links"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:47
 msgid "Social Preview"
 msgstr ""
@@ -10020,7 +10042,7 @@ msgstr ""
 msgid "Sticky header"
 msgstr ""
 
-#: builder/media.py:312
+#: builder/media.py:315
 #, python-brace-format
 msgid "Still used on: {0}"
 msgstr ""
@@ -10065,7 +10087,7 @@ msgstr ""
 
 #. Label of a Code field in DocType 'Builder Settings'
 #: builder/builder/doctype/builder_settings/builder_settings.json:40
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/BlockPropertySections/StyleSection.ts:304
 #: frontend/src/components/Controls/SearchBlock.vue:215
 #: frontend/src/components/Settings/GlobalCode.vue:31
@@ -10202,7 +10224,7 @@ msgstr ""
 msgid "System Manager"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:80
+#: frontend/src/components/DashboardSidebar.vue:74
 msgid "System generated folder cannot be edited or deleted"
 msgstr ""
 
@@ -10399,7 +10421,7 @@ msgstr ""
 msgid "That file is empty."
 msgstr ""
 
-#: builder/branding.py:60 builder/media.py:318
+#: builder/branding.py:60 builder/media.py:321
 msgid "That file is not attached to this site."
 msgstr ""
 
@@ -10463,6 +10485,10 @@ msgstr ""
 msgid "The Hub sent more than a release listing should need."
 msgstr ""
 
+#: builder/site_ai/editor_extension.py:55
+msgid "The Neoffice extension stays on: the editor needs it."
+msgstr ""
+
 #. Description of the 'Readme' (Long Text) field in DocType 'Builder Plugin'
 #: builder/builder/doctype/builder_plugin/builder_plugin.json:90
 msgid "The README of the plugin, in Markdown. The Builder Hub supplies it. For a development server, Builder reads it from the plugin folder of the author."
@@ -10503,7 +10529,7 @@ msgstr ""
 msgid "The address this site shows, for instance only its town. Empty: the address of the company in ERPNext."
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:236
+#: frontend/src/components/BlogManager.vue:249
 msgid "The article could not be written."
 msgstr ""
 
@@ -10520,7 +10546,7 @@ msgstr ""
 msgid "The block could not be updated."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:30
 msgid "The breadcrumb stays in the page for search engines."
 msgstr ""
@@ -10560,7 +10586,7 @@ msgstr ""
 msgid "The consent sentence shown under the field. Example: By subscribing, you agree to receive our newsletter."
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:229
+#: frontend/src/components/BlogManager.vue:242
 msgid "The cover image is still being generated."
 msgstr ""
 
@@ -10843,7 +10869,7 @@ msgstr ""
 msgid "The site is deleted"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:136
+#: frontend/src/components/MediaLibrary.vue:145
 msgid "The site logo"
 msgstr ""
 
@@ -10877,10 +10903,6 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:181
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:193
 msgid "The site's corner radius: Sharp (0), Subtle (4px), Rounded (12px), Soft (20px)."
-msgstr ""
-
-#: frontend/src/components/MediaLibrary.vue:8
-msgid "The site's images, and where each one is used."
 msgstr ""
 
 #: builder/brief_view.py:102
@@ -10940,7 +10962,7 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:807
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:819
 #: frontend/src/components/DashboardSidebar.vue:28
-#: frontend/src/components/NeoCockpitBuilderSidebar.vue:92
+#: frontend/src/components/NeoCockpitBuilderSidebar.vue:93
 #: frontend/src/components/Settings/neoffice.ts:23
 msgid "Theme"
 msgstr ""
@@ -10962,7 +10984,7 @@ msgstr ""
 msgid "These components changed since this page was last updated. Update to use the latest."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:194
+#: frontend/src/components/MediaLibrary.vue:203
 msgid "These links point at a page that does not exist:"
 msgstr ""
 
@@ -11036,7 +11058,7 @@ msgstr ""
 msgid "This helps us personalise your Builder experience"
 msgstr ""
 
-#: builder/media.py:314
+#: builder/media.py:317
 msgid "This image is the site's logo."
 msgstr ""
 
@@ -11114,11 +11136,11 @@ msgstr ""
 msgid "This release is {0}, so it cannot be installed."
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:356
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:361
 msgid "This removes it for everyone. Your site keeps any data it saved."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-p3V1r-lD.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-CIGvzLKn.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:24
 msgid "This script will be executed on all the pages of your website."
 msgstr ""
@@ -11211,7 +11233,7 @@ msgstr ""
 #: builder/builder/doctype/builder_ai_session/builder_ai_session.json:24
 #: builder/builder/doctype/builder_page/builder_page.json:100
 #: builder/builder/doctype/website_plugin/website_plugin.json:40
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/BlogManager.vue:124
 #: frontend/src/components/Settings/PageMeta.vue:9
 #: frontend/src/utils/pageActions.ts:75
@@ -11244,7 +11266,7 @@ msgstr ""
 msgid "Toggle Panels"
 msgstr ""
 
-#: frontend/src/components/DashboardSidebar.vue:231
+#: frontend/src/components/DashboardSidebar.vue:203
 #: frontend/src/components/MainMenu.vue:94
 msgid "Toggle Theme"
 msgstr ""
@@ -11344,7 +11366,7 @@ msgstr ""
 msgid "Top page preview"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:23
 msgid "Top page subtitle"
 msgstr ""
@@ -11409,7 +11431,7 @@ msgstr ""
 msgid "Trial: {0} days left"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:4
 msgid "True Label"
 msgstr ""
@@ -11551,7 +11573,7 @@ msgstr ""
 msgid "Under 1,000 CHF"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:24
 msgid "Under the title, in the band at the top of this page. Empty: the description, unless the page already shows it."
 msgstr ""
@@ -11589,7 +11611,7 @@ msgstr ""
 msgid "Uninstall"
 msgstr ""
 
-#: frontend/src/components/Settings/Plugins/PluginDetails.vue:357
+#: frontend/src/components/Settings/Plugins/PluginDetails.vue:362
 #, python-brace-format
 msgid "Uninstall {0}?"
 msgstr ""
@@ -11665,11 +11687,11 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:44
+#: frontend/src/components/MediaLibrary.vue:40
 msgid "Unused only"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/ComponentUpdates.vue:47
 #: frontend/src/components/Modals/NewBuilderToken.vue:9
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:13
@@ -11734,7 +11756,7 @@ msgstr ""
 msgid "Updating redirect..."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:8
 #, python-brace-format
 msgid "Updating to {0}…"
@@ -11757,7 +11779,7 @@ msgstr ""
 msgid "Upload Font"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-gTTIJNuH.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-DPJDFKwZ.js:1
 #: frontend/src/components/Settings/PageMeta.vue:38
 msgid "Upload Meta Image"
 msgstr ""
@@ -11846,7 +11868,7 @@ msgstr ""
 msgid "Use for all"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-Bhd_39Q6.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-C5I2C8WG.js:2
 #: frontend/src/components/Templates/TemplatePageCard.vue:14
 #: frontend/src/components/Templates/TemplatePreview.vue:20
 msgid "Use template"
@@ -11875,7 +11897,7 @@ msgstr ""
 msgid "Used in 1 page"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:2
 #: frontend/src/components/Modals/PageListModal.vue:2
 msgid "Used in following pages"
 msgstr ""
@@ -11885,7 +11907,7 @@ msgstr ""
 msgid "Used in {0} pages"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:133
+#: frontend/src/components/MediaLibrary.vue:142
 msgid "Used on"
 msgstr ""
 
@@ -11916,7 +11938,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Token'
 #: builder/builder/doctype/builder_token/builder_token.json:27
-#: builder/public/frontend/assets/LeftPanelTabs~44-D9GJnids.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~45-C2Sz2SyB.js:6
 #: frontend/src/components/BlockPropertySections/InputOptionsSection.ts:69
 #: frontend/src/components/DynamicValueDropdown.vue:6
 #: frontend/src/components/Modals/NewBuilderToken.vue:26
@@ -11938,7 +11960,7 @@ msgstr ""
 #. Label of a Data field in DocType 'Website Plugin'
 #: builder/builder/doctype/builder_plugin/builder_plugin.json:101
 #: builder/builder/doctype/website_plugin/website_plugin.json:121
-#: frontend/src/components/DashboardSidebar.vue:111
+#: frontend/src/components/DashboardSidebar.vue:105
 #: frontend/src/components/VersionHistory.vue:118
 msgid "Version"
 msgstr ""
@@ -11969,7 +11991,7 @@ msgstr ""
 msgid "Version {0}"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-BrnKB6rO.js:1
+#: builder/public/frontend/assets/GlobalPlugins~33-BL2nCLC2.js:1
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:9
 #, python-brace-format
 msgid "Version {0} is available."
@@ -12387,7 +12409,7 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
-#: builder/public/frontend/assets/BuilderAIChatPanel~12-Dk4q4k0i.js:8
+#: builder/public/frontend/assets/BuilderAIChatPanel~12-7WBwMCpy.js:8
 #: frontend/src/components/BuilderAIChatPanel.vue:148
 #: frontend/src/components/ai/AITurnTimeline.vue:63
 msgid "Working"
@@ -12858,12 +12880,8 @@ msgstr ""
 msgid "dislike"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:146
+#: frontend/src/components/MediaLibrary.vue:155
 msgid "draft"
-msgstr ""
-
-#: frontend/src/components/BlogManager.vue:13
-msgid "drafts"
 msgstr ""
 
 #: frontend/src/components/Settings/GlobalDomains.vue:43
@@ -13058,10 +13076,6 @@ msgctxt "Page change"
 msgid "props"
 msgstr ""
 
-#: frontend/src/components/BlogManager.vue:12
-msgid "published"
-msgstr ""
-
 #: builder/ai/agent/tools/site_forms.py:148
 #, python-brace-format
 msgid "remove: {0}"
@@ -13207,9 +13221,8 @@ msgstr ""
 msgid "unnamed"
 msgstr ""
 
-#: builder/public/frontend/assets/ImageUploadInput~38-BxNFyyTl.js:1
 #: frontend/src/components/Controls/BasePropertyControl.vue:139
-#: frontend/src/components/Controls/InlineInput.vue:84
+#: frontend/src/components/Controls/InlineInput.vue:88
 #: frontend/src/components/Controls/StylePropertyControl.vue:126
 msgid "unset"
 msgstr ""
@@ -13370,6 +13383,12 @@ msgstr ""
 msgid "{0} doesn't serve {1}"
 msgstr ""
 
+#: frontend/src/components/BlogManager.vue:204
+#, python-brace-format
+msgctxt "Articles"
+msgid "{0} drafts"
+msgstr ""
+
 #: frontend/src/components/Modals/TokenManager.vue:1075
 #, python-brace-format
 msgid "{0} entries were invalid"
@@ -13380,7 +13399,7 @@ msgstr ""
 msgid "{0} entry was invalid"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:178
+#: frontend/src/components/MediaLibrary.vue:187
 #, python-brace-format
 msgid "{0} external"
 msgstr ""
@@ -13448,7 +13467,7 @@ msgstr ""
 msgid "{0} instances"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:175
+#: frontend/src/components/MediaLibrary.vue:184
 #, python-brace-format
 msgid "{0} internal"
 msgstr ""
@@ -13529,7 +13548,7 @@ msgstr ""
 msgid "{0} knows this page and the style of the site. Say it in your own words: she does it in the draft, before your eyes."
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:187
+#: frontend/src/components/MediaLibrary.vue:196
 #, python-brace-format
 msgid "{0} leading nowhere"
 msgstr ""
@@ -13581,10 +13600,16 @@ msgstr ""
 msgid "{0} page"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:286
+#: frontend/src/components/MediaLibrary.vue:311
 #: frontend/src/components/Templates/TemplateGroupCard.vue:31
 #, python-brace-format
 msgid "{0} pages"
+msgstr ""
+
+#: frontend/src/components/BlogManager.vue:203
+#, python-brace-format
+msgctxt "Articles"
+msgid "{0} published"
 msgstr ""
 
 #: frontend/src/components/Settings/GlobalDomains.vue:58
@@ -13592,7 +13617,7 @@ msgstr ""
 msgid "{0} record"
 msgstr ""
 
-#: frontend/src/components/MediaLibrary.vue:57
+#: frontend/src/components/MediaLibrary.vue:53
 #, python-brace-format
 msgid "{0} remote image(s) on pages"
 msgstr ""
@@ -13699,14 +13724,3 @@ msgstr ""
 msgid "© {year} {site_name}. All rights reserved."
 msgstr ""
 
-#: builder/brief_view.py:33
-msgid "Section dividers"
-msgstr ""
-
-#: frontend/src/components/Settings/GlobalGeneral.vue:114
-msgid "Robots.txt Guide"
-msgstr ""
-
-#: builder/site_ai/editor_extension.py:55
-msgid "The Neoffice extension stays on: the editor needs it."
-msgstr ""

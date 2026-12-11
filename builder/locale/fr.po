@@ -14638,3 +14638,33 @@ msgstr "texte"
 #: builder/site_ai/editor_extension.py:55
 msgid "The Neoffice extension stays on: the editor needs it."
 msgstr "L’extension Neoffice reste activée : l’éditeur en a besoin."
+
+#: frontend/src/components/BlogManager.vue:204
+msgctxt "Articles"
+msgid "1 draft"
+msgstr "1 brouillon"
+
+#: frontend/src/components/BlogManager.vue:203
+msgctxt "Articles"
+msgid "1 published"
+msgstr "1 publié"
+
+#: frontend/src/components/MediaLibrary.vue:276
+msgid "Every image is used somewhere."
+msgstr "Toutes les images sont déjà utilisées."
+
+#: frontend/src/components/MediaLibrary.vue:275
+msgid "No image matches this search."
+msgstr "Aucune image ne correspond à cette recherche."
+
+#: frontend/src/components/BlogManager.vue:204
+#, python-brace-format
+msgctxt "Articles"
+msgid "{0} drafts"
+msgstr "{0} brouillons"
+
+#: frontend/src/components/BlogManager.vue:203
+#, python-brace-format
+msgctxt "Articles"
+msgid "{0} published"
+msgstr "{0} publiés"
