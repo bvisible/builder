@@ -38,6 +38,10 @@
 	</div>
 </template>
 <script setup lang="ts">
+//// Neoffice — the translated "unset" default below runs while this module loads, and the public `builder` module
+//// that every editor plugin imports pulls this one in before the app installs the global __ (main.ts): read
+//// through the global, it threw and no plugin that imports `builder` loaded.
+import { __ } from "@/translation";
 import { addUnitToNumber } from "@/utils/cssUtils";
 import { extractNumberAndUnit, isCtrlOrCmd } from "@/utils/helpers";
 import { isNumber } from "@tiptap/vue-3";

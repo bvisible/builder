@@ -4,6 +4,7 @@ hook declares it, CI builds it and commits the build, the update turns it on, no
 `builder_neoffice_plugin` (off by default) chooses whether it or the editor registers what Neoffice adds."""
 
 import json
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -129,3 +130,23 @@ class TestTheUpdateTurnsItOn(unittest.TestCase):
 		from builder.builder.patches import turn_on_the_neoffice_editor_extension
 
 		self.assertTrue(callable(turn_on_the_neoffice_editor_extension.execute))
+
+
+class TestThePluginsLoad(unittest.TestCase):
+	"""Editor plugins are imported before the editor installs the global __ (frontend/src/main.ts)."""
+
+	def test_no_component_default_reads_the_global_translation(self):
+		# a withDefaults default runs while its module loads: reading the global __ there broke
+		# every plugin that imports `builder` (InlineInput, 11.12)
+		frontend = MODULE.parent / "frontend" / "src"
+		self.assertTrue(frontend.is_dir(), frontend)
+		imports_it = re.compile(r'^import \{[^}]*\b__\b[^}]*\} from "@/translation";', re.M)
+		offenders = []
+		for vue in frontend.rglob("*.vue"):
+			source = vue.read_text(encoding="utf-8")
+			start = source.find("withDefaults(")
+			if start == -1 or imports_it.search(source):
+				continue
+			if re.search(r"(?<![.\w$])__\(", source[start : source.find("\n);", start)]):
+				offenders.append(str(vue.relative_to(frontend)))
+		self.assertEqual(offenders, [])
