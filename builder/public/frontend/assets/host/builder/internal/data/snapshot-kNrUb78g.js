@@ -1,1 +1,0 @@
-import{Qt as e}from"../../../../createRegistry~75-Bo2RDiHS.js";export{e as getVersionedDoc};
