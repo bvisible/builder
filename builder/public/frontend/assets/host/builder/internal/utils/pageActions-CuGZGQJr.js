@@ -1,1 +1,0 @@
-import{C as e,S as t,_ as n,b as r,g as i,h as a,v as o,x as s,y as c}from"../../../../Settings~60-ocsj-iAZ.js";export{a as FOLDER_PAGE_LIMIT,i as createPageIn,n as deletePage,o as folderPages,c as notifyPagesChanged,r as openPage,s as pageMenu,t as pagesVersion,e as shortTitle};

@@ -1,0 +1,1 @@
+import{a as e}from"../../../../ColorInput~17-BcNi0gF5.js";export{e as getColorVariableOptions};

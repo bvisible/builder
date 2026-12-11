@@ -1,0 +1,1 @@
+import{g as e,h as t}from"../../../../createRegistry~75-CLF5Vdvs.js";export{t as DETACHED_PREVIEW_CHANNEL,e as default};
