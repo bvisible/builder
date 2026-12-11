@@ -339,15 +339,11 @@ class BuilderPage(WebsiteGenerator):
 		# //// Neoffice — on_update is the one hook every creation path goes through (c84c6bf8).
 		self.ensure_preview()
 
-		if self.has_value_changed("route"):
-			if self.route and (":" in self.route or "<" in self.route):
-				self.db_set("dynamic_route", 1)
-			else:
-				self.db_set("dynamic_route", 0)
-
+		# //// Neoffice — backport of upstream 917081447 (develop, after v1.40.1): the route cache is checked
+		# //// before db_set, which makes a new page look unchanged, so a page the generator or Bob creates is
+		# //// found at once instead of after the cache expires. Take upstream's at the merge that carries it.
 		if (
-			self.has_value_changed("dynamic_route")
-			or self.has_value_changed("route")
+			self.has_value_changed("route")
 			or self.has_value_changed("published")
 			or self.has_value_changed("published_at")
 			or self.has_value_changed("staging")
@@ -355,6 +351,13 @@ class BuilderPage(WebsiteGenerator):
 			or self.has_value_changed("blocks")
 		):
 			self.clear_route_cache()
+
+		# //// Neoffice — after the check above, not before it (backport of upstream 917081447, see above)
+		if self.has_value_changed("route"):
+			if self.route and (":" in self.route or "<" in self.route):
+				self.db_set("dynamic_route", 1)
+			else:
+				self.db_set("dynamic_route", 0)
 
 		if self.has_value_changed("published") and not self.published and not self.is_new():
 			capture("builder_page_unpublished", "builder", properties={"page": self.name})
