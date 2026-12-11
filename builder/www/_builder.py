@@ -48,6 +48,8 @@ def get_context(context):
 
 
 def get_boot() -> dict:
+	from builder.account_onboarding import is_password_needed  # it imports this module
+
 	# only Builder's own catalog, the editor never looks up another app's strings
 	lang = frappe.local.lang
 	# //// Neoffice — and the catalogs the Neoffice cockpit around the editor draws its own words from
@@ -68,6 +70,8 @@ def get_boot() -> dict:
 	from builder.site_ai.capabilities import ai_capabilities
 
 	return {
+		# Frappe Cloud v2 signs the first user in without one, and onboarding asks for it
+		"is_password_needed": is_password_needed(),
 		"translated_messages": messages,
 		"assistant_name": ai_capabilities()["assistant_name"],  # //// Neoffice — see above
 		"capabilities": {**get_capabilities(), "ai": ai_capabilities()},
@@ -81,6 +85,10 @@ def get_boot() -> dict:
 		"telemetry_pulse": _has_pulse(),
 		# //// Neoffice — None where nora is not installed: the Chat tab is then upstream's panel.
 		"nora_chat": nora_chat,
+		# the home route decides on the persona survey with this, before the settings request lands
+		"persona_survey_done": bool(
+			frappe.get_cached_value("Builder Settings", "Builder Settings", "persona_survey_done")
+		),
 	}
 
 

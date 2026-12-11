@@ -2,11 +2,9 @@ import LayersIcon from "@/components/Icons/Layers.vue";
 import AssetsTab from "@/components/LeftPanelTabs/AssetsTab.vue";
 import BlocksTab from "@/components/LeftPanelTabs/BlocksTab.vue";
 import CodeTab from "@/components/LeftPanelTabs/CodeTab.vue";
-import PluginsTab from "@/components/LeftPanelTabs/PluginsTab.vue";
 import LayersTab from "@/components/LeftPanelTabs/LayersTab.vue";
 //// Neoffice — see the Site blocks tab below.
 import SiteBlocksPanel from "@/components/SiteBlocksPanel.vue";
-import { pluginsDisabled } from "@/data/plugins";
 import useBuilderStore from "@/stores/builderStore";
 import { createRegistry, type RegistryItem } from "@/utils/createRegistry";
 import type { KeyboardShortcutCombo } from "frappe-ui";
@@ -123,12 +121,4 @@ leftPanelTabs.register({
 	//// answers them needs room for long lines; the panel opens at least this wide on the assistant's tab and the person
 	//// can still resize it (the panel's own maximum is 500).
 	minWidth: 420,
-});
-
-leftPanelTabs.register({
-	name: "Plugins",
-	label: __("Plugins"),
-	icon: "lucide-plug",
-	component: PluginsTab,
-	condition: () => !pluginsDisabled.value,
 });

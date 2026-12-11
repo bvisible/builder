@@ -50,11 +50,14 @@ import time
 import frappe
 
 from builder.ai import llm, locks, markup
+from builder.ai.agent import next_steps
 from builder.ai.agent.coerce import coerce_arguments  # //// Neoffice — see coerce.py
 from builder.ai.agent.edits import EditScript, composition_notes
+from builder.ai.agent.page_changes import PageChanges, page_row
 from builder.ai.agent.registry import ToolRegistry, build_default_registry
 from builder.ai.agent.selectors import walk_blocks
 from builder.ai.agent.tree import WorkingTree
+from builder.ai.attachments import TurnImages
 from builder.ai.block_codec import BlockCodec
 from builder.ai.models import ModelRegistry
 from builder.ai.prompts import Prompts
@@ -307,6 +310,7 @@ TOOL_LABELS = {
 	"set_home_page": ("Setting the home page", "Set the home page"),
 	"read_plugin": ("Reading the editor plugins", "Read the editor plugins"),
 	"read_editor_source": ("Reading the editor's code", "Read the editor's code"),
+	"create_page": ("Proposing a new page", "Proposed a new page"),
 }
 
 
@@ -335,6 +339,13 @@ def activity_summary(tool_name: str, args: dict, tree=None, done: bool = True) -
 
 	if pair := TOOL_LABELS.get(tool_name):
 		return voice(*pair)
+	if tool_name == "publish_page":
+		count = len(args.get("pages") or [])
+		return f"{voice('Publishing', 'Published')} {f'{count} pages' if count > 1 else 'the page'}"
+	if tool_name == "create_page" and args.get("title"):
+		return f"{voice('Proposing', 'Proposed')} a new page: {args['title']}"
+	if tool_name == "read_skill" and args.get("name"):
+		return f"{voice('Reading', 'Read')} skill: {args['name'].replace('-', ' ').capitalize()}"
 	if tool_name == "read_page" and args.get("ref"):
 		return f"{voice('Reading', 'Read')} block: {resolved_label(args.get('ref'))}"
 	if tool_name == "read_page":
@@ -383,10 +394,11 @@ class AgentRunner:
 		*,
 		user: str | None = None,
 		page_id: str | None = None,
+		open_page_id: str | None = None,
+		next_builds: list[dict] | None = None,
 		session_id: str | None = None,
 		selected_block_ids: list[str] | None = None,
-		image_url: str | None = None,
-		image_file_url: str | None = None,
+		images: list[dict] | None = None,
 		canvas_theme: str | None = None,
 		effort: str | None = None,
 		registry: ToolRegistry | None = None,
@@ -396,19 +408,31 @@ class AgentRunner:
 		self.model = model
 		self.api_key = api_key
 		self.user = user or frappe.session.user
+		# The page this turn works on, and the one open in the user's editor, where the
+		# chat lives. They differ only while Bob builds a page the user approved.
 		self.page_id = page_id
+		self.open_page_id = open_page_id or page_id
 		self.session_id = session_id
 		# The realtime channel: the page the chat is attached to.
-		self.channel = page_id or session_id
+		self.channel = self.open_page_id or session_id
+		# Edits to other pages and new pages, held for the user's OK at turn end.
+		folder = frappe.db.get_value("Builder Page", self.open_page_id, "project_folder") if page_id else ""
+		self.page_changes = PageChanges(folder)
+		# New pages the user approved that are still to build, one turn each.
+		self.next_builds = next_builds or []
+		# The page an off-screen turn builds: every event names it, so the chat can
+		# show the whole turn as one line about that page.
+		self.build_page = page_row(page_id) if self.off_screen else None
 		self.selected_block_ids = selected_block_ids or []
-		self.image_url = image_url
-		self.image_file_url = image_file_url
+		self.images = TurnImages.from_payload(images)
 		self.canvas_theme = canvas_theme
 		self.effort = llm.Effort(effort)
 		self.registry = registry or build_default_registry()
 		# Skills in context, including read_skill results; reset on every turn.
 		self.attached_skills: set[str] = set()
 		self.round_skills: set[str] = set()
+		# Tools that can't work for this user or model, set once the turn's model is known.
+		self.unavailable_tools: frozenset[str] = frozenset()
 		# The editor-URL prefix is site-configurable; resolve it so the links the
 		# agent writes (e.g. to a page it built off-canvas) actually work here.
 		self.system_prompt = (system_prompt or Prompts.AGENT_SYSTEM).replace(
@@ -456,9 +480,13 @@ class AgentRunner:
 		# since the last round was committed. finish_turn compares against it so a
 		# summary already on screen isn't said twice.
 		self.live_text = ""
+		# The part of live_text streamed so far: it stops short of next-step tags.
+		self.live_shown = ""
 		# preview_page calls this turn — hard-capped so a screenshot loop can't run up cost.
 		self.preview_count = 0
 		self.image_views = 0
+		# Cream grounds set_design_token turned back this turn; the same value again is deliberate.
+		self.stock_grounds: set[str] = set()
 		# read_page calls this turn — same idea, a reference sweep can't run up context.
 		self.page_read_count = 0
 		# A page generated this turn that no preview has looked at yet: a closing
@@ -506,6 +534,8 @@ class AgentRunner:
 		# Client ops a server tool queued mid-call (extract_component rewriting the
 		# page). Drained right after the handler returns — see drain_queued_ops.
 		self.pending_client_ops: list[dict] = []
+		# The generate_page step while it runs, for off-screen progress (show_build_progress).
+		self.build_step: dict | None = None
 		# The plugins write_plugin saved this turn, for the chat's plugin cards.
 		self.plugins_written: list[str] = []
 		# Tiered model selection: resolved in run() once we know the scenario.
@@ -575,23 +605,36 @@ class AgentRunner:
 
 	# --- realtime ---------------------------------------------------------
 
-	def emit(self, suffix: str, *, after_commit: bool = False, **kwargs):
+	def emit(self, suffix: str, *, after_commit: bool = False, page_id: str | None = None, **kwargs):
 		# The channel is the page (in-editor chat) or, page-less, the session (dashboard
-		# chat + sub-agent progress). Fixed at construction — see self.channel.
+		# chat + sub-agent progress). Fixed at construction, see self.channel. A
+		# canvas event names the page it changes instead (emit_to_page).
 		#
 		# after_commit=True for any event whose handler READS what this turn just wrote
 		# (a reload, a refetch, the final transcript): frappe holds the emit until the
 		# transaction lands and drops it on rollback, so the client can never fetch
 		# state that doesn't exist yet. Live narration (stream/progress) emits at once.
+		page_id = page_id or self.open_page_id
 		event = f"{EVENT_PREFIX}_{suffix}"
-		if self.channel:
-			event = f"{event}_{self.channel}"
+		if channel := page_id or self.channel:
+			event = f"{event}_{channel}"
+		if self.build_page:
+			kwargs["build_page"] = self.build_page
 		frappe.publish_realtime(
 			event,
-			{"page_id": self.page_id, "session_id": self.session_id, **kwargs},
+			{"page_id": page_id, "session_id": self.session_id, **kwargs},
 			user=self.user,
 			after_commit=after_commit,
 		)
+
+	def emit_to_page(self, suffix: str, **kwargs):
+		"""Canvas events reach the editor of the page they change, which is not the
+		chat's while Bob builds a page off-screen: the user's canvas never shows it."""
+		self.emit(suffix, page_id=self.page_id, **kwargs)
+
+	@property
+	def off_screen(self) -> bool:
+		return bool(self.page_id and self.page_id != self.open_page_id)
 
 	def ensure_revert_snapshot(self) -> None:
 		"""Snapshot the page's pre-turn state the first time the turn mutates it —
@@ -691,6 +734,13 @@ class AgentRunner:
 			return ""
 		state = "live" if row.published else "staging" if row.staging else "draft"
 		route = "/" + (row.route or "").lstrip("/")
+		if self.off_screen:
+			return (
+				f"Working page: '{row.page_title or self.page_id}', id {self.page_id}, route {route}, "
+				f"{state}. A new page the user approved. They have '{page_row(self.open_page_id)['title']}' "
+				"open in the editor, where this chat is, so they follow your progress here, not on a "
+				"canvas. Everything this turn applies to the working page unless edit_page names another."
+			)
 		context = (
 			f"Open page: '{row.page_title or self.page_id}' — id {self.page_id}, route {route}, {state}."
 		)
@@ -715,6 +765,26 @@ class AgentRunner:
 			)
 		return context
 
+	def build_changed_since_context(self) -> str:
+		"""The replayed replies describe the page as this chat last left it; without this,
+		a page changed since reads as one those replies still describe."""
+		last = AISession.page_mark(self.session_id, self.page_id)
+		if not last or last == markup.page_mark(self.page_root()):
+			return ""
+		return (
+			"This page has changed outside this chat since your last turn on it. Where your earlier "
+			"replies describe it differently, go by the page as it is now, and keep those changes "
+			"unless asked."
+		)
+
+	def page_marks(self) -> dict:
+		"""How this turn leaves its page, for the next turn to tell what changed since."""
+		from builder.ai import page_writer
+
+		if not (self.page_id and self.tree):
+			return {}
+		return {"pageMarks": {self.page_id: markup.page_mark(page_writer.load_page_root(self.page_id))}}
+
 	def build_agent_context(self) -> str:
 		"""Instructions installed apps give for the open page, through the builder_agent_context hook."""
 		if not self.page_id:
@@ -736,7 +806,7 @@ class AgentRunner:
 		if name in self.attached_skills:
 			return ""
 		self.attached_skills.add(name)
-		return f"{reason}, here is the {name} skill in full; no read_skill needed this turn:\n\n{Skills.read(name)}"
+		return f"{reason}, here is the {name} skill in full; no read_skill needed this turn:\n\n{Skills.read(name, self.session_id)}"
 
 	def require_skill(self, name: str) -> str | None:
 		# A read alongside a write has not reached the model that authored that write.
@@ -783,6 +853,7 @@ class AgentRunner:
 		# ahead of it generally prevents reuse across turns.
 		blocks = [
 			self.build_open_page_context(),
+			self.build_changed_since_context(),
 			self.build_agent_context(),
 			self.build_initial_page_context(),
 			self.build_memory_context(),
@@ -796,23 +867,9 @@ class AgentRunner:
 		user_text = self.prompt
 		if self.selected_block_ids:
 			user_text += "\n\n" + self.attached_blocks_note()
-		if self.image_url and self.image_file_url:
-			# The image itself rides below; the model also needs its ADDRESS — the
-			# only handle a brief can carry into the generation step.
-			user_text += (
-				f"\n\n(Attached image, saved at {self.image_file_url} — when it should guide a build, "
-				f"carry that exact url in the brief on its own line: REFERENCE IMAGE: {self.image_file_url})"
-			)
-		if self.image_url:
-			messages.append(
-				{
-					"role": "user",
-					"content": [
-						{"type": "text", "text": user_text},
-						{"type": "image_url", "image_url": {"url": self.image_url}},
-					],
-				}
-			)
+		user_text += self.images.brief_note()
+		if image_parts := self.images.parts():
+			messages.append({"role": "user", "content": [{"type": "text", "text": user_text}, *image_parts]})
 		else:
 			messages.append({"role": "user", "content": user_text})
 		self.prompt_index = len(messages) - 1
@@ -891,11 +948,12 @@ class AgentRunner:
 		stream = llm.complete_with_tools(
 			self.loop_model,
 			messages,
-			self.registry.schemas(self.round_skills),
+			self.registry.schemas(self.round_skills, self.unavailable_tools),
 			self.effort.params("agent"),
 			api_key=self.api_key,
 			stream=True,
 			timeout=self.effort.stall_timeout,
+			cache_key=self.session_id,
 		)
 
 		content_parts: list[str] = []
@@ -908,7 +966,7 @@ class AgentRunner:
 		# A retry re-issues the identical completion, so whatever the failed attempt
 		# streamed has to come off the screen first or the answer arrives doubled.
 		if self.live_text:
-			self.live_text = ""
+			self.live_text = self.live_shown = ""
 			self.emit("stream", chunk="", replace=True)
 		thinking = self.add_step("thinking", status="running")
 		thinking_since: float | None = time.monotonic()
@@ -942,7 +1000,7 @@ class AgentRunner:
 					# to have called tools commits this as a narration step below; the
 					# last round's text is the turn's answer and stays as the content.
 					self.live_text += content
-					self.emit("stream", chunk=content)
+					self.stream_visible()
 				for tc in tool_calls or []:
 					idx = tc.index if tc.index is not None else 0
 					entry = acc.setdefault(idx, {"id": None, "name": None, "args": ""})
@@ -1046,7 +1104,7 @@ class AgentRunner:
 		# //// mirrored with the page's new version; a page changed elsewhere is refetched instead
 		if self.page_id and self.tree and self.tree.root and not self.persist_tree():
 			return ops
-		self.emit("tool_batch", operations=ops, page_modified=self.page_version())
+		self.emit_to_page("tool_batch", operations=ops, page_modified=self.page_version())
 		return ops
 
 	# //// Neoffice — added method (see run_op and PAGE_REWRITING_TOOLS)
@@ -1250,7 +1308,11 @@ class AgentRunner:
 		"terminal" (ends the turn), "server" (run the handler now), or "client"
 		(apply to the working tree + mirror to the canvas). A client tool with a
 		server twin (page scripts) always runs as a server op — see
-		SCRIPT_TWIN_TOOLS."""
+		SCRIPT_TWIN_TOOLS. "unavailable": a tool this user or model can't use."""
+		if op["tool_name"] in self.unavailable_tools:
+			return "unavailable"
+		if self.other_page(op):
+			return "other_page"
 		tool = self.registry.get(op["tool_name"])
 		if tool and tool.artifact:
 			return "artifact"
@@ -1280,6 +1342,49 @@ class AgentRunner:
 			"Sending it again cannot change the answer. Change the call itself, do something else, or tell the "
 			"user plainly what is blocking you."
 		)
+
+	def other_page(self, op: dict) -> tuple[str | None, str] | None:
+		"""(page id or None, why it didn't resolve) when an edit_page call names a page
+		other than this turn's, None otherwise. Resolved once per call."""
+		if "target" not in op:
+			from builder.ai.agent.tools.query import resolve_page_reference
+
+			ref = str(op["args"].get("page") or "").strip() if op["tool_name"] == "edit_page" else ""
+			# //// Neoffice — resolved for the site the agent works for (#474): a route or a title two sites share
+			# //// names this site's page, as read_page resolves it
+			target = resolve_page_reference(ref, self) if ref else (self.page_id, "")
+			op["target"] = None if target[0] == self.page_id else target
+		return op["target"]
+
+	def edit_other_page(self, op: dict) -> str:
+		"""Check an edit to another page against it and hold it for the user's OK. The
+		step names the page and what changes, since none of it shows on the canvas."""
+		page_id, why = op["target"]
+		if not page_id:
+			return f"FAILED: {why}. Nothing was changed."
+		title = page_row(page_id)["title"]
+		# //// Neoffice — upstream 1.40 lets the agent change other pages of the site; a page of ANOTHER site of the
+		# //// instance is reference only and stays as it is (#474: the agent once told an operator to delete another
+		# //// client's home page)
+		from builder.ai.agent.tools import site_scope
+
+		if owner := site_scope.other_site_of(page_id, self):
+			return (
+				f"FAILED: “{title}” belongs to another site of this instance ({owner}). Read it for reference "
+				"if it helps, never change it. Nothing was changed."
+			)
+		step = self.add_step(
+			"tool", tool="edit_page", summary=f"Preparing changes to {title}", status="running"
+		)
+		started = time.monotonic()
+		content, changes = self.page_changes.edit(page_id, op["args"].get("ops") or "", self.style_sets)
+		if "FAILED" in content:
+			self.tool_failures.append(f"edit_page({page_id}): {content}")
+		summary = (
+			f"Prepared for {title}: {'; '.join(changes)}" if changes else f"No changes landed on {title}"
+		)
+		self.finish_step(step, started=started, summary=summary)
+		return content
 
 	def apply_client_ops(self, ops: list[dict]) -> tuple[dict[int, str], list[dict]]:
 		"""Apply this round's client ops to the working tree, the source of truth,
@@ -1316,7 +1421,7 @@ class AgentRunner:
 			# commit lands and caches a Missing placeholder.
 			# //// Neoffice — with the page's new version: the editor mirrors the batch without saving
 			# //// it again, and its next save starts from what the server wrote (see page_version)
-			self.emit("tool_batch", operations=applied, after_commit=True, page_modified=self.page_version())
+			self.emit_to_page("tool_batch", operations=applied, after_commit=True, page_modified=self.page_version())
 		return results, applied
 
 	def skill_missing(self, tool) -> str | None:
@@ -1353,6 +1458,12 @@ class AgentRunner:
 		kind = self.op_kind(op)
 		if kind == "client":
 			return client_results[id(op)]
+		if kind == "unavailable":
+			return (
+				f"FAILED: {op['tool_name']} isn't available to this user on this site. Use the other tools."
+			)
+		if kind == "other_page":
+			return self.edit_other_page(op)
 		tool = self.registry.get(op["tool_name"])
 		if kind == "terminal":
 			# A terminal handler may DECLINE by returning a string (e.g. "that DocType
@@ -1370,7 +1481,7 @@ class AgentRunner:
 				# The authoritative op replaces the throwaway streamed preview with
 				# the server's block tree (shared ids).
 				# //// Neoffice — with the page's version the generator wrote (see page_version)
-				self.emit("tool_batch", operations=ops, page_modified=self.page_version())
+				self.emit_to_page("tool_batch", operations=ops, page_modified=self.page_version())
 			return content
 		entry = self.begin_activity(op["tool_name"], op["args"])
 		if op["tool_name"] in SNAPSHOT_TOOLS:
@@ -1391,7 +1502,7 @@ class AgentRunner:
 				op["args"]["server_applied"] = True
 				self.applied_operations.append(op)
 				# //// Neoffice — the script was saved on the page: its new version goes along
-				self.emit("tool_batch", operations=[op], page_modified=self.page_version())
+				self.emit_to_page("tool_batch", operations=[op], page_modified=self.page_version())
 		return content
 
 	def commit_round_text(self, text: str, applied: list[dict]) -> None:
@@ -1399,10 +1510,10 @@ class AgentRunner:
 		as they were written; this fixes them in the timeline so the next round starts
 		with a clean slate, and stands in with a description of the ops when the model
 		called tools without saying anything."""
-		note = (text or "").strip()
+		note = next_steps.split(text or "")[0].strip()
 		if not note and applied:
 			note = self.describe_operations(applied)
-		self.live_text = ""
+		self.live_text = self.live_shown = ""
 		self.add_step("text", status="done", text=note)
 
 	# //// Neoffice — added method. Asked to rebuild a site, the model answered in eleven seconds
@@ -1420,7 +1531,7 @@ class AgentRunner:
 			return False
 		self.claim_sent_back = True
 		logger.warning("Agent said a build was done with no tool run; asking again")
-		self.live_text = ""
+		self.live_text = self.live_shown = ""  # //// Neoffice — upstream 1.40 streams what was shown too (stream_visible)
 		self.emit("stream", chunk="", replace=True)
 		messages.append({"role": "assistant", "content": text})
 		messages.append({"role": "user", "content": NUDGE})
@@ -1438,7 +1549,7 @@ class AgentRunner:
 			return False
 		self.question_sent_back = True
 		logger.warning("Agent announced a question and asked none; asking again")
-		self.live_text = ""
+		self.live_text = self.live_shown = ""  # //// Neoffice — upstream 1.40 streams what was shown too (stream_visible)
 		self.emit("stream", chunk="", replace=True)
 		messages.append({"role": "assistant", "content": text})
 		messages.append({"role": "user", "content": NUDGE_QUESTION})
@@ -1455,7 +1566,7 @@ class AgentRunner:
 			return False
 		self.call_sent_back = True
 		logger.warning("Agent wrote a tool call as text; asking it to call the tool")
-		self.live_text = ""
+		self.live_text = self.live_shown = ""  # //// Neoffice — upstream 1.40 streams what was shown too (stream_visible)
 		self.emit("stream", chunk="", replace=True)
 		messages.append({"role": "assistant", "content": text})
 		messages.append({"role": "user", "content": NUDGE_CALL})
@@ -1472,11 +1583,19 @@ class AgentRunner:
 			return False
 		self.card_sent_back = True
 		logger.warning("Agent wrote a card as a list; asking it to present the card")
-		self.live_text = ""
+		self.live_text = self.live_shown = ""  # //// Neoffice — upstream 1.40 streams what was shown too (stream_visible)
 		self.emit("stream", chunk="", replace=True)
 		messages.append({"role": "assistant", "content": text})
 		messages.append({"role": "user", "content": NUDGE_CARD})
 		return True
+
+	def stream_visible(self) -> None:
+		"""Stream what the model wrote since the last chunk, short of any next-step
+		tags: those become buttons under the reply, never text."""
+		shown = next_steps.visible(self.live_text)
+		if len(shown) > len(self.live_shown):
+			self.emit("stream", chunk=shown[len(self.live_shown) :])
+			self.live_shown = shown
 
 	def flush_pending_images(self, messages: list[dict]) -> None:
 		"""Images a tool captured this round (preview_page screenshots) ride a
@@ -1513,15 +1632,25 @@ class AgentRunner:
 
 	def emit_cancelled(self) -> None:
 		msg = "Stopped. Kept what was built so far." if self.applied_operations else "Cancelled."
+		msg += self.page_changes.dropped_note()
 		AISession.try_append_message(
-			self.session_id, "assistant", msg, message_type="status", metadata={"status": "cancelled"}
+			self.session_id,
+			"assistant",
+			msg,
+			message_type="status",
+			metadata={"status": "cancelled", **self.page_marks()},
 		)
 		self.emit("complete", message=msg, after_commit=True)
 
 	def fail_turn(self, message: str) -> None:
 		"""End the turn with a persisted error message + error event."""
+		message += self.page_changes.dropped_note()
 		AISession.try_append_message(
-			self.session_id, "assistant", message, message_type="status", metadata={"status": "error"}
+			self.session_id,
+			"assistant",
+			message,
+			message_type="status",
+			metadata={"status": "error", **self.page_marks()},
 		)
 		self.emit("error", message=message, after_commit=True)
 
@@ -1575,6 +1704,7 @@ class AgentRunner:
 		# generation taste, and silently swapping a deliberately-picked model is the
 		# surest way to degrade output.
 		self.loop_model = self.model
+		self.unavailable_tools = self.registry.unavailable(self)
 		label = ModelRegistry.get_label(self.loop_model)
 		# //// Neoffice — the panel's headline, read by the person: upstream wrote it in English (neoffice-maintenance#1200);
 		# //// said in the person's language, which run_agent_job sets.
@@ -1737,6 +1867,9 @@ class AgentRunner:
 
 	def finish_turn(self, summary_text: str, started: float):
 		"""Wrap up a completed loop: pick/emit the final summary and persist the turn."""
+		summary_text, suggestions = next_steps.split(summary_text)
+		if self.page_changes and not summary_text:
+			summary_text = self.page_changes.reply()
 		if not self.applied_operations and not summary_text:
 			# A soft miss, not a failure: the model may have done real tool work (reads)
 			# and just failed to write its reply. Warn — and persist, so the turn doesn't
@@ -1775,7 +1908,7 @@ class AgentRunner:
 		# The final round's words already reached the chat as they were written. Only
 		# say it again when it is NOT what the user is looking at — a synthesised
 		# summary, or one of the guards above having replaced what the model wrote.
-		if summary_text != self.live_text:
+		if summary_text != next_steps.split(self.live_text)[0]:
 			self.emit("stream", chunk=summary_text, replace=True)
 
 		# Hit the per-turn round cap → the work is INCOMPLETE. Say so, so a big edit
@@ -1808,6 +1941,7 @@ class AgentRunner:
 		final_metadata = {
 			"status": "complete",
 			"model": self.model,
+			**self.page_marks(),
 			"operations": len(self.applied_operations),
 			# Trace for the agent debugger: why the turn ended + what the model did each
 			# round. Explains cases like "only 2 blocks updated" at a glance.
@@ -1828,12 +1962,19 @@ class AgentRunner:
 				"trace": self.trace,
 			},
 		}
-		if self.revert_snapshot:
+		if self.build_page:
+			# Revert restores onto the open canvas, and this turn's page isn't on it.
+			final_metadata["buildPage"] = {**self.build_page, "built": bool(self.applied_operations)}
+		elif self.revert_snapshot:
 			final_metadata["revertSnapshot"] = self.revert_snapshot
+			# a chat goes on across pages, and a snapshot only restores onto its own
+			final_metadata["pageId"] = self.page_id
 		if self.plugins_written:
 			final_metadata["plugins"] = self.plugins_written
 		if self.web_sources:
 			final_metadata["sources"] = self.web_sources
+		if suggestions:
+			final_metadata["suggestions"] = suggestions
 		if timeline := self.timeline():
 			# The turn's timeline — rendered live from step events, rehydrated from
 			# here on a session reload.
@@ -1846,8 +1987,39 @@ class AgentRunner:
 			task_type="agent",
 			metadata=final_metadata,
 		)
+		self.propose_page_changes()
 		self.maybe_name_session()
+		self.build_next_page()
 		self.emit("complete", message=summary_text or "Done", after_commit=True)
+
+	def propose_page_changes(self) -> None:
+		"""The confirm card for the turn's other-page edits and new pages, after the
+		reply so it is the chat's last message (only that one takes a click). The
+		complete event's session reload brings it in. Approved pages still to build
+		wait for its answer: a build turn starting now would put the card out of reach."""
+		if not self.page_changes:
+			return
+		AISession.try_append_message(
+			self.session_id,
+			"assistant",
+			self.page_changes.card_text(),
+			message_type="clarification",
+			task_type="agent",
+			metadata={
+				"status": "pending_action",
+				"kind": "page_changes",
+				"payload": self.page_changes.payload(),
+				"next_builds": self.next_builds,
+			},
+		)
+
+	def build_next_page(self) -> None:
+		"""Approved new pages are built one turn each; this turn hands on the rest,
+		or its card does once the user answers it."""
+		if self.next_builds and not self.page_changes:
+			from builder.ai.api import queue_page_build
+
+			queue_page_build(self.session_id, self.next_builds, self.user)
 
 	def maybe_name_session(self) -> None:
 		"""The first completed turn names the chat: a short generated title reads
@@ -1894,6 +2066,12 @@ class AgentRunner:
 		tool = self.registry.get(op["tool_name"])
 		if missing := self.skill_missing(tool):
 			return missing
+		if self.page_changes:
+			return (
+				"FAILED: this turn prepared changes to other pages, and the card asking the user to "
+				"confirm them only appears when the turn ends normally. Finish with your reply now; "
+				"ask anything else on your next turn."
+			)
 		if tool and tool.handler:
 			return tool.handler(self, op["args"])
 		return None
@@ -1906,9 +2084,10 @@ class AgentRunner:
 			return ("FAILED: no page is open.", [])
 		if missing := self.require_skill("new-page"):
 			return missing, []
-		entry = self.begin_activity(op["tool_name"], op["args"])
+		entry = self.build_step = self.begin_activity(op["tool_name"], op["args"])
 		self.ensure_revert_snapshot()  # generation replaces the block tree
 		ops = tool.generator(self, op["args"])
+		self.build_step = None
 		self.end_activity(entry)
 		if not ops:
 			return ("FAILED: generation produced nothing. Retry generate_page with a fuller brief.", [])
@@ -1916,13 +2095,24 @@ class AgentRunner:
 		# //// Neoffice — the generator persisted the draft: the tree is based on what it wrote
 		self.tree = WorkingTree(root, base=frappe.db.get_value("Builder Page", self.page_id, "draft_blocks") or "")
 		return (
-			"Page generated and saved. Now finish the build: add the client scripts the plan "
-			"calls for (set_page_script), fix obvious breakage with edit_page, verify "
-			"with preview_page at most once, then finish with a short summary."
+			"Page generated and saved. Now finish the build: add the page scripts the brief "
+			"calls for (set_page_script), preview_page it and fix what's broken with edit_page, "
+			"preview again only to confirm a layout fix, then finish with a short summary."
 			f"{self.script_hook_gap_note(root)}{composition_notes(root)}{self.dropped_lines_note()}\n"
 			f"{render_page_context(root, sets=self.style_sets)}",
 			ops,
 		)
+
+	def show_build_progress(self, blocks: list) -> None:
+		"""Off-screen there is no canvas to watch the page grow on, so the build step
+		names the section being written."""
+		if not (self.off_screen and self.build_step and blocks):
+			return
+		sections = [s for s in blocks[0].get("children") or [] if isinstance(s, dict)]
+		if not sections:
+			return
+		self.build_step["summary"] = f"Section {len(sections)}: {block_label(sections[-1])}"
+		self.emit("step", **self.build_step)
 
 	def dropped_lines_note(self) -> str:
 		if not (errors := self.generation_errors):
@@ -1991,4 +2181,8 @@ def run_agent_job(prompt: str, model: str, **kwargs):
 	frappe.set_user_lang(frappe.session.user)
 	# Resolved here so the key never sits in Redis; jobs queued by older code still pass one.
 	kwargs.pop("api_key", None)
+	# ...and jobs queued before a turn could carry several images pass one, by its old names.
+	if image := kwargs.pop("image_url", None):
+		kwargs["images"] = [{"data": image, "url": kwargs.get("image_file_url") or ""}]
+	kwargs.pop("image_file_url", None)
 	AgentRunner(prompt, model, llm.resolve_api_key(model), **kwargs).run()

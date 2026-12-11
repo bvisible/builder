@@ -641,8 +641,14 @@ async function start() {
 	core.on("chip_click", ({ value, message_id }: { value: string; message_id: number }) =>
 		act(value, message_id),
 	);
-	core.on("file_select", ({ file }: { file: File }) => chat.attachImageFile(file));
-	core.on("file_remove", () => chat.clearImage());
+	// one image at a time, as the entry shows it: a new pick replaces the one before (upstream 1.40 keeps a list of
+	// attachments, ChatAttachments, read and resized in the browser before the message goes)
+	core.on("file_select", ({ file }: { file: File }) => {
+		if (!file?.type?.startsWith("image/")) return;
+		chat.attachments.take();
+		chat.attachFiles([file]);
+	});
+	core.on("file_remove", () => void chat.attachments.take());
 	// the entry and the controller's prompt say the same thing (the "/" menu reads the prompt, the doors write it)
 	host.value.addEventListener("input", (event) => {
 		const target = event.target as HTMLTextAreaElement;

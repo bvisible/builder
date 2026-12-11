@@ -5,6 +5,7 @@
 //// the painter is plain, so it can be tried on its own.
 import { __ } from "@/translation";
 import { cardAnswers } from "@/components/ai/cardAnswers";
+import { sentAttachmentChips } from "@/components/ai/attachments";
 import type { AffectedBlock, AffectedScript, AITurnStep, ChatMessage } from "@/components/ai/types";
 
 /** What the painter needs of the page around it (the editor's state, the assistant's name). */
@@ -288,6 +289,7 @@ export class Painter {
 				meta.displayText || message.content,
 				meta.selectedBlockContext,
 				meta.attachedImageUrl,
+				meta.attachedImages,
 			]);
 		return JSON.stringify([
 			assistantText(message, isLast && ctx.cancelling),
@@ -318,7 +320,9 @@ export class Painter {
 	private addUser(message: ChatMessage): number {
 		const meta = message.metadata || {};
 		return this.core.addMessage("user", meta.displayText || message.content, {
-			attachment: meta.attachedImageUrl || null,
+			// a message keeps its images in attachedImages since upstream 1.40, an older one its one attachedImageUrl:
+			// the shared chat shows one picture, the first
+			attachment: sentAttachmentChips(meta)[0]?.thumb || null,
 			chips: (meta.selectedBlockContext || []).map((block: { id: string; label: string }) => ({
 				label: block.label,
 				value: `block:${block.id}`,

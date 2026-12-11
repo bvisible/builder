@@ -325,6 +325,35 @@ Upstream moved 249 commits from v1.36.6; 24 files conflicted. What the merge dec
 | `builder/www/404.py` | present | `context\.no_cache = 1 if _kept_out_of_the_cache\(installed\) else 0` | same: the page goes into the cache, keyed by language and website profile (our frappe fork's cache_html), unless it depends on the address. |
 | `builder/www/404.py` | present | `if frappe\.session\.user != "Guest":` | same: a signed-in person's rendering is never written to the page cache, which is the anonymous visitor's. |
 
+### Merge of upstream v1.40.1 (2026-12-11)
+
+Upstream moved 148 commits from v1.38.0 (the tag: `develop` is about 260 commits further, with the agent rework of
+`a7e349f09`, and v1.40.1 is not one of its ancestors); 17 files conflicted. What the merge decided, beyond the hunks
+it marked:
+
+- **Bob edits, creates and publishes other pages now** (`builder/ai/agent/page_changes.py`, `edit_page` with a
+  `page`, `create_page`, `publish_pages`). On an instance of several sites each stays in the site the agent works
+  for (`builder/ai/agent/tools/site_scope.py`, neoffice-maintenance#474): a route or a title names this site's page,
+  another site's page is refused for an edit and for a publish, and a new page is tagged with the site's Website
+  Profile, its route checked among the site's own and the shared pages. `builder/tests/test_agent_site_scope.py`
+  proves each.
+- **Several images and a video per message** (`builder/ai/attachments.py`, `TurnImages`) replace `image_url`,
+  `image_file_url` and `save_attached_image`. The Website workspace's Nora tab (`builder/site_ai/nora/site_chat.py`)
+  sends through `TurnImages`; `run_site_job` still converts a job queued before the update.
+- **The editor lists its own AI sessions only**: `get_ai_session` and `list_page_ai_sessions` leave out the Website
+  tab's sessions (`editor_sessions_on_page`), where upstream lists every session on the page.
+- **`continue_session`** (upstream's resume after a card) runs on our queue (`agent_queue`, `turn_job_id`) and hands
+  a Website-tab job back to `resume_job`.
+- **Block templates**: upstream's `BuilderBlockTemplates.vue`, with our wide cards moved to `BlockTemplateCard.vue`
+  and our document categories to `BlockTemplates.ts`.
+- **Dashboard views of plugins** show in upstream's `DashboardSidebar` only: our NeoCockpit sidebar does not list
+  them yet.
+- **Taken from `develop` as separate commits, since the tag lacks them**: the prosemirror pins of `c2359fc52` (paste
+  XSS, GHSA-c8x8-7fp4-3x9w: `package.json` resolutions and `yarn.lock` as upstream's backport to `master`) and the
+  route cache of `917081447` (`builder_page.py`, marked). `c8d5476be` needed nothing: our `make_click_log` already
+  had its rate limit.
+- `yarn.lock` regenerated from upstream's, without the `frappe-ui` workspace, as before.
+
 ### Merge forecast
 
 **36 files are modified on both sides** since BASE (built assets excluded — none

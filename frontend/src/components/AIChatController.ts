@@ -4,6 +4,9 @@ import { type AIChatHandlers, attachAIChatListeners, detachAIChatListeners } fro
 import { type AffectedItems, type PageCanvas, ToolDispatcher } from "@/components/ai/toolDispatch";
 import { type Credits, creditsFor } from "@/components/ai/commands/shared";
 import { contextUsageOf } from "@/components/ai/contextUsage";
+import { ChatAttachments, sentImages } from "@/components/ai/attachments";
+import { ChatScroll } from "@/components/ai/chatScroll";
+import type { BuildPage } from "@/components/ai/pageChanges";
 import type { AIProvider, AITurnStep, ChatMessage } from "@/components/ai/types";
 import { buildLocalMessage } from "@/components/ai/blockFields";
 import type BuilderCanvas from "@/components/BuilderCanvas.vue";
@@ -15,7 +18,7 @@ import { useBuilderToken } from "@/utils/useBuilderToken";
 import { useLocalStorage } from "@vueuse/core";
 import { createResource, toast } from "frappe-ui";
 import { computed, inject, nextTick, ref, shallowRef, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 //// Neoffice — the messages a person reads, translated (see the lines marked below)
 import { __ } from "@/translation";
 
@@ -29,6 +32,9 @@ export class AIChatController {
 	private readonly canvasStore = useCanvasStore();
 	private readonly pageStore = usePageStore();
 	private readonly route = useRoute();
+	private readonly router = useRouter();
+	/** The chat to carry on with on the page being opened from it. */
+	private carriedSessionId = "";
 	// Bob edits the page, so everything lands here even while a component is open
 	private readonly pageCanvas: PageCanvas = inject(
 		"pageCanvas",
@@ -40,11 +46,9 @@ export class AIChatController {
 	readonly progressMessage = ref("");
 	readonly isSubmitting = ref(false);
 	readonly isCancelling = ref(false); // true between clicking stop and the backend's cancelled event
-	readonly messageContainer = ref<HTMLElement | null>(null);
+	readonly scroll = new ChatScroll();
 
-	readonly imageData = ref<string | null>(null);
-	readonly imagePreviewUrl = ref<string | null>(null);
-	readonly imageFileName = ref("");
+	readonly attachments = new ChatAttachments();
 	readonly isDragging = ref(false);
 
 	readonly sessionId = ref("");
@@ -216,6 +220,7 @@ export class AIChatController {
 		() =>
 			!!this.prompt.value.trim() &&
 			!this.isSubmitting.value &&
+			!this.attachments.reading.value &&
 			this.isEditingPage.value &&
 			!!this.selectedModel.value &&
 			!this.selectedModelUnusable.value,
@@ -251,14 +256,17 @@ export class AIChatController {
 			attachAIChatListeners(this.builderStore.realtime, newPageId, this.handlers);
 			this.resetTransientState();
 			this.pageGone.value = null; //// Neoffice — see pageGone
-			// Sessions are page-scoped: never carry one across a page switch.
+			// A page switch starts from that page's own chats, unless it was opened from
+			// this chat (a page Bob changed), which then goes on there.
+			const carried = this.carriedSessionId;
+			this.carriedSessionId = "";
 			this.sessionIntentEpoch++;
 			this.invalidateSessionLoads();
 			this.sessionId.value = "";
 			this.sessions.value = [];
 			this.messages.value = [];
 			if (newPageId === "new") return;
-			await this.loadSession();
+			await this.loadSession(carried || undefined);
 			// A build may be mid-stream on this page (opened from another chat's link,
 			// or a refresh mid-generation): replay the buffered stream as live preview.
 			this.syncActiveBuild();
@@ -395,31 +403,6 @@ export class AIChatController {
 		};
 	}
 
-	// scrolling a display:none container (closed tab) is a no-op; park and replay
-	private pendingScrollToBottom = false;
-	private scrollFrame = 0;
-
-	/** At most once a frame: streaming calls this per token, and each scroll forces
-	 * a layout. The frame lands after Vue has patched the DOM. */
-	private scrollToBottom() {
-		if (this.scrollFrame) return;
-		this.scrollFrame = requestAnimationFrame(() => {
-			this.scrollFrame = 0;
-			const el = this.messageContainer.value;
-			if (!el || el.clientHeight === 0) {
-				this.pendingScrollToBottom = true;
-				return;
-			}
-			el.scrollTop = el.scrollHeight;
-		});
-	}
-
-	flushPendingScroll = () => {
-		if (!this.pendingScrollToBottom) return;
-		this.pendingScrollToBottom = false;
-		this.scrollToBottom();
-	};
-
 	/** Load a chat session: the given one, else the current one, else the page's
 	 * most recently used, or a blank chat when there is none. A page can hold
 	 * several parallel sessions; see switchSession/newSession. */
@@ -441,13 +424,22 @@ export class AIChatController {
 				}),
 			}).submit();
 			if (epoch !== this.loadSessionEpoch || this.pageId.value !== pageId) return;
-			const session = result as { session_id: string; messages: ChatMessage[]; is_running?: boolean };
+			const session = result as {
+				session_id: string;
+				page_id?: string;
+				messages: ChatMessage[];
+				is_running?: boolean;
+			};
+			// a chat being opened starts at its latest; a refresh keeps the reader's place
+			const opened = session.session_id !== this.sessionId.value;
 			this.sessionId.value = session.session_id;
 			this.messages.value = (session.messages || []).map(
 				(m) => ({ ...m, role: m.role === "user" ? "user" : "assistant" }) as ChatMessage,
 			);
-			if (session.is_running) this.beginResumedTurn();
-			this.scrollToBottom();
+			// a turn running from another page reports there, so this one can't follow it
+			if (session.is_running && session.page_id === pageId) this.beginResumedTurn();
+			if (opened) this.scroll.toLatest();
+			else this.scroll.follow();
 			this.loadSessions();
 		} finally {
 			if (epoch === this.loadSessionEpoch) {
@@ -474,7 +466,7 @@ export class AIChatController {
 		this.sessionIntentEpoch++;
 		this.resetTransientState();
 		await this.loadSession(sessionId);
-		this.scrollToBottom();
+		this.scroll.toLatest();
 	};
 
 	/** A blank chat. The server only creates its session with the first message. */
@@ -501,23 +493,14 @@ export class AIChatController {
 		await this.loadSession(); // falls back to the next most recent (or a blank chat)
 	};
 
-	clearImage = () => {
-		this.imageData.value = null;
-		this.imagePreviewUrl.value = null;
-		this.imageFileName.value = "";
-		this.isDragging.value = false;
-	};
-
-	attachImageFile = (file: File) => {
-		if (!file.type.startsWith("image/")) return;
-		if (file.size > 5 * 1024 * 1024) return;
-		this.imageFileName.value = file.name || "pasted-image.png";
-		const reader = new FileReader();
-		reader.onload = (e) => {
-			this.imageData.value = e.target?.result as string;
-			this.imagePreviewUrl.value = this.imageData.value;
-		};
-		reader.readAsDataURL(file);
+	/** Files dropped, pasted or picked into the composer. */
+	attachFiles = (files: File[]) => {
+		if (!files.length) return;
+		if (!this.isVisionModel.value) {
+			toast.error(`${this.modelLabel.value} can't read images or video. Pick another model to attach them.`);
+			return;
+		}
+		this.attachments.add(files);
 	};
 
 	// --- realtime handlers ------------------------------------------------
@@ -550,9 +533,18 @@ export class AIChatController {
 	onProgress = (data: { message?: string; session_id?: string }) => {
 		if (this.holdUntilSessionKnown(data, () => this.onProgress(data))) return;
 		if (this.isForeignSession(data)) return;
+		this.ensureTurnBubble();
 		this.isSubmitting.value = true;
 		this.progressMessage.value = data.message || this.progressMessage.value;
 	};
+
+	/** A turn the server started by itself (the next approved page to build) has no
+	 * bubble yet, and the last one's was replaced by its session reload. */
+	private ensureTurnBubble() {
+		const id = this.pendingAssistantId.value;
+		if (id && this.messages.value.some((m) => m.id === id)) return;
+		this.beginResumedTurn();
+	}
 
 	/** One timeline entry, upserted by id: the model thinking, a tool running, or the
 	 * narration it wrote before moving on. A "text" step is also the signal that the
@@ -561,8 +553,10 @@ export class AIChatController {
 	onStep = (data: AITurnStep & { session_id?: string }) => {
 		if (this.holdUntilSessionKnown(data, () => this.onStep(data))) return;
 		if (this.isForeignSession(data) || typeof data.id !== "number") return;
+		this.ensureTurnBubble();
 		this.isSubmitting.value = true;
-		const { session_id, page_id, ...step } = data as Record<string, any>;
+		const { session_id, page_id, build_page, ...step } = data as Record<string, any>;
+		if (build_page) this.markBuildTurn(build_page);
 		if (step.kind === "text") this.summaryContent.value = "";
 		const index = this.liveSteps.value.findIndex((s) => s.id === step.id);
 		if (index === -1) this.liveSteps.value.push(step as AITurnStep);
@@ -571,7 +565,21 @@ export class AIChatController {
 			this.progressMessage.value = step.summary;
 		}
 		this.syncPendingSteps();
-		this.scrollToBottom();
+		this.scroll.follow();
+	};
+
+	/** A turn building another page names it on every event; the chat shows that
+	 * turn as one line about the page. */
+	private markBuildTurn(page: BuildPage) {
+		const message = this.messages.value.find((m) => m.id === this.pendingAssistantId.value);
+		if (message && !message.metadata?.buildPage) message.metadata = { ...message.metadata, buildPage: page };
+	}
+
+	/** Open a page from the chat, carrying the chat on there. */
+	openPage = (pageId: string) => {
+		if (!pageId || pageId === this.pageId.value) return;
+		this.carriedSessionId = this.sessionId.value;
+		this.router.push({ name: "builder", params: { pageId } });
 	};
 
 	/** Mirror the live timeline (and whatever is streaming) onto the pending message,
@@ -584,14 +592,21 @@ export class AIChatController {
 		});
 	}
 
+	/** Canvas events name the page they change; this canvas only takes its own. */
+	private isOtherPage(data: { page_id?: string }): boolean {
+		return !!data.page_id && data.page_id !== this.pageId.value;
+	}
+
 	onStream = (data: {
 		chunk?: string;
 		kind?: string;
 		session_id?: string;
+		page_id?: string;
 		blocks?: BlockOptions[];
 		replace?: boolean;
 	}) => {
 		if (!data.chunk && !data.replace && !data.blocks) return;
+		if (data.kind === "page_blocks" && this.isOtherPage(data)) return;
 		if (this.holdUntilSessionKnown(data, () => this.onStream(data))) return;
 		if (this.isForeignSession(data)) {
 			// Another chat on this page is generating: the canvas is page-level, so
@@ -614,7 +629,7 @@ export class AIChatController {
 		// rewrote the summary, or a retry is re-sending the round).
 		this.summaryContent.value = data.replace ? data.chunk || "" : this.summaryContent.value + data.chunk;
 		this.syncPendingSteps();
-		this.scrollToBottom();
+		this.scroll.follow();
 	};
 
 	/** A server tool changed state the canvas only loads at editor start. Refetch
@@ -656,10 +671,12 @@ export class AIChatController {
 
 	onToolBatch = (data: {
 		session_id?: string;
+		page_id?: string;
 		operations?: Array<{ tool_name: string; args: Record<string, any> }>;
 		//// Neoffice — the page's version on the server after this batch (loop.page_version)
 		page_modified?: string | null;
 	}) => {
+		if (this.isOtherPage(data)) return;
 		// Cancel any pending throttled stream render so it can't fire AFTER and clobber
 		// the authoritative apply below with stale partial YAML.
 		this.clearStreamRenderTimer();
@@ -702,7 +719,7 @@ export class AIChatController {
 		// Don't overwrite the bubble with a static "Applying N changes…" — the loop emits
 		// a per-round progress note (the model's words, or a "Updated N blocks" summary)
 		// right after each batch, which is what the user actually sees update.
-		this.scrollToBottom();
+		this.scroll.follow();
 	};
 
 	/** Mirror edits the server already saved. Autosave stands down so the client
@@ -785,8 +802,10 @@ export class AIChatController {
 			this.sessionId.value === completedSession &&
 			(localMeta.affectedBlocks?.length || localMeta.affectedScripts?.length)
 		) {
+			// the turn's reply, not a confirm card it left after it
+			const isReply = (m?: ChatMessage) => m?.role === "assistant" && m.metadata?.status !== "pending_action";
 			let idx = this.messages.value.length - 1;
-			while (idx >= 0 && this.messages.value[idx]?.role !== "assistant") idx--;
+			while (idx >= 0 && !isReply(this.messages.value[idx])) idx--;
 			if (idx >= 0) {
 				this.messages.value[idx] = {
 					...this.messages.value[idx],
@@ -795,7 +814,7 @@ export class AIChatController {
 			}
 		}
 
-		this.scrollToBottom();
+		this.scroll.follow();
 		this.completeTimer = setTimeout(() => {
 			this.progressMessage.value = "";
 			this.pendingAssistantId.value = null;
@@ -852,7 +871,7 @@ export class AIChatController {
 		if (!pendingId || !this.messages.value.some((m) => m.id === pendingId)) {
 			this.pendingAssistantId.value = null;
 			await this.loadSession();
-			this.scrollToBottom();
+			this.scroll.toLatest(); //// Neoffice — upstream 1.40 replaced scrollToBottom with the scroll controller
 			return;
 		}
 
@@ -872,7 +891,7 @@ export class AIChatController {
 		this.pendingAssistantId.value = null;
 		// Backend persists+commits clarify messages before emitting, so this is race-free.
 		await this.loadSession();
-		this.scrollToBottom();
+		this.scroll.follow();
 		this.releaseNotes(false);
 	};
 
@@ -889,14 +908,14 @@ export class AIChatController {
 	};
 
 	/** Apply or skip a sensitive action the agent proposed (create doctype, seed data,
-	 * global settings, publish). The privileged write happens server-side in the endpoint;
+	 * global settings). The privileged write happens server-side in the endpoint;
 	 * we reload the session so the message's status flips out of "pending_action". */
-	confirmPendingAction = async (message: ChatMessage, decision: "apply" | "skip") => {
+	confirmPendingAction = async (message: ChatMessage, decision: "apply" | "skip", skip: string[] = []) => {
 		try {
 			const res = await createResource({
 				url: "builder.ai.api.confirm_pending_settings",
 				method: "POST",
-			}).submit({ message_id: message.id, decision });
+			}).submit({ message_id: message.id, decision, skip });
 			//// Neoffice — the card deleted the site of the open page (delete_site, 2026-11-18): the page is gone, so the
 			//// conversation is not read again (see pageGone); the card is said decided, the outcome added, and the window opens.
 			if (res?.page_gone) {
@@ -910,8 +929,10 @@ export class AIChatController {
 				return;
 			}
 			await this.loadSession();
+			// a page card shows how each page came out itself
 			//// Neoffice — translated: the panel speaks the person's language (Nora's conversation in the Chat tab, 13.11)
-			if (decision === "apply") toast.success(res?.message || __("Applied"));
+			if (decision === "apply" && !res?.pages) toast.success(res?.message || __("Applied"));
+			this.scroll.toLatest();
 			if (res?.resumed && !this.isSubmitting.value) this.beginResumedTurn();
 		} catch (e: any) {
 			//// Neoffice — translated: the panel speaks the person's language (Nora's conversation in the Chat tab, 13.11)
@@ -932,7 +953,7 @@ export class AIChatController {
 		this.liveSteps.value = [];
 		this.dispatcher.reset();
 		this.isSubmitting.value = true;
-		this.scrollToBottom();
+		this.scroll.follow();
 	};
 
 	/** Ask the backend to abort the in-flight turn at its next stream chunk.
@@ -992,13 +1013,15 @@ export class AIChatController {
 	};
 
 	/** Notes the turn ended without reading: sent as the next turn, or put back in the
-	 * composer when the turn stopped for the user (cancel, error, a question card). */
+	 * composer when the turn stopped for the user (cancel, error, a question card, or a
+	 * card waiting for their OK, which only takes a click while it is the last message). */
 	private releaseNotes(send: boolean) {
 		if (!this.queuedNotes.value.length) return;
 		const text = this.queuedNotes.value.join("\n\n");
 		this.queuedNotes.value = [];
 		this.prompt.value = [text, this.prompt.value.trim()].filter(Boolean).join("\n\n");
-		if (send) this.submitPrompt();
+		const awaitsOk = this.messages.value.at(-1)?.metadata?.status === "pending_action";
+		if (send && !awaitsOk) this.submitPrompt();
 	}
 
 	cancel = async () => {
@@ -1055,16 +1078,14 @@ export class AIChatController {
 		const selectedBlockContext = this.attachedBlocks.value.map((b) => ({ id: b.id, label: b.label }));
 		const selectedIds = this.attachedBlocks.value.map((b) => b.id);
 		this.attachedBlocks.value = [];
-		const attachedImageData = this.imageData.value;
-		const attachedImageUrl = this.imagePreviewUrl.value;
-		this.clearImage();
+		const images = this.attachments.take();
 
 		const displayText = this.pendingDisplayText;
 		this.pendingDisplayText = null;
 
 		const contextMeta: Record<string, any> = {};
 		if (selectedBlockContext.length) contextMeta.selectedBlockContext = selectedBlockContext;
-		if (attachedImageUrl) contextMeta.attachedImageUrl = attachedImageUrl;
+		if (images.length) contextMeta.attachedImages = sentImages(images);
 		if (displayText) contextMeta.displayText = displayText;
 
 		const userMessage = buildLocalMessage("user", userText, contextMeta);
@@ -1073,7 +1094,7 @@ export class AIChatController {
 		const assistantMessage = buildLocalMessage("assistant", "", { status: "running" });
 		this.messages.value.push(userMessage, assistantMessage);
 		this.pendingAssistantId.value = assistantMessage.id;
-		this.scrollToBottom();
+		this.scroll.toLatest();
 		this.previewBlocks.value = null;
 		this.summaryContent.value = "";
 		this.liveSteps.value = [];
@@ -1095,7 +1116,7 @@ export class AIChatController {
 					session_id: sessionId,
 					...(selectedIds.length ? { selected_block_ids: selectedIds } : {}),
 					...(selectedBlockContext.length ? { selected_block_context: selectedBlockContext } : {}),
-					...(attachedImageData ? { image_data: attachedImageData } : {}),
+					...(images.length ? { images } : {}),
 					...(displayText ? { display_text: displayText } : {}),
 					canvas_theme: this.builderStore.canvasDarkMode ? "dark" : "light",
 					...(this.selectedEffort.value ? { effort: this.selectedEffort.value } : {}),
@@ -1153,7 +1174,7 @@ export class AIChatController {
 		await this.pageStore.restoreSnapshot(snapshot);
 		// 3. Reload the (now truncated) chat — restoreSnapshot doesn't touch the session.
 		await this.loadSession();
-		this.scrollToBottom();
+		this.scroll.toLatest();
 	};
 
 	selectBlockById = (blockId: string) => {

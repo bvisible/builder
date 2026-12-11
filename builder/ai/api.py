@@ -9,9 +9,11 @@ import logging
 
 import frappe
 from frappe import _
+from frappe.utils.telemetry import capture
 
 from builder.ai.agent.loop import run_agent_job
-from builder.ai.block_codec import BlockCodec
+from builder.ai.agent.page_changes import page_row
+from builder.ai.attachments import TurnImages
 from builder.ai.discovery import Discovery
 from builder.ai.llm import Effort, resolve_api_key, settings_api_key
 from builder.ai.models import GatewayListing, ModelRegistry, fetch_credits
@@ -26,30 +28,6 @@ logger = frappe.logger("builder.ai.api")
 logger.setLevel(logging.INFO)
 
 
-def save_attached_image(data_url: str) -> str | None:
-	"""Persist a pasted image as a site file. The data URI only lives for the turn
-	it was sent on; the file URL is what later turns replay and briefs reference.
-	Private: it belongs to the chat (a mock may be confidential), and every reader —
-	replay, brief attachment, the chat thumbnail — goes through permissioned paths."""
-	try:
-		header, content = data_url.split(";base64,", 1)
-		ext = header.removeprefix("data:image/").split("+")[0] or "png"
-		file = frappe.get_doc(
-			{
-				"doctype": "File",
-				"file_name": f"ai-attachment-{frappe.generate_hash(length=10)}.{ext}",
-				"is_private": 1,
-				"folder": "Home/Builder Uploads",
-				"content": content,
-				"decode": True,
-			}
-		).insert(ignore_permissions=True)
-		return file.file_url
-	except Exception:
-		logger.warning("could not save the attached image as a file", exc_info=True)
-		return None
-
-
 @frappe.whitelist()
 @has_page_write()
 def run(
@@ -58,7 +36,7 @@ def run(
 	model: str | None = None,
 	session_id: str | None = None,
 	selected_block_ids: list | None = None,
-	image_data: str | None = None,
+	images: list | None = None,
 	selected_block_context: list | None = None,
 	display_text: str | None = None,
 	canvas_theme: str | None = None,
@@ -77,7 +55,7 @@ def run(
 
 	session_id = editor_session(session_id)
 
-	image_url = BlockCodec.validate_image_data(image_data) if image_data else None
+	attached = TurnImages.from_request(images)
 	canvas_theme = canvas_theme if canvas_theme in ("light", "dark") else None
 	thinking = Effort(effort)
 
@@ -87,22 +65,22 @@ def run(
 	if session_id and AISession.is_session_running(session_id):
 		frappe.throw(_("Another AI request is still processing. Please wait."), frappe.TooManyRequestsError)
 
-	# A pasted image is a one-turn data URI: saved as a site file it gains a real URL
-	# that later turns can replay and a generation brief can carry as REFERENCE IMAGE.
-	image_file_url = save_attached_image(image_url) if image_url else None
+	attached.save()
 
 	if not session_id:
 		session_id = AISession.create({"page": page_id}, model).name
 
 	if session_id:
 		session = AISession.get(session_id, page_id=page_id)
-		msg_meta: dict = {"selectedBlockContext": selected_block_context or []}
+		session.move_to(page_id)
+		# each message keeps the page it was sent from, since a chat goes on across pages
+		msg_meta: dict = {"selectedBlockContext": selected_block_context or [], "page": page_row(page_id)}
 		if canvas_theme:
 			msg_meta["canvasTheme"] = canvas_theme
 		if thinking.level:
 			msg_meta["effort"] = thinking.level
-		if image_data:
-			msg_meta["attachedImageUrl"] = image_file_url or image_data
+		if attached:
+			msg_meta["attachedImages"] = attached.metadata()
 		# A card-composed reply (option tap, form submit) shows as this compact line
 		# in the chat; the full labelled text stays the message content for the model.
 		if display_text:
@@ -112,9 +90,9 @@ def run(
 	resolved_model = ModelRegistry.get_default(model or "openrouter")
 	if not ModelRegistry.is_known_model(resolved_model):
 		frappe.throw(_("Unknown AI model: {0}").format(resolved_model))
-	if image_data and not ModelRegistry.supports_vision(resolved_model):
+	if attached and not ModelRegistry.supports_vision(resolved_model):
 		frappe.throw(
-			_("{0} can't view images. Pick a vision-capable model or remove the image.").format(
+			_("{0} can't view images. Pick a vision-capable model or remove the attachments.").format(
 				resolved_model
 			)
 		)
@@ -148,11 +126,11 @@ def run(
 		session_id=session_id,
 		enqueue_after_commit=True,
 		selected_block_ids=selected_block_ids,
-		image_url=image_url,
-		image_file_url=image_file_url,
+		images=attached.payload(),
 		canvas_theme=canvas_theme,
 		effort=thinking.level,
 	)
+	capture("builder_ai_used", "builder")
 	frappe.local.response.http_status_code = 202
 	return {"status": "accepted", "session_id": session_id}
 
@@ -166,41 +144,54 @@ def ensure_session_owner(session_id: str) -> None:
 
 
 @frappe.whitelist()
-def confirm_pending_settings(message_id: str, decision: str = "apply"):
+def confirm_pending_settings(message_id: str, decision: str = "apply", skip: list | None = None):
 	"""Apply (or skip) a sensitive action the agent proposed. The privileged write runs
 	HERE, on this user-triggered call — never inside the model's turn. Reads the stored
-	payload off the pending-action message and dispatches to apply_pending_action."""
+	payload off the pending-action message and dispatches to apply_pending_action.
+	`skip` names the rows of a page card the user unticked."""
 	from builder.ai.agent.pending import apply_pending_action
 
-	# //// Neoffice — the message is read before the right is asked: a site's deletion (kind delete_site) is held to the
-	# //// right to delete that site (site_delete.apply_delete_site checks it), not to the Builder's settings, which the
-	# //// client administrator who may delete a site does not write (2026-11-18). Every other kind keeps upstream's gate.
 	if not message_id or not frappe.db.exists(AISession.MESSAGE_DOCTYPE, message_id):
 		frappe.throw(_("Pending action not found"))
 
 	msg = frappe.get_doc(AISession.MESSAGE_DOCTYPE, message_id)
-	# //// Neoffice — the gate itself (see above)
-	kind = AISession.load_metadata(msg.metadata_json).get("kind")
-	if kind != "delete_site" and not frappe.has_permission("Builder Settings", "write"):
-		frappe.throw(_("You are not permitted to apply this change"), frappe.PermissionError)
 	owner = frappe.db.get_value(AISession.DOCTYPE, msg.session, "session_user")
 	if owner != frappe.session.user:
 		frappe.throw(_("This action does not belong to you"), frappe.PermissionError)
 	if msg.status != "pending_action":
 		frappe.throw(_("No pending action on this message"))
+	meta = AISession.load_metadata(msg.metadata_json)
+	kind = meta.get("kind")
+	# Page changes check each page's own permission as they apply.
+	on_pages = kind == "page_changes"
+	# //// Neoffice — a site's deletion (kind delete_site) is held to the right to delete that site
+	# //// (site_delete.apply_delete_site checks it), not to the Builder's settings, which the client
+	# //// administrator who may delete a site does not write (2026-11-18). Every other kind keeps upstream's gate.
+	if not on_pages and kind != "delete_site" and not frappe.has_permission("Builder Settings", "write"):
+		frappe.throw(_("You are not permitted to apply this change"), frappe.PermissionError)
 
 	if decision != "apply":
 		frappe.db.set_value(AISession.MESSAGE_DOCTYPE, message_id, "status", "action_skipped")
 		outcome = "Skipped. Nothing was changed."
-		AISession.try_append_message(msg.session, "assistant", outcome, message_type="status")
-		# //// Neoffice — upstream resumes a refusal with the same "carry on" as an approval: the agent read
-		# //// "Skipped", went back to its plan, and asked for the very action the person had just refused (a page made
-		# //// the home page, refused twice in a row, neoffice-maintenance#2636). The resumed turn is told it was a No.
-		resumed = resume_after_action(msg.session, outcome, prompt=declined_prompt(msg.content))
+		# a page card shows its own outcome, so its status line is for the model only
+		answers = {"card": msg.name} if on_pages else None
+		AISession.try_append_message(
+			msg.session, "assistant", outcome, message_type="status", metadata=answers
+		)
+		# A page card comes once the turn's work is done; only approved pages it held back go on.
+		if on_pages:
+			resumed = queue_page_build(msg.session, meta.get("next_builds") or [])
+		else:
+			# //// Neoffice — upstream resumes a refusal with the same "carry on" as an approval: the agent read
+			# //// "Skipped", went back to its plan, and asked for the very action the person had just refused (a page
+			# //// made the home page, refused twice in a row, neoffice-maintenance#2636). The resumed turn is told it was a No.
+			resumed = resume_after_action(msg.session, outcome, prompt=declined_prompt(msg.content))
 		return {"status": "skipped", "resumed": resumed}
 
-	meta = AISession.load_metadata(msg.metadata_json)
-	result = apply_pending_action(meta.get("kind"), meta.get("payload") or {})
+	# //// Neoffice — `kind` is read once above, for the gates of a deleted site (upstream reads meta.get("kind") here)
+	if on_pages:
+		return confirm_page_changes(msg, meta, skip)
+	result = apply_pending_action(kind, meta.get("payload") or {})
 	frappe.db.set_value(AISession.MESSAGE_DOCTYPE, message_id, "status", "action_applied")
 	# The OUTCOME becomes part of the conversation — visible in the chat after a
 	# reload, and context for the agent's next turn (it knows what was applied).
@@ -215,6 +206,39 @@ def confirm_pending_settings(message_id: str, decision: str = "apply"):
 		return {"status": "applied", "message": result, "resumed": False, "page_gone": gone}
 	resumed = resume_after_action(msg.session, result)
 	return {"status": "applied", "message": result, "resumed": resumed}
+
+
+def confirm_page_changes(msg, meta: dict, skip: list | None = None) -> dict:
+	"""Apply a page card. Each page's result lands on the card itself, and new pages are
+	built next, one turn each, with the chat staying on the page it belongs to."""
+	from builder.ai.agent.page_changes import apply_page_changes
+
+	if AISession.is_session_running(msg.session):
+		frappe.throw(_("Bob is still working. Apply this once the current reply is done."))
+	outcome, pages = apply_page_changes(meta.get("payload") or {}, skip)
+	AISession.answer_card(msg.name, "action_applied", {**meta, "results": pages})
+	# the pages it changed list this chat, so opening one of them carries on here
+	changed = [p["page_id"] for p in pages if p["status"] in ("created", "changed")]
+	AISession(frappe.get_doc(AISession.DOCTYPE, msg.session)).add_pages(*changed)
+	AISession.try_append_message(
+		msg.session,
+		"assistant",
+		outcome,
+		message_type="status",
+		metadata={"card": msg.name, "pageMarks": page_marks(changed)},
+	)
+	created = [p for p in pages if p["status"] == "created"]
+	resumed = queue_page_build(msg.session, [*(meta.get("next_builds") or []), *created])
+	return {"status": "applied", "message": outcome, "pages": pages, "resumed": resumed}
+
+
+def page_marks(page_ids: list[str]) -> dict[str, str]:
+	"""How the card left each page, so this chat's next turn on one tells the user's
+	later edits from these."""
+	from builder.ai.markup import page_mark
+	from builder.ai.page_writer import load_page_root
+
+	return {page_id: page_mark(load_page_root(page_id)) for page_id in page_ids}
 
 
 # //// Neoffice — added (neoffice-maintenance#2636): what the agent reads when the person answered No to its card.
@@ -241,9 +265,36 @@ def resume_after_action(session_id: str, outcome: str, prompt: str | None = None
 	"""
 	if AISession.is_session_running(session_id):
 		return False
+	# run_agent_job does not persist its prompt, so no phantom "continue" in the chat
+	return continue_session(
+		session_id,
+		# //// Neoffice — a refusal brings its own prompt (declined_prompt, #2636)
+		prompt or f"{outcome}\n\nContinue with what you were doing. Do not repeat this step.",
+	)
+
+
+def queue_page_build(session_id: str, builds: list[dict], user: str | None = None) -> bool:
+	"""Build the first of the approved new pages off-screen; its turn hands on the rest."""
+	if not builds:
+		return False
+	page = builds[0]
+	prompt = (
+		f"The user approved the new page “{page['title']}” ({page['route']}). It now exists and is "
+		"empty. Build it now: it is your working page this turn. They already said yes, so don't ask "
+		"anything first and keep its title and route; read the site pages you need to match, then "
+		"build it from the brief you "
+		f"proposed:\n{page.get('brief') or '(no brief, use the conversation)'}\n\n"
+		"Finish with a short summary of what you built."
+	)
+	return continue_session(session_id, prompt, page_id=page["page_id"], next_builds=builds[1:], user=user)
+
+
+def continue_session(session_id: str, prompt: str, page_id: str | None = None, **job) -> bool:
+	"""Queue a turn the server starts itself, on the session's model and effort. The
+	chat stays on the session's page; `page_id` is the page that turn works on."""
 	try:
-		page_id, model = frappe.db.get_value(AISession.DOCTYPE, session_id, ["page", "selected_model"])
-		if not page_id:
+		open_page, model = frappe.db.get_value(AISession.DOCTYPE, session_id, ["page", "selected_model"])
+		if not open_page:
 			return False
 		resolved_model = ModelRegistry.get_default(model or "openrouter")
 		# A job that can't find its key fails out of sight, so check before queueing it.
@@ -260,20 +311,20 @@ def resume_after_action(session_id: str, outcome: str, prompt: str | None = None
 			queue=agent_queue(),  # //// Neoffice — Nora's queue, as in run (agent_queue)
 			job_id=turn_job_id(session_id),  # //// Neoffice — named for the watchdog, as in run
 			timeout=thinking.job_timeout,
-			# run_agent_job does not persist its prompt, so no phantom "continue" in the chat
-			# //// Neoffice — a refusal brings its own prompt (declined_prompt, #2636)
-			prompt=prompt or f"{outcome}\n\nContinue with what you were doing. Do not repeat this step.",
+			prompt=prompt,
 			model=resolved_model,
-			user=frappe.session.user,
-			page_id=page_id,
+			user=job.pop("user", None) or frappe.session.user,
+			page_id=page_id or open_page,
+			open_page_id=open_page,
 			session_id=session_id,
 			canvas_theme=turn.get("canvasTheme"),
 			effort=thinking.level,
 			enqueue_after_commit=True,
+			**job,
 		)
 		return True
 	except Exception:
-		logger.warning(f"could not resume session {session_id} after a confirmed action", exc_info=True)
+		logger.warning(f"could not continue session {session_id}", exc_info=True)
 		return False
 
 
@@ -552,7 +603,7 @@ def start_codex_login():
 @host_ai_settings_only  # //// Neoffice — the host's key sits on a managed provider row
 @has_page_write()
 def poll_codex_login(state: str):
-	"""Where a ChatGPT sign-in stands: pending, connected (with its models), failed or expired."""
+	"""Where a ChatGPT sign-in stands: pending, approved, connected (with its models), failed or expired."""
 	from builder.ai import codex_login
 	from builder.ai.codex import CodexError
 
@@ -598,14 +649,12 @@ def get_ai_session(page_id: str, model: str | None = None, session_id: str | Non
 		return blank_session(page_id, model)
 
 	# //// Neoffice — the editor reopens its own conversations, never one of the Website tab (see run)
-	from builder.site_ai.nora.site_chat import editor_session, not_site_sessions
+	from builder.site_ai.nora.site_chat import editor_session, editor_sessions_on_page
 
 	session_id = editor_session(session_id)
-	if not (session_id and frappe.db.exists(AISession.DOCTYPE, session_id)):
-		session_id = AISession.last_used(
-			# //// Neoffice — the tab's conversations left out (see above)
-			{"page": page_id, "session_user": frappe.session.user, **not_site_sessions(page_id)}
-		)
+	if not (session_id and AISession.can_open(session_id, page_id)):
+		# //// Neoffice — the tab's conversations left out (see above)
+		session_id = AISession.last_used(editor_sessions_on_page(page_id))
 	if not session_id:
 		return blank_session(page_id, model)
 	session = AISession.get(session_id, page_id=page_id)
@@ -637,17 +686,12 @@ def list_page_ai_sessions(page_id: str, limit: int = 20):
 	if not page_id or page_id == "new":
 		return []
 	# //// Neoffice — nor lists the Website tab's (see run)
-	from builder.site_ai.nora.site_chat import not_site_sessions
+	from builder.site_ai.nora.site_chat import editor_sessions_on_page
 
 	rows = frappe.get_all(
 		AISession.DOCTYPE,
-		filters={
-			"page": page_id,
-			"session_user": frappe.session.user,
-			"status": "Active",
-			# //// Neoffice — the tab's conversations left out (see above)
-			**not_site_sessions(page_id),
-		},
+		# //// Neoffice — the tab's conversations left out (see above)
+		filters={**editor_sessions_on_page(page_id), "status": "Active"},
 		fields=["name", "title", "last_interaction_on"],
 		order_by="last_interaction_on desc",
 		limit=min(int(limit), 50),

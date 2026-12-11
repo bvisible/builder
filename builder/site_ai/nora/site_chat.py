@@ -145,6 +145,25 @@ def not_site_sessions(page: str | None) -> dict:
 	return {"name": ["not in", names]} if names else {}
 
 
+def editor_sessions_on_page(page: str | None) -> dict:
+	"""The filters of the person's editor conversations on `page`: upstream's AISession.on_page (since 1.40 a
+	conversation is on every page it changed, not only the one it started on), without the tab's conversations,
+	found by their mark among all of them rather than by their page (see not_site_sessions)."""
+	filters = AISession.on_page(page)
+	names = [name for name in filters["name"][1] if name]
+	if names:
+		marked = set(
+			frappe.get_all(
+				AISession.MESSAGE_DOCTYPE,
+				filters={"session": ["in", names], "role": "user", "metadata_json": ["like", f'%"{MARK}":%']},
+				pluck="session",
+				distinct=True,
+			)
+		)
+		filters["name"] = ["in", [name for name in names if name not in marked] or [""]]
+	return filters
+
+
 def editor_session(session_id: str | None) -> str | None:
 	"""The editor's chat may go on in this conversation; None for one of the tab (a new conversation then)."""
 	return None if is_site_session(session_id) else session_id
@@ -328,8 +347,7 @@ def send(
 	image_data: str | None = None,
 ) -> dict:
 	"""One message of the person: queue Nora's turn on the site, as the editor's chat does on its page."""
-	from builder.ai.api import save_attached_image
-	from builder.ai.block_codec import BlockCodec
+	from builder.ai.attachments import TurnImages
 	from builder.ai.llm import resolve_api_key
 	from builder.ai.models import ModelRegistry
 	from builder.site_ai.nora.api import site_creation_page
@@ -353,8 +371,9 @@ def send(
 	model = ModelRegistry.get_default("openrouter")
 	# Fails fast on a missing key; the job resolves its own copy so the key never sits in the queue.
 	resolve_api_key(model)
-	image_url = BlockCodec.validate_image_data(image_data) if image_data else None
-	image_file_url = save_attached_image(image_url) if image_url else None
+	# the tab attaches one image; upstream's TurnImages checks, saves and carries it as the editor's chat does
+	attached = TurnImages.from_request([{"data": image_data}] if image_data else None)
+	attached.save()
 
 	if not session_id:
 		session_id = AISession.create({"page": page}, model).name
@@ -362,8 +381,8 @@ def send(
 	meta: dict = {MARK: profile or ""}
 	if display_text:
 		meta["displayText"] = display_text.strip()[:300]
-	if image_url:
-		meta["attachedImageUrl"] = image_file_url or image_url
+	if attached:
+		meta["attachedImages"] = attached.metadata()
 	session.append_message("user", prompt, message_type="chat", task_type="agent", metadata=meta)
 
 	from builder.site_ai.nora.api import agent_queue, turn_job_id
@@ -381,8 +400,7 @@ def send(
 		page_id=page,
 		session_id=session_id,
 		profile=profile,
-		image_url=image_url,
-		image_file_url=image_file_url,
+		images=attached.payload(),
 		enqueue_after_commit=True,
 	)
 	return {"status": "accepted", "session_id": session_id, "page": page}
@@ -394,6 +412,10 @@ def run_site_job(prompt: str, model: str, profile: str | None = None, **kwargs):
 	# a worker starts in the site's config language: what the turn writes for the person is said in theirs
 	frappe.set_user_lang(frappe.session.user)
 	kwargs.pop("api_key", None)
+	# a turn queued before upstream 1.40 carries its one image by the runner's old names; it now takes a list
+	if image := kwargs.pop("image_url", None):
+		kwargs["images"] = [{"data": image, "url": kwargs.get("image_file_url") or ""}]
+	kwargs.pop("image_file_url", None)
 	SiteChatRunner(prompt, model, llm.resolve_api_key(model), profile=profile, **kwargs).run()
 
 

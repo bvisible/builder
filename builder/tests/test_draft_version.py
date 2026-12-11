@@ -88,6 +88,7 @@ class TestMirroredBatches(unittest.TestCase):
 			page_id="page-1",
 			tree=tree,
 			emit=MagicMock(),
+			emit_to_page=MagicMock(),  # upstream 1.40: canvas events go to the page they change
 			applied_operations=[],
 			tool_failures=[],
 			ensure_revert_snapshot=MagicMock(),
@@ -102,7 +103,9 @@ class TestMirroredBatches(unittest.TestCase):
 		ops = [{"tool_name": "update_block", "args": {"block_id": "b1"}}]
 		_, applied = loop.AgentRunner.apply_client_ops(runner, ops)
 		self.assertEqual(applied, ops)
-		runner.emit.assert_called_once_with("tool_batch", operations=ops, after_commit=True, page_modified="2026-09-13 11:00:00.000001")
+		runner.emit_to_page.assert_called_once_with(
+			"tool_batch", operations=ops, after_commit=True, page_modified="2026-09-13 11:00:00.000001"
+		)
 
 	def test_a_round_on_a_page_changed_elsewhere_is_not_mirrored(self):
 		from builder.ai.agent import loop
@@ -112,4 +115,5 @@ class TestMirroredBatches(unittest.TestCase):
 		results, applied = loop.AgentRunner.apply_client_ops(runner, ops)
 		self.assertEqual(applied, [])
 		self.assertEqual(results[id(ops[0])], loop.PAGE_CHANGED_ELSEWHERE)
+		runner.emit_to_page.assert_not_called()
 		runner.emit.assert_not_called()

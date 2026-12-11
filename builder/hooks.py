@@ -29,10 +29,13 @@ require_type_annotated_api_methods = True
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# //// Neoffice — upstream leaves doctype_js commented out. Ours points Website Settings at
-# //// the hint that the menu and theme live in Website Header Footer Config.
-doctype_js = {"Website Settings": "public/js/website_settings.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+# //// Neoffice — upstream points Web Page at Builder (web_page.js). Ours adds Website Settings,
+# //// with the hint that the menu and theme live in Website Header Footer Config.
+doctype_js = {
+	"Web Page": "public/js/web_page.js",
+	"Website Settings": "public/js/website_settings.js",
+}
+doctype_list_js = {"Web Page": "public/js/web_page_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -137,7 +140,7 @@ web_include_css = f"/assets/builder/css/web_pages.css?v={_asset_version('css/web
 # Uninstallation
 # ------------
 
-# before_uninstall = "builder.uninstall.before_uninstall"
+before_uninstall = "builder.install.before_uninstall"
 # after_uninstall = "builder.uninstall.after_uninstall"
 
 # Desk Notifications

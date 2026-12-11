@@ -17,7 +17,7 @@ import json
 import unittest
 from contextlib import ExitStack
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 
@@ -118,10 +118,21 @@ class FakeBuilderPages:
 				return tuple(row.get(f) for f in fieldname)
 			return row.get(fieldname)
 		found = self.select(filters)
-		return found[0][fieldname] if found else None
+		if not found:
+			return None
+		if as_dict:
+			return found[0]
+		if isinstance(fieldname, (list, tuple)):
+			return tuple(found[0].get(f) for f in fieldname)
+		return found[0][fieldname]
 
-	def get_all(self, doctype, filters=None, order_by=None, limit=None, pluck=None, **kwargs):
-		found = self.select(filters)[: limit or None]
+	def get_all(
+		self, doctype, filters=None, order_by=None, limit=None, pluck=None, or_filters=None, **kwargs
+	):
+		found = self.select(filters)
+		if or_filters:  # any one of them, as frappe reads or_filters
+			found = [row for row in found if any(self.matches(row, {k: v}) for k, v in or_filters.items())]
+		found = found[: limit or None]
 		return [row["name"] for row in found] if pluck == "name" else found
 
 	def get_list(self, doctype, filters=None, fields=None, limit=None, start=0):  # start: upstream 1.38 pages the listing
@@ -313,7 +324,8 @@ class TestTheOpenPageContext(unittest.TestCase):
 	def context(self, page_id, profile_of_the_request=None):
 		from builder.ai.agent.loop import AgentRunner
 
-		runner = SimpleNamespace(page_id=page_id, canvas_theme=None)
+		# off_screen: upstream 1.40 builds an approved new page while another is open; here the open one
+		runner = SimpleNamespace(page_id=page_id, canvas_theme=None, off_screen=False)
 		with FakeBuilderPages().patches(profile_of_the_request):
 			return AgentRunner.build_open_page_context(runner)
 
@@ -330,3 +342,192 @@ class TestTheOpenPageContext(unittest.TestCase):
 
 		self.assertNotIn("belongs to the site", out)
 		self.assertNotIn(OTHER_SITE_KEY, out)
+
+
+# --- the agent changes, creates and publishes pages beyond the open one (upstream 1.40) -----------
+
+
+class FakePage(SimpleNamespace):
+	def has_permission(self, ptype):
+		return True
+
+	def publish(self):
+		self.published = 1
+
+
+def runner_on(page_id):
+	"""The few attributes of an AgentRunner that other_page / edit_other_page read."""
+	return SimpleNamespace(
+		page_id=page_id,
+		page_read_count=0,
+		style_sets={},
+		tool_failures=[],
+		page_changes=MagicMock(**{"edit.return_value": ("Prepared 1 change", ["one change"])}),
+		add_step=MagicMock(return_value={}),
+		finish_step=MagicMock(),
+	)
+
+
+def edit_page(runner, page):
+	from builder.ai.agent.loop import AgentRunner
+
+	op = {"tool_name": "edit_page", "args": {"page": page, "ops": "set_text(...)"}}
+	target = AgentRunner.other_page(runner, op)
+	return target, (AgentRunner.edit_other_page(runner, op) if target else None)
+
+
+class TestAnotherSitesPageIsNeverEdited(unittest.TestCase):
+	def test_a_route_two_sites_share_names_the_open_sites_page(self):
+		runner = runner_on("page-a-home")
+		with FakeBuilderPages().patches():
+			target, _ = edit_page(runner, "/")
+
+		# "/" is this site's home, the open page: the edit lands on the canvas, not on B's home page
+		self.assertIsNone(target)
+
+	def test_a_page_only_another_site_has_is_refused(self):
+		runner = runner_on("page-a-home")
+		with FakeBuilderPages().patches():
+			target, out = edit_page(runner, "equipe")
+
+		self.assertEqual(target, ("page-b-team", ""))
+		self.assertTrue(out.startswith("FAILED"), out)
+		self.assertIn(f"belongs to another site of this instance ({SITE_B})", out)
+		self.assertIn("Nothing was changed", out)
+		runner.page_changes.edit.assert_not_called()
+		runner.add_step.assert_not_called()
+
+	def test_another_sites_page_named_by_its_id_is_refused(self):
+		runner = runner_on("page-a-home")
+		with FakeBuilderPages().patches():
+			_, out = edit_page(runner, "page-b-home")
+
+		self.assertIn("belongs to another site", out)
+		runner.page_changes.edit.assert_not_called()
+
+	def test_the_sites_own_page_and_a_shared_page_are_prepared(self):
+		for page in ("a-propos", "index"):
+			with self.subTest(page=page):
+				runner = runner_on("page-a-home")
+				with FakeBuilderPages().patches():
+					_, out = edit_page(runner, page)
+
+				self.assertNotIn("another site", out)
+				runner.page_changes.edit.assert_called_once()
+
+	def test_a_one_site_instance_edits_as_upstream(self):
+		runner = runner_on("page-shared")
+		with FakeBuilderPages().patches():
+			target, out = edit_page(runner, "equipe")
+
+		self.assertEqual(target, ("page-b-team", ""))
+		self.assertNotIn("another site", out)
+		runner.page_changes.edit.assert_called_once()
+
+
+class TestANewPageBelongsToTheSite(unittest.TestCase):
+	def test_a_route_is_taken_only_by_the_sites_own_or_a_shared_page(self):
+		from builder.ai.agent.page_changes import route_owner
+
+		with FakeBuilderPages().patches():
+			self.assertEqual(route_owner("/", SITE_A), "Accueil")
+			self.assertEqual(route_owner("index", SITE_A), "Index")
+			# another site's route is free here: every site has its own routes
+			self.assertIsNone(route_owner("equipe", SITE_A))
+			self.assertIsNone(route_owner("a-propos", SITE_B))
+			# no site: any page holds its route, as upstream
+			self.assertEqual(route_owner("equipe"), "Equipe")
+
+	def test_create_page_proposes_the_page_for_the_open_pages_site(self):
+		from builder.ai.agent.page_changes import PageChanges
+		from builder.ai.agent.tools.pages import run_create_page
+
+		ctx = ctx_on("page-a-home")
+		ctx.page_changes = PageChanges()
+		with FakeBuilderPages().patches():
+			out = run_create_page(ctx, {"title": "Equipe", "route": "equipe", "brief": "The team"})
+
+		self.assertIn("PROPOSED, NOT CREATED", out)
+		self.assertEqual(ctx.page_changes.new_pages[-1]["site"], SITE_A)
+
+	def test_a_route_the_site_already_has_is_refused(self):
+		from builder.ai.agent.page_changes import PageChanges
+		from builder.ai.agent.tools.pages import run_create_page
+
+		ctx = ctx_on("page-a-home")
+		ctx.page_changes = PageChanges()
+		with FakeBuilderPages().patches():
+			out = run_create_page(ctx, {"title": "Copie", "route": "a-propos", "brief": "x"})
+
+		self.assertTrue(out.startswith("FAILED"), out)
+		self.assertEqual(ctx.page_changes.new_pages, [])
+
+	def test_a_one_site_instance_proposes_an_untagged_page(self):
+		from builder.ai.agent.page_changes import PageChanges
+		from builder.ai.agent.tools.pages import run_create_page
+
+		ctx = ctx_on("page-shared")
+		ctx.page_changes = PageChanges()
+		with FakeBuilderPages().patches():
+			run_create_page(ctx, {"title": "Contact", "route": "contact", "brief": "x"})
+
+		self.assertNotIn("site", ctx.page_changes.new_pages[-1])
+
+	def test_the_confirmed_page_is_created_on_its_site(self):
+		from builder.ai.agent import page_changes
+
+		made = []
+
+		def get_doc(values):
+			made.append(values)
+			return SimpleNamespace(insert=lambda: SimpleNamespace(name="new-page"))
+
+		item = {"title": "Equipe", "route": "equipe", "brief": "x", "folder": "", "site": SITE_A}
+		with FakeBuilderPages().patches(), patch.object(frappe, "get_doc", side_effect=get_doc):
+			result = page_changes.create_page(item)
+			untagged = page_changes.create_page({**item, "site": None, "route": "contact"})
+
+		self.assertEqual(result["status"], "created", result)
+		self.assertEqual(made[0]["neo_website_profile"], SITE_A)
+		self.assertEqual(untagged["status"], "created", untagged)
+		self.assertNotIn("neo_website_profile", made[1])
+
+
+class TestPublishStaysInTheSite(unittest.TestCase):
+	def publish(self, ref, open_page="page-a-home", published=1, draft_blocks="[]"):
+		from builder.ai.agent.tools import settings
+
+		with (
+			FakeBuilderPages().patches(),
+			patch.object(
+				frappe,
+				"get_doc",
+				side_effect=lambda doctype, name: FakePage(published=published, draft_blocks=draft_blocks),
+			),
+		):
+			return settings.publish_one(ref, set(), ctx_on(open_page))
+
+	def test_the_sites_home_page_is_published_though_another_site_shares_its_route(self):
+		page_id, line = self.publish("/")
+
+		self.assertEqual(page_id, "page-a-home", line)
+		self.assertEqual(line, "Published Accueil (/).")
+
+	def test_a_title_two_sites_share_names_the_sites_page(self):
+		page_id, _ = self.publish("Accueil")
+
+		self.assertEqual(page_id, "page-a-home")
+
+	def test_another_sites_page_is_never_published(self):
+		for ref in ("page-b-home", "equipe"):
+			with self.subTest(ref=ref):
+				page_id, line = self.publish(ref)
+
+				self.assertIsNone(page_id)
+				self.assertIn(f"is a page of another site of this instance ({SITE_B})", line)
+
+	def test_a_one_site_instance_still_refuses_a_route_two_pages_share(self):
+		page_id, line = self.publish("/", open_page="page-shared")
+
+		self.assertIsNone(page_id)
+		self.assertIn("names more than one page", line)
