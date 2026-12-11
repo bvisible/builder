@@ -14542,3 +14542,95 @@ msgstr "En échec : {0}"
 msgctxt "Page card"
 msgid "{0} left out"
 msgstr "Laissées de côté : {0}"
+
+#: builder/ai/agent/page_changes.py:110
+#, python-brace-format
+msgid "+{0} more changes"
+msgstr "+{0} autres modifications"
+
+#: builder/ai/agent/page_changes.py:62
+#, python-brace-format
+msgid "a {0}"
+msgstr "un bloc {0}"
+
+#: frontend/src/components/ai/pageChanges.ts:120
+msgctxt "Page card"
+msgid "Apply changes"
+msgstr "Appliquer les modifications"
+
+#: builder/ai/agent/page_changes.py:73
+msgctxt "Page change"
+msgid "attributes"
+msgstr "attributs"
+
+#: frontend/src/components/ai/AIPageCard.vue:182
+msgctxt "Page card"
+msgid "Brief"
+msgstr "Description"
+
+#: builder/ai/agent/page_changes.py:101
+#, python-brace-format
+msgid "Change {0}"
+msgstr "Modifier {0}"
+
+#: builder/ai/agent/page_changes.py:101
+#, python-brace-format
+msgid "Change {0} to {1}"
+msgstr "Remplacer {0} par {1}"
+
+#: builder/ai/agent/page_changes.py:77
+msgctxt "Page change"
+msgid "data binding"
+msgstr "liaison de données"
+
+#: frontend/src/components/ai/noraEditorChat.ts:523
+#, python-brace-format
+msgctxt "Sent from a page"
+msgid "From {0}"
+msgstr "Envoyé depuis {0}"
+
+#: builder/ai/agent/page_changes.py:72
+msgctxt "Page change"
+msgid "mobile style"
+msgstr "style mobile"
+
+#: builder/ai/agent/page_changes.py:95
+#, python-brace-format
+msgid "Move {0}"
+msgstr "Déplacer {0}"
+
+#: builder/ai/agent/page_changes.py:76
+msgctxt "Page change"
+msgid "name"
+msgstr "nom"
+
+#: frontend/src/components/ai/noraEditorChat.ts:236
+msgctxt "Page card"
+msgid "Open"
+msgstr "Ouvrir"
+
+#: builder/ai/agent/page_changes.py:78
+msgctxt "Page change"
+msgid "props"
+msgstr "propriétés"
+
+#: frontend/src/components/ai/AIPageCard.vue:95
+#: frontend/src/components/ai/noraEditorChat.ts:284
+msgctxt "Page card"
+msgid "Skip"
+msgstr "Ignorer"
+
+#: builder/ai/agent/page_changes.py:71
+msgctxt "Page change"
+msgid "tablet style"
+msgstr "style tablette"
+
+#: builder/ai/agent/page_changes.py:74
+msgctxt "Page change"
+msgid "tag"
+msgstr "balise"
+
+#: builder/ai/agent/page_changes.py:69
+msgctxt "Page change"
+msgid "text"
+msgstr "texte"
