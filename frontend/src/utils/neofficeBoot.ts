@@ -40,6 +40,9 @@ export const showUsersTab = (): boolean => aiCapabilities().users_tab !== false;
  * the assistant's name where the host's Administrator sees the picker */
 export const showModelPicker = (): boolean => aiCapabilities().model_picker !== false;
 
+/** the manifest name of our editor extension (builder/neoffice_editor), which does not turn off */
+export const EDITOR_EXTENSION = "neoffice/editor";
+
 /** our editor extension (builder/neoffice_editor), not the editor, registers what Neoffice adds to it: the site key
  * `builder_neoffice_plugin`, off by default (builder/site_ai/editor_extension.py). Read by both sides of each moved item. */
 export const editorExtensionOn = (): boolean => capabilities().editor_extension === true;

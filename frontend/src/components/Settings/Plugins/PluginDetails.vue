@@ -107,10 +107,12 @@
 					</div>
 				</div>
 
+				<!-- //// Neoffice — our editor extension stays on (the server refuses: builder.site_ai.editor_extension.keep_on), so -->
+				<!-- //// no Disable is offered for it while it is on; turned off by other means, Enable still shows (2026-12-11) -->
 				<PluginActions
 					v-else
 					:can-open="Boolean(openHandler)"
-					:can-manage="canManagePlugins"
+					:can-manage="canManagePlugins && !(plugin === EDITOR_EXTENSION && details.enabled)"
 					:can-uninstall="details.source !== 'App'"
 					:enabled="details.enabled"
 					:working="working"
@@ -198,6 +200,8 @@ import { stopDevPlugin } from "@/plugins/devPlugin";
 import useBuilderStore from "@/stores/builderStore";
 //// Neoffice — through __(): upstream 1.40 leaves the plugin screens English only
 import { __ } from "@/translation";
+//// Neoffice — the manifest name of our editor extension, which does not turn off (see PluginActions above)
+import { EDITOR_EXTENSION } from "@/utils/neofficeBoot";
 import { confirm } from "@/utils/helpers";
 import { Badge, Button, LoadingIndicator, toast, Tooltip } from "frappe-ui";
 import { computed, ref, shallowRef, watch } from "vue";
@@ -342,7 +346,8 @@ const saveEnabled = async (enabled: boolean) => {
 		await setPluginEnabled(props.plugin, enabled);
 		await load();
 	} catch (thrown) {
-		toast.error((thrown as Error).message);
+		//// Neoffice — the server's own sentence (frappe-ui's `messages`); `message` is the method and the exception type
+		toast.error((thrown as { messages?: string[] }).messages?.[0] || (thrown as Error).message);
 	} finally {
 		working.value = false;
 	}
