@@ -13,6 +13,8 @@ from builder.site_ai.nora import thinking
 from builder.site_ai.providers.litellm_provider import LiteLLMProvider
 
 REGISTERED = {"name": "nora-think/nora"}
+HOST = {"nora_site_model": "nora/nora"}
+LANES = ["Nora Vision", "Nora Think", "Nora Judge"]
 FAMILY = {"X-Nora-Family": "site"}
 
 
@@ -122,3 +124,70 @@ class TestProviderParams(unittest.TestCase):
 		params = provider._params(None, 4000, json_mode=True)
 		self.assertEqual(params["extra_body"], extra["extra_body"])
 		self.assertEqual(params["extra_headers"], FAMILY)
+
+
+class TestThePatchNamesTheSettingOnce(unittest.TestCase):
+	"""An update names the measured setting on every instance whose sites the host's model writes (2026-12-11)."""
+
+	def run_patch(self, conf, providers_on=None):
+		from builder.builder.patches import think_over_the_site_brief_and_plan_on_the_host as thinking_patch
+
+		with (
+			patch.object(frappe, "conf", frappe._dict(conf)),
+			patch.object(
+				thinking_patch,
+				"sync_nora_providers",
+				return_value=LANES if providers_on is None else providers_on,
+			),
+			patch.object(thinking_patch, "update_site_config") as update,
+		):
+			thinking_patch.execute()
+		return update
+
+	def test_an_instance_written_by_the_host_thinks_over_the_brief_and_the_plan(self):
+		update = self.run_patch(dict(HOST))
+		update.assert_called_once_with("nora_site_thinking", {"brief": "high", "plan": "high", "page": "off"})
+
+	def test_the_setting_it_names_is_read_as_meant(self):
+		update = self.run_patch(dict(HOST))
+		written = update.call_args[0][1]
+		with (
+			patch.object(frappe, "conf", {"nora_site_thinking": written}),
+			patch("builder.ai.models.ModelRegistry.find", return_value=REGISTERED),
+		):
+			self.assertEqual(
+				thinking.route("plan", "nora/nora")[1]["extra_body"]["chat_template_kwargs"],
+				{"reasoning_effort": "high"},
+			)
+			self.assertEqual(
+				thinking.route("page", "nora/nora")[1]["extra_body"]["chat_template_kwargs"],
+				{"reasoning_effort": "off"},
+			)
+
+	def test_a_value_already_there_stays(self):
+		for value in ({"page": "low"}, "low", ""):
+			self.run_patch({**HOST, "nora_site_thinking": value}).assert_not_called()
+
+	def test_an_instance_not_written_by_the_host_is_left_alone(self):
+		for conf in ({}, {"nora_site_model": ""}, {"nora_site_model": "managed/kimi-k3"}):
+			self.run_patch(conf).assert_not_called()
+
+	def test_without_the_reasoning_lane_nothing_is_named(self):
+		self.run_patch(dict(HOST), ["Nora Vision", "Nora Judge"]).assert_not_called()
+
+	def test_it_runs_after_the_patch_that_names_the_host_model_and_its_module_exists(self):
+		import os
+
+		root = os.path.dirname(os.path.dirname(__file__))
+		with open(os.path.join(root, "patches.txt")) as f:
+			late = f.read().split("[post_model_sync]")[1]
+		name = "builder.builder.patches.think_over_the_site_brief_and_plan_on_the_host"
+		self.assertIn(name, late)
+		self.assertLess(
+			late.index("builder.builder.patches.use_the_host_model_for_site_generation"), late.index(name)
+		)
+		self.assertTrue(
+			os.path.exists(
+				os.path.join(root, "builder", "patches", "think_over_the_site_brief_and_plan_on_the_host.py")
+			)
+		)
