@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Frappe Builder VERSION\n"
 "Report-Msgid-Bugs-To: suraj@frappe.io\n"
-"POT-Creation-Date: 2026-12-11 14:54+0000\n"
-"PO-Revision-Date: 2026-12-11 14:54+0000\n"
+"POT-Creation-Date: 2026-12-11 15:10+0000\n"
+"PO-Revision-Date: 2026-12-11 15:10+0000\n"
 "Last-Translator: suraj@frappe.io\n"
 "Language-Team: suraj@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -16,8 +16,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: frontend/src/components/ai/noraEditorChat.ts:63
-#: frontend/src/components/ai/noraEditorChat.ts:67
+#: frontend/src/components/ai/noraEditorChat.ts:76
+#: frontend/src/components/ai/noraEditorChat.ts:80
 #, python-brace-format
 msgid " (${fields})"
 msgstr ""
@@ -120,7 +120,7 @@ msgstr ""
 msgid "+{0} more"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:4
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:4
 msgid ",G(JSON.stringify(c),!1)));function l(e){let t=n.cache(e);return i&&n.hmr&&(t.needArraySpread=!0),t}function u(e,t){if(e.children&&!ve(e.children)&&e.children.type===15){let n=e.children.properties.find(e=>e.key===t||e.key.content===t);return n&&n.value}}o.length&&n.transformHoist&&n.transformHoist(a,n,e)}function Pi(e,t){let{constantCache:n}=t;switch(e.type){case 1:if(e.tagType!==0)return 0;let r=n.get(e);if(r!==void 0)return r;let i=e.codegenNode;if(i.type!==13||i.isBlock&&e.tag!=="
 msgstr ""
 
@@ -140,6 +140,11 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json
 msgid "//// Neoffice — shows the shop's opening hours in the footer. The block itself, its styles and its data belong to webshop: the footer only drops the marker, so a site without webshop renders nothing. Note the hours are instance-wide (one Webshop Settings for the whole bench): a secondary Website Profile showing them displays the same hours as the main site, which is right for a second storefront of the same shop and wrong for a different location."
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:183
+#: frontend/src/components/ai/noraEditorChat.ts:211
+msgid "1 change"
 msgstr ""
 
 #: frontend/src/utils/timeAgo.ts:22
@@ -284,12 +289,12 @@ msgstr ""
 msgid "A panel for images missing alt text"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:18
 msgid "A plugin can change your pages and site data. Only enable plugins from sources you trust."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:17
 msgid "A plugin can change your pages and site data. Only install plugins from sources you trust."
 msgstr ""
@@ -484,7 +489,7 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/ArrayEditor.vue:16
 #: frontend/src/components/MoreStylesPanel.vue:51
 #: frontend/src/components/ObjectEditor.vue:35
@@ -584,7 +589,7 @@ msgstr ""
 msgid "Add menu item"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-3r9BbG9N.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-DXWSQjp4.js:1
 #: frontend/src/components/Settings/PageCode.vue:7
 msgid "Add meta tags, styles, and scripts to page head"
 msgstr ""
@@ -600,11 +605,11 @@ msgid "Add one"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:744
-#: frontend/src/components/ai/noraEditorChat.ts:92
+#: frontend/src/components/ai/noraEditorChat.ts:105
 msgid "Add records"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-3r9BbG9N.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageCode_vue-DXWSQjp4.js:1
 #: frontend/src/components/Settings/PageCode.vue:17
 msgid "Add scripts to page body"
 msgstr ""
@@ -623,23 +628,23 @@ msgid "Add to the page"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:724
-#: frontend/src/components/ai/noraEditorChat.ts:72
+#: frontend/src/components/ai/noraEditorChat.ts:85
 #, python-brace-format
 msgid "Add {0} sample record to “{1}”."
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:725
-#: frontend/src/components/ai/noraEditorChat.ts:73
+#: frontend/src/components/ai/noraEditorChat.ts:86
 #, python-brace-format
 msgid "Add {0} sample records to “{1}”."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:15
 msgid "Added to end of body. For adding scripts."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:6
 msgid "Added to end of head. For meta tags, styles, and scripts."
 msgstr ""
@@ -840,6 +845,11 @@ msgstr ""
 msgid "Analytics"
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:202
+#, python-brace-format
+msgid "And {0} more"
+msgstr ""
+
 #: builder/ai/api.py:66
 msgid "Another AI request is still processing. Please wait."
 msgstr ""
@@ -887,6 +897,7 @@ msgid "Append the original query string to the target URL"
 msgstr ""
 
 #: frontend/src/components/AIChatController.ts:934
+#: frontend/src/components/ai/pageChanges.ts:143
 msgid "Applied"
 msgstr ""
 
@@ -900,16 +911,31 @@ msgstr ""
 msgid "Applied {0} changes to the page"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:33
 msgid "Applies to all pages"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:746
 #: frontend/src/components/BuilderAIChatPanel.vue:749
-#: frontend/src/components/ai/noraEditorChat.ts:94
-#: frontend/src/components/ai/noraEditorChat.ts:98
+#: frontend/src/components/ai/noraEditorChat.ts:107
+#: frontend/src/components/ai/noraEditorChat.ts:111
+#: frontend/src/components/ai/pageChanges.ts:118
 msgid "Apply"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:120
+msgid "Apply changes"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:108
+#, python-brace-format
+msgid "Apply these changes to {0}?"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:121
+#, python-brace-format
+msgid "Apply to {0} pages"
 msgstr ""
 
 #: frontend/src/components/DashboardSidebar.vue:226
@@ -1280,7 +1306,7 @@ msgstr ""
 msgid "Black"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-ubrHCaRe.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-DAAHJFMP.js:2
 #: frontend/src/components/Templates/TemplatePageGrid.vue:12
 msgid "Blank Page"
 msgstr ""
@@ -1289,7 +1315,7 @@ msgstr ""
 #. Label of a Long Text field in DocType 'Builder Component'
 #: builder/builder/doctype/block_template/block_template.json:32
 #: builder/builder/doctype/builder_component/builder_component.json:27
-#: frontend/src/components/ai/noraEditorChat.ts:206
+#: frontend/src/components/ai/noraEditorChat.ts:353
 msgid "Block"
 msgstr ""
 
@@ -1497,6 +1523,10 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:1166
 #: frontend/src/components/Settings/GlobalTheme.vue:511
 msgid "Breadcrumbs"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:182
+msgid "Brief"
 msgstr ""
 
 #: frontend/src/components/Onboarding/StartChoice.vue:5
@@ -1716,6 +1746,23 @@ msgstr ""
 msgid "Builder sends plugin requests only to HTTPS URLs."
 msgstr ""
 
+#: frontend/src/components/ai/AIPageBuild.vue:9
+#, python-brace-format
+msgid "Building {0}"
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:292
+msgctxt "Page build"
+msgid "Building…"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageBuild.vue:15
+#: frontend/src/components/ai/noraEditorChat.ts:217
+#: frontend/src/components/ai/noraEditorChat.ts:294
+msgctxt "Page build"
+msgid "Built"
+msgstr ""
+
 #. Option for the 'Source' (Select) field in DocType 'Website Plugin'
 #: builder/builder/doctype/website_plugin/website_plugin.json:105
 msgid "Built-in"
@@ -1870,7 +1917,7 @@ msgstr ""
 msgid "Calm"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/BlogManager.vue:168
 #: frontend/src/components/Settings/GlobalSitePlugins.vue:104
 #: frontend/src/components/Settings/Plugins/DevPluginDialog.vue:24
@@ -1898,7 +1945,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:167
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:71
 msgid "Canonical URL"
 msgstr ""
@@ -2034,6 +2081,26 @@ msgstr ""
 msgid "Change the form “{0}”? {1}."
 msgstr ""
 
+#: frontend/src/components/ai/pageChanges.ts:109
+#, python-brace-format
+msgid "Change these {0} pages?"
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:221
+msgctxt "Page card"
+msgid "Changed"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:138
+#, python-brace-format
+msgid "Changed the {0} page"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:139
+#, python-brace-format
+msgid "Changed {0} pages"
+msgstr ""
+
 #: frontend/src/utils/dialogs.ts:239
 msgid "Changes are saved automatically. This action saves the current state as a version."
 msgstr ""
@@ -2159,7 +2226,7 @@ msgstr ""
 msgid "Clicks"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/PageScript.vue:5
 #: frontend/src/components/Settings/GlobalCode.vue:22
 msgid "Client Script"
@@ -2426,8 +2493,8 @@ msgid "Confirm password"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:734
-#: frontend/src/components/ai/noraEditorChat.ts:81
-#: frontend/src/components/ai/noraEditorChat.ts:83
+#: frontend/src/components/ai/noraEditorChat.ts:94
+#: frontend/src/components/ai/noraEditorChat.ts:96
 msgid "Confirm this change?"
 msgstr ""
 
@@ -2444,7 +2511,7 @@ msgid "Connect a model first. Takes a minute if you already have an API key."
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:743
-#: frontend/src/components/ai/noraEditorChat.ts:91
+#: frontend/src/components/ai/noraEditorChat.ts:104
 msgid "Connect form"
 msgstr ""
 
@@ -2704,6 +2771,13 @@ msgstr ""
 msgid "Could not update the website state"
 msgstr ""
 
+#: frontend/src/components/ai/AIPageBuild.vue:15
+#: frontend/src/components/ai/noraEditorChat.ts:218
+#: frontend/src/components/ai/noraEditorChat.ts:295
+msgctxt "Page build"
+msgid "Couldn't build"
+msgstr ""
+
 #: frontend/src/components/DashboardCloneCard.vue:29
 #, python-brace-format
 msgid "Couldn't clone {0}"
@@ -2757,6 +2831,15 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
+#: frontend/src/components/ai/pageChanges.ts:101
+msgid "Create 1 page and change 1 other?"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:102
+#, python-brace-format
+msgid "Create 1 page and change {0} others?"
+msgstr ""
+
 #: frontend/src/utils/dialogs.ts:106
 msgid "Create Folder"
 msgstr ""
@@ -2778,13 +2861,27 @@ msgid "Create a top page"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:742
-#: frontend/src/components/ai/noraEditorChat.ts:90
+#: frontend/src/components/ai/noraEditorChat.ts:103
 msgid "Create it"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:119
+msgid "Create page"
 msgstr ""
 
 #: builder/ai/agent/tools/site_forms.py:100
 #, python-brace-format
 msgid "Create the form “{0}” ({1})?"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:106
+#, python-brace-format
+msgid "Create the {0} page?"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:107
+#, python-brace-format
+msgid "Create these {0} pages?"
 msgstr ""
 
 #: frontend/src/components/DashboardSidebar.vue:27
@@ -2812,10 +2909,30 @@ msgstr ""
 msgid "Create {0} new tokens and update {1} existing tokens?"
 msgstr ""
 
+#: frontend/src/components/ai/pageChanges.ts:119
+#, python-brace-format
+msgid "Create {0} pages"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:103
+#, python-brace-format
+msgid "Create {0} pages and change 1 other?"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:104
+#, python-brace-format
+msgid "Create {0} pages and change {1} others?"
+msgstr ""
+
 #: frontend/src/components/BuilderAIChatPanel.vue:717
-#: frontend/src/components/ai/noraEditorChat.ts:63
+#: frontend/src/components/ai/noraEditorChat.ts:76
 #, python-brace-format
 msgid "Create “{0}” to store this page's data{1}."
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:219
+msgctxt "Page card"
+msgid "Created"
 msgstr ""
 
 #: builder/ai/agent/pending.py:191
@@ -2832,6 +2949,11 @@ msgstr ""
 msgid "Created by {0}"
 msgstr ""
 
+#: frontend/src/components/ai/pageChanges.ts:136
+#, python-brace-format
+msgid "Created the {0} page"
+msgstr ""
+
 #: frontend/src/components/PageCard.vue:25
 #, python-brace-format
 msgid "Created {0}"
@@ -2840,6 +2962,11 @@ msgstr ""
 #: frontend/src/components/PageListItem.vue:40
 #, python-brace-format
 msgid "Created {0} by {1}"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:137
+#, python-brace-format
+msgid "Created {0} pages"
 msgstr ""
 
 #: frontend/src/components/Modals/TokenManager.vue:1159
@@ -3018,8 +3145,8 @@ msgstr ""
 msgid "Default Language"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:16
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:16
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:20
 #: frontend/src/components/PropsOptions/ColorOptions.vue:5
 #: frontend/src/components/PropsOptions/ImageOptions.vue:4
@@ -3067,7 +3194,7 @@ msgstr ""
 msgid "Delete current chat"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:96
+#: frontend/src/components/ai/noraEditorChat.ts:109
 msgid "Delete the site"
 msgstr ""
 
@@ -3125,7 +3252,7 @@ msgstr ""
 #: builder/builder/doctype/builder_shortcode/builder_shortcode.json:68
 #: builder/builder/doctype/builder_site_inspiration/builder_site_inspiration.json:77
 #: builder/builder/doctype/website_plugin/website_plugin.json:71
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/GlobalTheme.vue:324
 #: frontend/src/components/Settings/PageMeta.vue:15
 msgid "Description"
@@ -3360,7 +3487,7 @@ msgstr ""
 #: frontend/src/components/BlogManager.vue:87
 #: frontend/src/components/DashboardFilter.vue:62
 #: frontend/src/components/Settings/PageGeneral.vue:204
-#: frontend/src/components/ai/noraEditorChat.ts:193
+#: frontend/src/components/ai/noraEditorChat.ts:338
 #: frontend/src/utils/pageStatus.ts:37
 msgid "Draft"
 msgstr ""
@@ -3483,7 +3610,7 @@ msgstr ""
 msgid "Edit in the Builder"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-ubrHCaRe.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-DAAHJFMP.js:2
 #: frontend/src/components/Templates/TemplatePageCard.vue:28
 msgid "Edit template"
 msgstr ""
@@ -3562,7 +3689,7 @@ msgstr ""
 msgid "Empty: no button, the page has its own link to #contact."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginActions.vue:17
 #: frontend/src/components/Settings/Plugins/PluginActions.vue:85
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:25
@@ -3574,7 +3701,7 @@ msgstr ""
 msgid "Enable View Tracking"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
 #, python-brace-format
 msgid "Enable {0}?"
@@ -3601,8 +3728,8 @@ msgstr ""
 msgid "End"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:16
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:16
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:35
 #: frontend/src/components/PropsOptions/NumberOptions.vue:23
 #: frontend/src/components/PropsOptions/SelectOptions.vue:14
@@ -3610,7 +3737,7 @@ msgstr ""
 msgid "Enter default value"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:16
 msgid "Enter false label display"
 msgstr ""
@@ -3650,12 +3777,12 @@ msgstr ""
 msgid "Enter sends, Shift+Enter makes a new line. Type / for commands."
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:8
 msgid "Enter true label display"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/ArrayEditor.vue:6
 msgid "Enter value"
 msgstr ""
@@ -3851,6 +3978,11 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:225
+msgctxt "Page card"
+msgid "Failed"
+msgstr ""
+
 #: frontend/src/components/PageClientScriptManager.vue:407
 msgid "Failed to add script"
 msgstr ""
@@ -3949,7 +4081,7 @@ msgstr ""
 msgid "Failed to upload font"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:12
 msgid "False Label"
 msgstr ""
@@ -4361,6 +4493,11 @@ msgstr ""
 msgid "From the Builder Hub"
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:517
+#, python-brace-format
+msgid "From {0}"
+msgstr ""
+
 #. Label of a Int field in DocType 'Builder AI Model'
 #: builder/builder/doctype/builder_ai_model/builder_ai_model.json:92
 msgid "Frontier Rank"
@@ -4458,7 +4595,7 @@ msgstr ""
 msgid "Go Live"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:224
+#: frontend/src/components/ai/noraEditorChat.ts:378
 msgctxt "Nora's answer"
 msgid "Go back"
 msgstr ""
@@ -5107,6 +5244,15 @@ msgstr ""
 msgid "Import an existing WordPress or Elementor site."
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:261
+msgid "Include"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:34
+#, python-brace-format
+msgid "Include {0}"
+msgstr ""
+
 #: frontend/src/components/BlockPropertySections/InputOptionsSection.ts:109
 msgid "Input Options"
 msgstr ""
@@ -5119,7 +5265,12 @@ msgstr ""
 msgid "Inset Shadow"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:229
+#: frontend/src/components/ai/AIPageBuild.vue:50
+msgid "Inspect this build"
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:297
+#: frontend/src/components/ai/noraEditorChat.ts:383
 msgid "Inspect this turn"
 msgstr ""
 
@@ -5147,7 +5298,7 @@ msgstr ""
 msgid "Instagram URL"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/GlobalSitePlugins.vue:84
 #: frontend/src/components/Settings/Plugins/PluginDetails.vue:49
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:25
@@ -5168,7 +5319,7 @@ msgstr ""
 msgid "Install a plugin"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginInstallDialog.vue:11
 #, python-brace-format
 msgid "Install {0}?"
@@ -5449,7 +5600,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:174
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/GlobalGeneral.vue:16
 #: frontend/src/components/Settings/PageMeta.vue:81
 msgid "Language"
@@ -5457,7 +5608,7 @@ msgstr ""
 
 #. Description of the 'Language' (Data) field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:171
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:82
 msgid "Language code for HTML (e.g., en, es, fr, de). Uses default if unset."
 msgstr ""
@@ -5582,6 +5733,10 @@ msgstr ""
 msgid "Leave off unless the model accepts image input. Sending an image to a text-only model fails the whole turn."
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:261
+msgid "Leave out"
+msgstr ""
+
 #: builder/templates/includes/contact_form.html:175
 #: builder/templates/includes/header_footer/footer.html:405
 msgid "Leave this field empty"
@@ -5594,6 +5749,12 @@ msgstr ""
 
 #: frontend/src/components/Settings/GlobalTheme.vue:494
 msgid "Left empty, the site uses its own generated photograph"
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:209
+#: frontend/src/components/ai/noraEditorChat.ts:223
+msgctxt "Page card"
+msgid "Left out"
 msgstr ""
 
 #: builder/templates/includes/header_footer/footer.html:199
@@ -5907,7 +6068,7 @@ msgid "Make this page a standard page that can be exported to an app"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:731
-#: frontend/src/components/ai/noraEditorChat.ts:78
+#: frontend/src/components/ai/noraEditorChat.ts:91
 #, python-brace-format
 msgid "Make “/{0}” the site's home page."
 msgstr ""
@@ -6113,7 +6274,7 @@ msgstr ""
 msgid "Meta"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:37
 msgid "Meta Image"
 msgstr ""
@@ -6423,12 +6584,18 @@ msgid "New form"
 msgstr ""
 
 #: frontend/src/components/Templates/TemplateGallery.vue:110
+#: frontend/src/components/ai/noraEditorChat.ts:210
 msgid "New page"
 msgstr ""
 
 #: frontend/src/components/LeftPanelTabs/PagesSection.vue:110
 #, python-brace-format
 msgid "New page in {0}"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:24
+#: frontend/src/components/ai/noraEditorChat.ts:281
+msgid "New pages are built one at a time after you apply."
 msgstr ""
 
 #: frontend/src/components/Modals/NewBuilderToken.vue:102
@@ -6481,7 +6648,7 @@ msgstr ""
 #: frontend/src/components/BlockPropertySections/VideoOptionsSection.ts:78
 #: frontend/src/components/BlockPropertySections/VideoOptionsSection.ts:95
 #: frontend/src/components/PropsPopoverContent.vue:107
-#: frontend/src/components/ai/noraEditorChat.ts:186
+#: frontend/src/components/ai/noraEditorChat.ts:331
 msgid "No"
 msgstr ""
 
@@ -6530,7 +6697,7 @@ msgstr ""
 msgid "No commands found"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:2
 #: frontend/src/components/BuilderAssets.vue:20
 msgid "No components saved"
 msgstr ""
@@ -6681,7 +6848,7 @@ msgstr ""
 msgid "No tokens match \"{0}\". Try a different search term."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:29
 msgid "No top page on this page"
 msgstr ""
@@ -6776,6 +6943,12 @@ msgstr ""
 
 #: frontend/src/components/BlockPropertySections/StyleSection.ts:279
 msgid "Not Allowed"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:99
+#: frontend/src/components/ai/noraEditorChat.ts:213
+#: frontend/src/components/ai/noraEditorChat.ts:268
+msgid "Not applied"
 msgstr ""
 
 #: builder/plugins/app_plugins.py:96
@@ -6884,6 +7057,10 @@ msgstr ""
 msgid "On Hover"
 msgstr ""
 
+#: frontend/src/components/ai/noraEditorChat.ts:357
+msgid "On another page"
+msgstr ""
+
 #. Label of a Select field in DocType 'Website Header Footer Config'
 #. Label of a Select field in DocType 'Website Header Footer Variant'
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:248
@@ -6924,7 +7101,7 @@ msgstr ""
 msgid "One-line description of what this asset is."
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:194
+#: frontend/src/components/ai/noraEditorChat.ts:339
 msgctxt "Website"
 msgid "Online"
 msgstr ""
@@ -6977,6 +7154,7 @@ msgstr ""
 
 #: frontend/src/components/Settings/Plugins/PluginActions.vue:9
 #: frontend/src/components/Settings/Plugins/PluginDetails.vue:63
+#: frontend/src/components/ai/noraEditorChat.ts:232
 msgid "Open"
 msgstr ""
 
@@ -7050,7 +7228,7 @@ msgstr ""
 msgid "Open in a window"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:219
+#: frontend/src/components/ai/noraEditorChat.ts:372
 msgid "Open the script"
 msgstr ""
 
@@ -7080,14 +7258,14 @@ msgstr ""
 msgid "Opens in"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:73
 msgid "Optional. Set this to specify a preferred version of this page for search engines."
 msgstr ""
 
 #. Label of a Tab Break field in DocType 'Builder Page'
 #: builder/builder/doctype/builder_page/builder_page.json:236
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/BlockPropertySections/OptionsSection.ts:69
 #: frontend/src/components/PropsOptions/SelectOptions.vue:3
 msgid "Options"
@@ -7710,7 +7888,7 @@ msgstr ""
 #: builder/builder/doctype/block_template/block_template.json:39
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:290
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:303
-#: builder/public/frontend/assets/TemplateGallery~67-ubrHCaRe.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-DAAHJFMP.js:2
 #: frontend/src/components/Templates/TemplateGroupCard.vue:19
 #: frontend/src/components/Templates/TemplatePageCard.vue:16
 #: frontend/src/components/ToolbarItems/ToolbarActions.vue:17
@@ -7796,7 +7974,7 @@ msgstr ""
 msgid "Properties"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/BlockPropertySections/DataKeySection.ts:39
 #: frontend/src/components/ObjectEditor.vue:10
 msgid "Property"
@@ -8106,7 +8284,7 @@ msgstr ""
 
 #: builder/plugin_install.py:254
 #: frontend/src/components/Settings/Plugins/PluginDetails.vue:310
-#: frontend/src/components/ai/noraEditorChat.ts:209
+#: frontend/src/components/ai/noraEditorChat.ts:360
 msgid "Removed"
 msgstr ""
 
@@ -8500,7 +8678,7 @@ msgid "Save the form"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:719
-#: frontend/src/components/ai/noraEditorChat.ts:65
+#: frontend/src/components/ai/noraEditorChat.ts:78
 #, python-brace-format
 msgid "Save this form's submissions as “{0}” records{1}."
 msgstr ""
@@ -8677,7 +8855,7 @@ msgstr ""
 msgid "Search commands..."
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:2
 #: frontend/src/components/BuilderAssets.vue:6
 msgid "Search component"
 msgstr ""
@@ -8721,7 +8899,7 @@ msgstr ""
 msgid "Search products..."
 msgstr ""
 
-#: builder/public/frontend/assets/PageBuilder~48-BBMtnUhq.js:43
+#: builder/public/frontend/assets/PageBuilder~48-CMSF37VZ.js:43
 #: frontend/src/components/BlockProperties.vue:7
 msgid "Search properties"
 msgstr ""
@@ -8809,7 +8987,7 @@ msgstr ""
 
 #: frontend/src/components/CommandPalette.vue:98
 #: frontend/src/components/PropsPopoverContent.vue:170
-#: frontend/src/components/ai/noraEditorChat.ts:211
+#: frontend/src/components/ai/noraEditorChat.ts:363
 msgid "Select"
 msgstr ""
 
@@ -8845,7 +9023,7 @@ msgstr ""
 msgid "Select Template"
 msgstr ""
 
-#: builder/public/frontend/assets/PageBuilder~48-BBMtnUhq.js:43
+#: builder/public/frontend/assets/PageBuilder~48-CMSF37VZ.js:43
 #: frontend/src/components/BlockProperties.vue:31
 msgid "Select a block to edit properties"
 msgstr ""
@@ -8854,12 +9032,20 @@ msgstr ""
 msgid "Select a collection"
 msgstr ""
 
+#: frontend/src/components/ai/AIPageCard.vue:19
+msgid "Select all"
+msgstr ""
+
 #: frontend/src/components/Settings/AnalyticsFilters.vue:15
 msgid "Select date range"
 msgstr ""
 
 #: frontend/src/components/PropsOptions/ColorOptions.vue:10
 msgid "Select default color"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:19
+msgid "Select none"
 msgstr ""
 
 #: frontend/src/components/Modals/TokenManager.vue:396
@@ -9014,7 +9200,7 @@ msgid "Set folder to organize your page"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:745
-#: frontend/src/components/ai/noraEditorChat.ts:93
+#: frontend/src/components/ai/noraEditorChat.ts:106
 msgid "Set home page"
 msgstr ""
 
@@ -9227,6 +9413,11 @@ msgstr ""
 msgid "Show the custom block"
 msgstr ""
 
+#: frontend/src/components/ai/AIPageCard.vue:81
+#, python-brace-format
+msgid "Show the {0} pages"
+msgstr ""
+
 #. Description of the 'User' (Check) field in DocType 'Website Header Footer
 #. Config'
 #. Description of the 'User' (Check) field in DocType 'Website Header Footer
@@ -9243,6 +9434,11 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:436
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:448
 msgid "Show wishlist heart icon"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:81
+#, python-brace-format
+msgid "Show {0} more"
 msgstr ""
 
 #: frontend/src/components/LeftPanelTabs/PagesSection.vue:40
@@ -9330,6 +9526,8 @@ msgid "Size"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:255
+#: frontend/src/components/ai/AIPageCard.vue:95
+#: frontend/src/components/ai/noraEditorChat.ts:279
 msgid "Skip"
 msgstr ""
 
@@ -9357,7 +9555,11 @@ msgstr ""
 msgid "Skipped {0} standard tokens (read-only)"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:108
+#: frontend/src/components/ai/pageChanges.ts:128
+msgid "Skipped, nothing changed"
+msgstr ""
+
+#: frontend/src/components/ai/noraEditorChat.ts:128
 msgid "Skipped. Nothing was changed."
 msgstr ""
 
@@ -9441,7 +9643,7 @@ msgstr ""
 msgid "Social Links"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:47
 msgid "Social Preview"
 msgstr ""
@@ -9489,6 +9691,8 @@ msgstr ""
 msgid "Something else"
 msgstr ""
 
+#: frontend/src/components/ai/AIPageCard.vue:64
+#: frontend/src/components/ai/noraEditorChat.ts:257
 #: frontend/src/utils/helpers.ts:986 frontend/src/utils/noraChatDesk.ts:56
 msgid "Something went wrong"
 msgstr ""
@@ -9788,7 +9992,7 @@ msgstr ""
 msgid "Stop this dev plugin"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:110
+#: frontend/src/components/ai/noraEditorChat.ts:130
 msgid "Stopped. What was done so far is kept."
 msgstr ""
 
@@ -9820,7 +10024,7 @@ msgstr ""
 
 #. Label of a Code field in DocType 'Builder Settings'
 #: builder/builder/doctype/builder_settings/builder_settings.json:40
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/BlockPropertySections/StyleSection.ts:304
 #: frontend/src/components/Controls/SearchBlock.vue:215
 #: frontend/src/components/Settings/GlobalCode.vue:31
@@ -10275,7 +10479,7 @@ msgstr ""
 msgid "The block could not be updated."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:30
 msgid "The breadcrumb stays in the page for search engines."
 msgstr ""
@@ -10681,7 +10885,7 @@ msgstr ""
 msgid "The website this site names as the business's own. Left empty on a site under another legal name, none is published rather than the company's."
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:202
+#: frontend/src/components/ai/noraEditorChat.ts:349
 msgid "The whole page"
 msgstr ""
 
@@ -10723,6 +10927,10 @@ msgstr ""
 
 #: frontend/src/utils/fontManager.ts:18
 msgid "Thin"
+msgstr ""
+
+#: frontend/src/components/ai/AIPageBuild.vue:92
+msgid "Thinking"
 msgstr ""
 
 #: builder/ai/agent/loop.py:1711
@@ -10869,7 +11077,7 @@ msgstr ""
 msgid "This removes it for everyone. Your site keeps any data it saved."
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-DbGoZMqM.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/GlobalCode_vue-B6QPioPC.js:1
 #: frontend/src/components/Settings/GlobalCode.vue:24
 msgid "This script will be executed on all the pages of your website."
 msgstr ""
@@ -10962,7 +11170,7 @@ msgstr ""
 #: builder/builder/doctype/builder_ai_session/builder_ai_session.json:24
 #: builder/builder/doctype/builder_page/builder_page.json:100
 #: builder/builder/doctype/website_plugin/website_plugin.json:40
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/BlogManager.vue:124
 #: frontend/src/components/Settings/PageMeta.vue:9
 #: frontend/src/utils/pageActions.ts:75
@@ -11095,7 +11303,7 @@ msgstr ""
 msgid "Top page preview"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:23
 msgid "Top page subtitle"
 msgstr ""
@@ -11160,7 +11368,7 @@ msgstr ""
 msgid "Trial: {0} days left"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/PropsOptions/BooleanOptions.vue:4
 msgid "True Label"
 msgstr ""
@@ -11302,7 +11510,7 @@ msgstr ""
 msgid "Under 1,000 CHF"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:24
 msgid "Under the title, in the band at the top of this page. Empty: the description, unless the page already shows it."
 msgstr ""
@@ -11420,7 +11628,7 @@ msgstr ""
 msgid "Unused only"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/ComponentUpdates.vue:47
 #: frontend/src/components/Modals/NewBuilderToken.vue:9
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:13
@@ -11444,7 +11652,7 @@ msgid "Update all"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:729
-#: frontend/src/components/ai/noraEditorChat.ts:76
+#: frontend/src/components/ai/noraEditorChat.ts:89
 #, python-brace-format
 msgid "Update site-wide code ({0}). This loads on every page."
 msgstr ""
@@ -11485,7 +11693,7 @@ msgstr ""
 msgid "Updating redirect..."
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:8
 #, python-brace-format
 msgid "Updating to {0}…"
@@ -11508,7 +11716,7 @@ msgstr ""
 msgid "Upload Font"
 msgstr ""
 
-#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BFpqM2Ua.js:1
+#: builder/public/frontend/assets/host/builder/internal/components/Settings/PageMeta_vue-BcPFy64C.js:1
 #: frontend/src/components/Settings/PageMeta.vue:38
 msgid "Upload Meta Image"
 msgstr ""
@@ -11597,7 +11805,7 @@ msgstr ""
 msgid "Use for all"
 msgstr ""
 
-#: builder/public/frontend/assets/TemplateGallery~67-ubrHCaRe.js:2
+#: builder/public/frontend/assets/TemplateGallery~67-DAAHJFMP.js:2
 #: frontend/src/components/Templates/TemplatePageCard.vue:14
 #: frontend/src/components/Templates/TemplatePreview.vue:20
 msgid "Use template"
@@ -11626,7 +11834,7 @@ msgstr ""
 msgid "Used in 1 page"
 msgstr ""
 
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:2
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:2
 #: frontend/src/components/Modals/PageListModal.vue:2
 msgid "Used in following pages"
 msgstr ""
@@ -11667,7 +11875,7 @@ msgstr ""
 
 #. Label of a Data field in DocType 'Builder Token'
 #: builder/builder/doctype/builder_token/builder_token.json:27
-#: builder/public/frontend/assets/LeftPanelTabs~44-Bi7QMnR2.js:18
+#: builder/public/frontend/assets/LeftPanelTabs~44-BjCnWADC.js:18
 #: frontend/src/components/BlockPropertySections/InputOptionsSection.ts:69
 #: frontend/src/components/DynamicValueDropdown.vue:6
 #: frontend/src/components/Modals/NewBuilderToken.vue:26
@@ -11720,7 +11928,7 @@ msgstr ""
 msgid "Version {0}"
 msgstr ""
 
-#: builder/public/frontend/assets/GlobalPlugins~32-CTBK82hJ.js:1
+#: builder/public/frontend/assets/GlobalPlugins~32-CdWxPUeS.js:1
 #: frontend/src/components/Settings/Plugins/PluginUpdate.vue:9
 #, python-brace-format
 msgid "Version {0} is available."
@@ -11814,7 +12022,7 @@ msgstr ""
 msgid "Visitors only"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:235
+#: frontend/src/components/ai/noraEditorChat.ts:389
 msgid "Visitors see it once the page is published."
 msgstr ""
 
@@ -12021,7 +12229,7 @@ msgstr ""
 msgid "What this shortcode does - used by AI for generation"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:233
+#: frontend/src/components/ai/noraEditorChat.ts:387
 #, python-brace-format
 msgid "What {0} changed"
 msgstr ""
@@ -12138,7 +12346,7 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
-#: builder/public/frontend/assets/BuilderAIChatPanel~12-5GIES4cj.js:8
+#: builder/public/frontend/assets/BuilderAIChatPanel~12-Cze-SSza.js:8
 #: frontend/src/components/BuilderAIChatPanel.vue:148
 #: frontend/src/components/ai/AITurnTimeline.vue:63
 msgid "Working"
@@ -12166,7 +12374,7 @@ msgid "Write something for Nora first"
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:1101
-#: frontend/src/components/NoraEditorChat.vue:596
+#: frontend/src/components/NoraEditorChat.vue:607
 #, python-brace-format
 msgid "Write to {0}…"
 msgstr ""
@@ -12515,7 +12723,7 @@ msgstr ""
 msgid "bottom"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:151
+#: frontend/src/components/ai/noraEditorChat.ts:171
 msgid "button"
 msgstr ""
 
@@ -12563,11 +12771,11 @@ msgstr ""
 msgid "connect_form needs a doctype, fields, and a form selector"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:137
+#: frontend/src/components/ai/noraEditorChat.ts:157
 msgid "content"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:131
+#: frontend/src/components/ai/noraEditorChat.ts:151
 msgid "content added"
 msgstr ""
 
@@ -12612,7 +12820,7 @@ msgstr ""
 msgid "failed"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:155
+#: frontend/src/components/ai/noraEditorChat.ts:175
 msgid "form"
 msgstr ""
 
@@ -12670,7 +12878,7 @@ msgstr ""
 msgid "like"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:133
+#: frontend/src/components/ai/noraEditorChat.ts:153
 msgid "link"
 msgstr ""
 
@@ -12678,15 +12886,15 @@ msgstr ""
 msgid "loading…"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:138
+#: frontend/src/components/ai/noraEditorChat.ts:158
 msgid "look"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:134
+#: frontend/src/components/ai/noraEditorChat.ts:154
 msgid "look on a phone"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:135
+#: frontend/src/components/ai/noraEditorChat.ts:155
 msgid "look on a tablet"
 msgstr ""
 
@@ -12704,7 +12912,7 @@ msgstr ""
 msgid "min read"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:130
+#: frontend/src/components/ai/noraEditorChat.ts:150
 msgid "moved"
 msgstr ""
 
@@ -12763,8 +12971,8 @@ msgstr ""
 msgid "pending"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:132
 #: frontend/src/components/ai/noraEditorChat.ts:152
+#: frontend/src/components/ai/noraEditorChat.ts:172
 msgid "photo"
 msgstr ""
 
@@ -12783,7 +12991,7 @@ msgstr ""
 msgid "remove: {0}"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:129
+#: frontend/src/components/ai/noraEditorChat.ts:149
 msgid "removed"
 msgstr ""
 
@@ -12805,11 +13013,11 @@ msgstr ""
 msgid "right"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:217
+#: frontend/src/components/ai/noraEditorChat.ts:370
 msgid "script"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:150
+#: frontend/src/components/ai/noraEditorChat.ts:170
 msgid "section"
 msgstr ""
 
@@ -12832,8 +13040,8 @@ msgstr ""
 msgid "template_hub_url is not configured on this site"
 msgstr ""
 
-#: frontend/src/components/ai/noraEditorChat.ts:128
-#: frontend/src/components/ai/noraEditorChat.ts:154
+#: frontend/src/components/ai/noraEditorChat.ts:148
+#: frontend/src/components/ai/noraEditorChat.ts:174
 msgid "text"
 msgstr ""
 
@@ -12867,7 +13075,7 @@ msgid "this page"
 msgstr ""
 
 #: builder/plugins/__init__.py:321
-#: frontend/src/components/ai/noraEditorChat.ts:153
+#: frontend/src/components/ai/noraEditorChat.ts:173
 msgid "title"
 msgstr ""
 
@@ -12898,7 +13106,7 @@ msgstr ""
 msgid "unnamed"
 msgstr ""
 
-#: builder/public/frontend/assets/ImageUploadInput~38-CGLQ06q9.js:1
+#: builder/public/frontend/assets/ImageUploadInput~38-BWECl4WO.js:1
 #: frontend/src/components/Controls/BasePropertyControl.vue:139
 #: frontend/src/components/Controls/InlineInput.vue:84
 #: frontend/src/components/Controls/StylePropertyControl.vue:126
@@ -13015,7 +13223,7 @@ msgid "{0} can design it with you: she asks what the page is for, then draws it 
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:632
-#: frontend/src/components/NoraEditorChat.vue:465
+#: frontend/src/components/NoraEditorChat.vue:466
 #, python-brace-format
 msgid "{0} can't read images"
 msgstr ""
@@ -13033,6 +13241,12 @@ msgstr ""
 #: builder/plugins/__init__.py:331
 #, python-brace-format
 msgid "{0} cannot be turned off."
+msgstr ""
+
+#: frontend/src/components/ai/AIPageCard.vue:183
+#: frontend/src/components/ai/noraEditorChat.ts:211
+#, python-brace-format
+msgid "{0} changes"
 msgstr ""
 
 #: frontend/src/utils/siteForms.ts:305
@@ -13068,6 +13282,12 @@ msgstr ""
 #: frontend/src/components/MediaLibrary.vue:178
 #, python-brace-format
 msgid "{0} external"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:140
+#, python-brace-format
+msgctxt "Page card"
+msgid "{0} failed"
 msgstr ""
 
 #: builder/plugins/package.py:196
@@ -13198,7 +13418,7 @@ msgstr ""
 msgid "{0} is turned off for this site."
 msgstr ""
 
-#: frontend/src/components/NoraEditorChat.vue:478
+#: frontend/src/components/NoraEditorChat.vue:479
 #, python-brace-format
 msgid "{0} is working…"
 msgstr ""
@@ -13211,6 +13431,12 @@ msgstr ""
 #: frontend/src/components/MediaLibrary.vue:187
 #, python-brace-format
 msgid "{0} leading nowhere"
+msgstr ""
+
+#: frontend/src/components/ai/pageChanges.ts:141
+#, python-brace-format
+msgctxt "Page card"
+msgid "{0} left out"
 msgstr ""
 
 #: frontend/src/utils/timeAgo.ts:23
@@ -13301,7 +13527,7 @@ msgstr ""
 msgid "{0} spent"
 msgstr ""
 
-#: frontend/src/components/NoraEditorChat.vue:473
+#: frontend/src/components/NoraEditorChat.vue:474
 #, python-brace-format
 msgid "{0} stops…"
 msgstr ""

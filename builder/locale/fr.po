@@ -14355,3 +14355,190 @@ msgstr "La version {0} est disponible."
 #: frontend/src/components/Settings/Plugins/PluginList.vue:194
 msgid "You have installed every plugin on the Hub."
 msgstr "Vous avez installé toutes les extensions du Hub."
+
+#: frontend/src/components/ai/AIPageCard.vue:183
+#: frontend/src/components/ai/noraEditorChat.ts:211
+msgid "1 change"
+msgstr "1 modification"
+
+#: frontend/src/components/ai/noraEditorChat.ts:202
+#, python-brace-format
+msgid "And {0} more"
+msgstr "Et {0} de plus"
+
+#: frontend/src/components/ai/pageChanges.ts:108
+#, python-brace-format
+msgid "Apply these changes to {0}?"
+msgstr "Appliquer ces modifications à {0} ?"
+
+#: frontend/src/components/ai/pageChanges.ts:121
+#, python-brace-format
+msgid "Apply to {0} pages"
+msgstr "Appliquer à {0} pages"
+
+#: frontend/src/components/ai/AIPageBuild.vue:9
+#, python-brace-format
+msgid "Building {0}"
+msgstr "Construction de {0}"
+
+#: frontend/src/components/ai/noraEditorChat.ts:292
+msgctxt "Page build"
+msgid "Building…"
+msgstr "En construction…"
+
+#: frontend/src/components/ai/AIPageBuild.vue:15
+#: frontend/src/components/ai/noraEditorChat.ts:217
+#: frontend/src/components/ai/noraEditorChat.ts:294
+msgctxt "Page build"
+msgid "Built"
+msgstr "Construite"
+
+#: frontend/src/components/ai/pageChanges.ts:109
+#, python-brace-format
+msgid "Change these {0} pages?"
+msgstr "Modifier ces {0} pages ?"
+
+#: frontend/src/components/ai/noraEditorChat.ts:221
+msgctxt "Page card"
+msgid "Changed"
+msgstr "Modifiée"
+
+#: frontend/src/components/ai/pageChanges.ts:138
+#, python-brace-format
+msgid "Changed the {0} page"
+msgstr "Page {0} modifiée"
+
+#: frontend/src/components/ai/pageChanges.ts:139
+#, python-brace-format
+msgid "Changed {0} pages"
+msgstr "{0} pages modifiées"
+
+#: frontend/src/components/ai/AIPageBuild.vue:15
+#: frontend/src/components/ai/noraEditorChat.ts:218
+#: frontend/src/components/ai/noraEditorChat.ts:295
+msgctxt "Page build"
+msgid "Couldn't build"
+msgstr "Pas construite"
+
+#: frontend/src/components/ai/pageChanges.ts:101
+msgid "Create 1 page and change 1 other?"
+msgstr "Créer 1 page et modifier 1 autre ?"
+
+#: frontend/src/components/ai/pageChanges.ts:102
+#, python-brace-format
+msgid "Create 1 page and change {0} others?"
+msgstr "Créer 1 page et modifier {0} autres ?"
+
+#: frontend/src/components/ai/pageChanges.ts:119
+msgid "Create page"
+msgstr "Créer la page"
+
+#: frontend/src/components/ai/pageChanges.ts:106
+#, python-brace-format
+msgid "Create the {0} page?"
+msgstr "Créer la page {0} ?"
+
+#: frontend/src/components/ai/pageChanges.ts:107
+#, python-brace-format
+msgid "Create these {0} pages?"
+msgstr "Créer ces {0} pages ?"
+
+#: frontend/src/components/ai/pageChanges.ts:119
+#, python-brace-format
+msgid "Create {0} pages"
+msgstr "Créer {0} pages"
+
+#: frontend/src/components/ai/pageChanges.ts:103
+#, python-brace-format
+msgid "Create {0} pages and change 1 other?"
+msgstr "Créer {0} pages et modifier 1 autre ?"
+
+#: frontend/src/components/ai/pageChanges.ts:104
+#, python-brace-format
+msgid "Create {0} pages and change {1} others?"
+msgstr "Créer {0} pages et modifier {1} autres ?"
+
+#: frontend/src/components/ai/noraEditorChat.ts:219
+msgctxt "Page card"
+msgid "Created"
+msgstr "Créée"
+
+#: frontend/src/components/ai/pageChanges.ts:136
+#, python-brace-format
+msgid "Created the {0} page"
+msgstr "Page {0} créée"
+
+#: frontend/src/components/ai/pageChanges.ts:137
+#, python-brace-format
+msgid "Created {0} pages"
+msgstr "{0} pages créées"
+
+#: frontend/src/components/ai/noraEditorChat.ts:225
+msgctxt "Page card"
+msgid "Failed"
+msgstr "En échec"
+
+#: frontend/src/components/ai/AIPageCard.vue:34
+#, python-brace-format
+msgid "Include {0}"
+msgstr "Inclure {0}"
+
+#: frontend/src/components/ai/AIPageBuild.vue:50
+msgid "Inspect this build"
+msgstr "Inspecter cette construction"
+
+#: frontend/src/components/ai/noraEditorChat.ts:209
+#: frontend/src/components/ai/noraEditorChat.ts:223
+msgctxt "Page card"
+msgid "Left out"
+msgstr "Laissée de côté"
+
+#: frontend/src/components/ai/AIPageCard.vue:24
+#: frontend/src/components/ai/noraEditorChat.ts:281
+msgid "New pages are built one at a time after you apply."
+msgstr "Les nouvelles pages seront construites une à une, après votre validation."
+
+#: frontend/src/components/ai/AIPageCard.vue:99
+#: frontend/src/components/ai/noraEditorChat.ts:213
+#: frontend/src/components/ai/noraEditorChat.ts:268
+msgid "Not applied"
+msgstr "Non appliqué"
+
+#: frontend/src/components/ai/noraEditorChat.ts:357
+msgid "On another page"
+msgstr "Sur une autre page"
+
+#: frontend/src/components/ai/AIPageCard.vue:19
+msgid "Select none"
+msgstr "Ne rien sélectionner"
+
+#: frontend/src/components/ai/AIPageCard.vue:81
+#, python-brace-format
+msgid "Show the {0} pages"
+msgstr "Afficher les {0} pages"
+
+#: frontend/src/components/ai/pageChanges.ts:128
+msgid "Skipped, nothing changed"
+msgstr "Ignorée, rien n'a été modifié"
+
+#: frontend/src/components/ai/AIPageBuild.vue:92
+msgid "Thinking"
+msgstr "Réflexion"
+
+#: frontend/src/components/ai/AIPageCard.vue:183
+#: frontend/src/components/ai/noraEditorChat.ts:211
+#, python-brace-format
+msgid "{0} changes"
+msgstr "{0} modifications"
+
+#: frontend/src/components/ai/pageChanges.ts:140
+#, python-brace-format
+msgctxt "Page card"
+msgid "{0} failed"
+msgstr "En échec : {0}"
+
+#: frontend/src/components/ai/pageChanges.ts:141
+#, python-brace-format
+msgctxt "Page card"
+msgid "{0} left out"
+msgstr "Laissées de côté : {0}"
