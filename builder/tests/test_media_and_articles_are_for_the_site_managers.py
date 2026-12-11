@@ -89,7 +89,40 @@ class TestMediaAndArticlesAreForTheSiteManagers(unittest.TestCase):
 			with self.subTest(method=method.__name__), as_role(SELLER):
 				self.assertRaises(frappe.PermissionError, method, **args)
 
+	def test_a_website_user_without_a_customer_is_refused_every_call_of_the_views(self):
+		# the portal account alone, as a site without ERPNext has it (the CI's has no Customer)
+		if frappe.db.exists("User", PORTAL):
+			frappe.delete_doc("User", PORTAL, force=True, ignore_permissions=True)
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": PORTAL,
+				"first_name": PREFIX,
+				"send_welcome_email": 0,
+				"user_type": "Website User",
+			}
+		)
+		user.flags.no_welcome_mail = True
+		user.insert(ignore_permissions=True)
+		frappe.db.commit()  # nosemgrep: the account is removed below
+		try:
+			self.assertEqual(frappe.db.get_value("User", PORTAL, "user_type"), "Website User")
+			for method, args in CALLS:
+				with self.subTest(method=method.__name__):
+					frappe.set_user(PORTAL)
+					try:
+						self.assertRaises(frappe.PermissionError, method, **args)
+					finally:
+						frappe.set_user("Administrator")
+		finally:
+			frappe.set_user("Administrator")
+			frappe.db.rollback()
+			frappe.delete_doc("User", PORTAL, force=True, ignore_permissions=True)
+			frappe.db.commit()  # nosemgrep
+
 	def test_a_customer_of_the_portal_is_refused_every_call_of_the_views(self):
+		if not frappe.db.exists("DocType", "Customer"):
+			self.skipTest("no Customer on this site (ERPNext is not installed)")
 		customer = frappe.get_doc(
 			{
 				"doctype": "Customer",
