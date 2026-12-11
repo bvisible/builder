@@ -12,6 +12,7 @@ import copy
 import re
 
 import frappe
+from frappe import _  # //// Neoffice — the card's change lines, said in the person's language (describe_ops)
 
 from builder.ai import locks
 from builder.ai.agent.edits import EditScript
@@ -58,26 +59,46 @@ def block_label(block: dict) -> str:
 	text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", block.get("innerHTML") or "")).strip()
 	if text:
 		return f"“{text[:32]}…”" if len(text) > 32 else f"“{text}”"
-	return f"a {block.get('element') or 'div'}"
+	return _("a {0}").format(block.get("element") or "div")  # //// Neoffice — see describe_ops
+
+
+# //// Neoffice — the lines go through _(): the agent's job runs in the person's language (run_agent_job), and
+# //// upstream 1.39 wrote them in English on the card a French editor reads (« Change “…” to “…” »)
+def aspect_words() -> dict[str, str]:
+	return {
+		"inner_html": _("text", context="Page change"),
+		"base_styles": _("style", context="Page change"),
+		"tablet_styles": _("tablet style", context="Page change"),
+		"mobile_styles": _("mobile style", context="Page change"),
+		"attributes": _("attributes", context="Page change"),
+		"element": _("tag", context="Page change"),
+		"classes": _("classes", context="Page change"),
+		"name": _("name", context="Page change"),
+		"bind": _("data binding", context="Page change"),
+		"props": _("props", context="Page change"),
+		"client_script": _("script", context="Page change"),
+	}
 
 
 def describe_ops(ops: list[dict], labels: dict[str, str]) -> list[str]:
 	"""One plain line per change, for the card and the step that prepared it."""
 	lines = []
+	words = aspect_words()  # //// Neoffice — see aspect_words
 	for op in ops:
 		args = op["args"]
 		label = labels.get(args.get("block_id")) or ""
 		if op["tool_name"] == "add_block":
-			lines.append(f"Add {block_label(args.get('block_json') or {})}")
+			lines.append(_("Add {0}").format(block_label(args.get("block_json") or {})))  # //// Neoffice — see aspect_words
 		elif op["tool_name"] == "remove_block":
-			lines.append(f"Remove {label}")
+			lines.append(_("Remove {0}").format(label))  # //// Neoffice — see aspect_words
 		elif op["tool_name"] == "move_block":
-			lines.append(f"Move {label}")
+			lines.append(_("Move {0}").format(label))  # //// Neoffice — see aspect_words
 		elif op["tool_name"] == "update_block":
 			text = block_label({"innerHTML": args["inner_html"]}) if args.get("inner_html") else ""
-			aspects = list(dict.fromkeys(ASPECTS[key] for key in args if key in ASPECTS))
-			aspects = [aspect for aspect in aspects if not (text and aspect == "text")]
-			line = f"Change {label}" + (f" to {text}" if text else "")
+			# //// Neoffice — the aspects and the line through _() (see aspect_words): text is left out by its key
+			aspects = list(dict.fromkeys(key for key in args if key in ASPECTS))
+			aspects = [words[key] for key in aspects if not (text and ASPECTS[key] == "text")]
+			line = _("Change {0} to {1}").format(label, text) if text else _("Change {0}").format(label)
 			lines.append(line + (f" ({', '.join(aspects)})" if aspects else ""))
 	return list(dict.fromkeys(lines))
 
@@ -86,7 +107,7 @@ def summarise(lines: list[str]) -> list[str]:
 	if len(lines) <= MAX_CHANGE_LINES:
 		return lines
 	rest = len(lines) - MAX_CHANGE_LINES + 1
-	return [*lines[: MAX_CHANGE_LINES - 1], f"+{rest} more changes"]
+	return [*lines[: MAX_CHANGE_LINES - 1], _("+{0} more changes").format(rest)]  # //// Neoffice — see aspect_words
 
 
 class OtherPageEdit:

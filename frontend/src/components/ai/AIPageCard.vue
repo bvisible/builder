@@ -92,7 +92,7 @@
 			</Button>
 			<!-- //// Neoffice — through __(): upstream's page card is English only -->
 			<Button variant="subtle" size="sm" :disabled="confirming || busy" @click="emit('skip')">
-				{{ __("Skip") }}
+				{{ __("Skip", [], "Page card") }}
 			</Button>
 		</div>
 		<!-- //// Neoffice — through __(): upstream's page card is English only -->
@@ -179,7 +179,7 @@ function rowIcon(row: PageCardRow): string {
 
 //// Neoffice — through __() (see the import above)
 function rowMeta(row: PageCardRow): string {
-	if (row.isNew) return __("Brief");
+	if (row.isNew) return __("Brief", [], "Page card");
 	return row.count === 1 ? __("1 change") : __("{0} changes", [row.count]);
 }
 </script>

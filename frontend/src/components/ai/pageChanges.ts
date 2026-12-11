@@ -117,7 +117,7 @@ export function applyLabel(rows: PageCardRow[]): string {
 	//// Neoffice — see above: through __()
 	if (!rows.length) return __("Apply");
 	if (!edited) return created === 1 ? __("Create page") : __("Create {0} pages", [created]);
-	if (!created && edited === 1) return __("Apply changes");
+	if (!created && edited === 1) return __("Apply changes", [], "Page card");
 	return __("Apply to {0} pages", [rows.length]);
 }
 

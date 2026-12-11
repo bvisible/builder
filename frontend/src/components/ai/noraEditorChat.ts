@@ -196,10 +196,13 @@ export type Cards = {
 
 const withSlash = (route: string) => "/" + String(route || "").replace(/^\//, "");
 
-/** A page card's row of changes: the first three, then how many more (a new page's brief is its one line). */
+/** A page card's row of changes: the first three, then how many more (the server counts them all, change_count).
+ * A new page's one line is its brief, written for the agent that builds it: its beginning says what the page is. */
 function rowLines(row: PageCardRow): string[] {
-	const lines = row.lines.slice(0, 3);
-	if (row.lines.length > 3) lines.push(__("And {0} more", [row.lines.length - 3]));
+	const cut = (line: string) => (line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line);
+	const lines = row.lines.slice(0, 3).map(cut);
+	const more = (row.isNew ? row.lines.length : Math.max(row.count, row.lines.length)) - lines.length;
+	if (more > 0) lines.push(__("And {0} more", [more]));
 	return lines;
 }
 
@@ -229,7 +232,8 @@ function rowPill(row: PageCardRow, status: string, out: boolean): Card["pill"] {
 
 /** A page she may open from the conversation: another one than the page on the canvas. */
 function openButton(pageId: string | undefined, ctx: PaintContext): NonNullable<Card["buttons"]> {
-	return pageId && pageId !== ctx.pageId ? [{ label: __("Open"), value: `page:${pageId}` }] : [];
+	// a context of its own: the bare « Open » is another app's adjective (« Ouvert »)
+	return pageId && pageId !== ctx.pageId ? [{ label: __("Open", [], "Page card"), value: `page:${pageId}` }] : [];
 }
 
 /** The card of her changes to other pages and of the pages she creates: one card per page, each with its choice
@@ -276,7 +280,8 @@ export function pageCards(
 				primary: true,
 				disabled: ctx.working || !ticked.length,
 			},
-			{ label: __("Skip"), value: "skip", disabled: ctx.working },
+			// a context of its own: the bare « Skip » is another app's « Sauter »
+			{ label: __("Skip", [], "Page card"), value: "skip", disabled: ctx.working },
 		],
 		note: rows.some((row) => row.isNew) ? __("New pages are built one at a time after you apply.") : undefined,
 	};
@@ -514,7 +519,8 @@ export class Painter {
 					value: `block:${block.id}`,
 				})),
 				// sent from another page: the chip says which and opens it (upstream's sentFrom)
-				...(from ? [{ label: __("From {0}", [from.title]), value: `page:${from.page_id}` }] : []),
+				// a context of its own: the bare « From {0} » is another app's date (« À partir du {0} »)
+				...(from ? [{ label: __("From {0}", [from.title], "Sent from a page"), value: `page:${from.page_id}` }] : []),
 			],
 		});
 	}
