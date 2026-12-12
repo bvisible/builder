@@ -8,11 +8,15 @@
 Ces règles s'appliquent à TOUT travail sur le Builder AI (chat, génération, ingestion) :
 
 1. **TOUJOURS tester avec Chrome.** Les `bench execute` / console sont OK pour les premiers tests de logique backend, mais la validation finale se fait DANS Chrome, sur l'interface réelle (`/app/builder-chat`, l'éditeur `/builder`, et les pages publiées rendues). Chrome est l'interface que les **clients** utilisent — donc ça doit être solide là, pas seulement « ça répond en console ». Pas de « c'est bon » sans avoir vu le résultat dans le navigateur.
-2. **TOUJOURS documenter dans Obsidian.** Toute décision durable, gotcha, ou avancée du projet va dans le vault Obsidian (`~/Documents/Obsidian/Obsidian/Neoffice/Builder/...`) — en plus de la mémoire projet. Si le vault est inaccessible (lock sandbox), créer une note dédiée (l'écriture de nouveaux fichiers passe même quand la lecture est bloquée) et le signaler.
+<!-- //// Neoffice — 2026-12-12 : le coffre a quitté ~/Documents (règle globale #2), le chemin suit. -->
+2. **TOUJOURS documenter dans Obsidian.** Toute décision durable, gotcha, ou avancée du projet va dans le vault Obsidian (`~/Obsidian/Obsidian/Neoffice/Builder/...`) — en plus de la mémoire projet. Si le vault est inaccessible (lock sandbox), créer une note dédiée (l'écriture de nouveaux fichiers passe même quand la lecture est bloquée) et le signaler.
 
 <!-- //// Neoffice — deux règles de plus demandées par Jérémy le 2026-11-01, après les sites d'exemple : une page À propos partout, et ce que « voir une page » veut dire. -->
 3. **TOUT SITE GÉNÉRÉ A SA PAGE « À PROPOS ».** Sans elle, le menu d'un site de quatre pages se réduit à deux liens et le site paraît vide. Le générateur l'ajoute seul (`with_about_page`) : à une liste de pages donnée à la main ou par Nora, on ne la retire pas. Seule exception : le site d'une seule page, qui la porte en section.
 4. **« VU À L'ÉCRAN » VEUT DIRE LA PAGE ENTIÈRE.** Chaque page photographiée en entier, à 1440 et 390 px, à l'adresse du visiteur, et regardée.
+<!-- //// Neoffice — une règle de plus demandée par Jérémy le 2026-12-12 : nos ajouts à l'éditeur passent par notre extension Builder. -->
+5. **TOUT AJOUT À L'ÉDITEUR PASSE PAR NOTRE EXTENSION, JAMAIS PAR UNE ACCROCHE DE PLUS DANS UN FICHIER AMONT.** Une vue du tableau de bord, un onglet, un bouton de la barre, un volet des réglages, une section de propriétés ou un modèle de bloc se déclare une fois dans un registre de l'amont (`dashboardItems`, `leftPanelTabs`, `toolbarItems`, `settingsItems`, `propertySections`, `blockTemplates`), dans `frontend/src/components/neofficeEditorItems.ts` ou `Settings/neoffice.ts`. L'extension Neoffice (`builder/neoffice_editor/`, clé `builder_neoffice_plugin`) l'enregistre ; clé éteinte, l'éditeur l'enregistre lui-même. Seul ce qu'une extension ne peut pas porter (rendu du canevas, type de bloc, publication, Bob côté serveur) reste dans le fork, marqué `//// Neoffice`.
+   *Pourquoi* : chaque accroche dans un fichier amont coûte un conflit à chaque fusion ; un dossier d'extension, l'amont n'y touche jamais. Mode d'emploi : coffre `Neoffice/Builder/Projet-Builder-v15/67-Les-Extensions-De-L-Editeur-Mode-D-Emploi-2026-12-12.md`.
 
 # Git Configuration
 
