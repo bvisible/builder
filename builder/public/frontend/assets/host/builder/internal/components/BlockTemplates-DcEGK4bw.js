@@ -1,1 +1,0 @@
-import{I as e,L as t}from"../../../../LeftPanelTabs~45-BN__VgMf.js";export{e as blockTemplates,t as getBlockTemplateSections};

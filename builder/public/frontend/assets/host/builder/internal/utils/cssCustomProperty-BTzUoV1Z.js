@@ -1,0 +1,1 @@
+import{Jt as e,Yt as t,qt as n}from"../../../../createRegistry~76-CAgY7LK6.js";export{n as isCustomProperty,e as repairCustomPropertyKeys,t as repairedCustomProperty};

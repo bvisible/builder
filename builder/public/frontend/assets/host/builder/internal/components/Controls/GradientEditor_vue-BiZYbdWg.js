@@ -1,1 +1,0 @@
-import{b as e}from"../../../../../BlockPropertySections~10-CoADVJle.js";export{e as default};
