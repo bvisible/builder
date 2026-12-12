@@ -29,7 +29,7 @@ def picker(rows=ROWS, host=None):
 		return [(m["name"], m["default"]) for group in ModelRegistry.available() for m in group["models"]]
 
 
-# a client: no managed provider, the host's lanes only (2026-12-12, dmis)
+# a client of the fleet: no managed provider, the host's lanes only (2026-12-12)
 CLIENT_ROWS = [
 	{"name": "nora/nora", "label": "Nora", "provider": NORA_PROVIDER_NAME, "vision": True},
 	{"name": "nora-think/nora", "label": "Nora think", "provider": "Nora Think", "vision": False},
