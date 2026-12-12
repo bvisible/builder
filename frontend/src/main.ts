@@ -15,6 +15,8 @@ import { editorDemo } from "@/utils/editorDemo";
 import { pluginsDisabled, getStartupPlugins, listenForPluginJobs } from "@/data/plugins";
 import { restoreDevPlugin } from "@/plugins/devPlugin";
 import { importPlugins, installPlugins } from "@/plugins/loader";
+//// Neoffice — the Neoffice items, registered by the editor where our extension did not run (see after installPlugins)
+import { registerWhereTheExtensionDidNotRun } from "@/utils/neofficeExtensionGuard";
 import useBuilderStore from "@/stores/builderStore";
 
 const app = createApp(App);
@@ -55,6 +57,9 @@ Promise.all([ensureTranslations(), plugins]).then(([, loaded]) => {
 
 	// before the first render, so a plugin's items show from the start
 	installPlugins(app, loaded);
+	//// Neoffice — where the key builder_neoffice_plugin hands our items to our editor extension and it did not run (it
+	//// failed to load or to install, its row was not ready), the editor registers them: they never leave without a sound
+	registerWhereTheExtensionDidNotRun();
 	app.mount("#app");
 	if (!editorDemo) listenForPluginJobs(useBuilderStore().realtime);
 	if (!editorDemo && window.is_developer_mode && !pluginsDisabled.value) void restoreDevPlugin();
