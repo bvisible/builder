@@ -345,17 +345,24 @@ class ModelRegistry:
 
 		fallback = bool(settings_api_key())
 		default = get_configured_default()
+		# //// Neoffice — the model the host names for the assistant (`nora_assistant_model`, e.g. nora/nora) IS the
+		# //// conversation's model, even on a host-only lane: left out, the picker of a client was empty and the editor's
+		# //// Nora sent nothing (a turn needs a selected model), hidden on osiris only by its managed provider (2026-12-12).
+		# //// It is the default a new conversation starts on; the server answers with it for everyone but the host's
+		# //// Administrator anyway (get_default).
+		host = cls.host_assistant_model()
 		grouped: dict[str, list] = {}
 		for m in cls.catalog():
-			# //// Neoffice — see is_host_vision: the picker offers conversation models only.
-			if cls.is_host_vision(m):
+			# //// Neoffice — see is_host_vision: the picker offers conversation models only (and the host's, above).
+			if cls.is_host_vision(m) and m["name"] != host:
 				continue
 			if not cls.still_served(m):
 				continue
 			if not (m.get("api_base") or provider_api_key(m) or (fallback and uses_settings_key(m))):
 				continue
+			# //// Neoffice — the host's model, when it names one, is the default (see `host` above).
 			grouped.setdefault(m["provider"], []).append(
-				{**m, "ready": True, "default": m["name"] == default}
+				{**m, "ready": True, "default": m["name"] == (host or default)}
 			)
 		return [{"provider": provider, "models": models} for provider, models in grouped.items()]
 
