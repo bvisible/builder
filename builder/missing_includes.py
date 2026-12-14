@@ -80,6 +80,28 @@ def report_missing_include(path, page=None) -> None:
 			pass
 
 
+def alias_includes(content):
+	"""`content` with each include another app took over pointed at its replacement (components `replaces`).
+	Returned as it is on any error: this runs on every page view."""
+	if not isinstance(content, str) or "include" not in content:
+		return content
+	try:
+		from builder.site_ai import components
+
+		replaced = components.replaced_includes()
+		if not replaced:
+			return content
+
+		def point(match):
+			tag, path = match.group(0), match.group(2)
+			return tag.replace(path, replaced[path], 1) if path in replaced else tag
+
+		return INCLUDE_TAG.sub(point, content)
+	except Exception:
+		frappe.log_error("Replaced includes: page rendered as written", frappe.get_traceback())
+		return content
+
+
 def drop_missing_includes(content, page=None):
 	"""`content` without the include tags whose template cannot be found, each reported. Returned as it is when
 	there is nothing to drop and on any error: this runs on every page view and must never be the reason a page fails."""

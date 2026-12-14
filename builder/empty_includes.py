@@ -210,13 +210,26 @@ def include_has_data(path: str, profile: str | None = None) -> bool | None:
 	//// does not know goes on to the catalogue, so the component of any other app (a hotel's rooms, a
 	//// salon's services) is judged by the check its own app declared in hooks.py, the one the editor
 	//// and the generator already read."""
+	# //// Neoffice — a replaced include is judged as its replacement, and a replacement answers with its own
+	# //// check, not the file-name table's: that one reads the data of the app it replaces.
+	replaced = _replaced_includes()
+	path = replaced.get(path, path)
 	check = DATA_CHECKS.get(str(path or "").rsplit("/", 1)[-1])
-	if not check:
+	if not check or path in replaced.values():
 		return _catalogue_has_data(path, profile)
 	try:
 		return bool(check(profile))
 	except Exception:
 		return False
+
+
+def _replaced_includes() -> dict[str, str]:
+	try:
+		from builder.site_ai import components
+
+		return components.replaced_includes()
+	except Exception:
+		return {}
 
 
 def _catalogue_has_data(path: str, profile: str | None = None) -> bool | None:
@@ -246,9 +259,12 @@ def prune_for_render(blocks, profile: str | None = None, page: str | None = None
 		data = frappe.parse_json(blocks) if isinstance(blocks, str) else copy.deepcopy(blocks)
 		checked = {}
 
+		replaced = _replaced_includes()  # //// Neoffice
+
 		def has_data(path):
 			if path not in checked:
-				if template_is_missing(path):
+				# //// Neoffice — an include another app took over is not missing when its first app is gone.
+				if template_is_missing(replaced.get(path, path)):
 					report_missing_include(path, page)
 					checked[path] = False
 				else:

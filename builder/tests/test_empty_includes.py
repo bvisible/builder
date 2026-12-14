@@ -451,6 +451,12 @@ class TestAccountMenuTemplate(unittest.TestCase):
 # //// Neoffice — added tests (2026-09-15): a carousel shows pictures, so a shop whose articles
 # //// carry none has nothing to show and is not offered the include.
 class TestCarouselsNeedPictures(unittest.TestCase):
+	def setUp(self):
+		# //// Neoffice — the rule judged here is the webshop's: an app that takes its carousels over answers with its own.
+		takeover = patch("builder.site_ai.components.replaced_includes", return_value={})
+		takeover.start()
+		self.addCleanup(takeover.stop)
+
 	def newest(self, pictured, total=8):
 		return [{"website_image": "/files/p.jpg" if i < pictured else None} for i in range(total)]
 

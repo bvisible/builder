@@ -54,7 +54,7 @@ INCLUDE_PATH = re.compile(r"\{%-?\s*include\s+['\"]([^'\"]+)['\"]\s*-?%\}")
 class Component:
 	"""One component of the catalogue."""
 
-	def __init__(self, path, label, shows, pages=(), app="", params=(), data_check="", required=False, note="", needs_shop=False, help="", category="Content"):
+	def __init__(self, path, label, shows, pages=(), app="", params=(), data_check="", required=False, note="", needs_shop=False, help="", category="Content", replaces="", replaces_when=""):
 		self.path = path
 		self.label = label
 		self.shows = shows
@@ -75,6 +75,10 @@ class Component:
 		# //// needs a shop, AND the opening hours, which are about the premises and belong on the
 		# //// contact page of a plain showcase too (they were lost that way, 2026-09-15).
 		self.needs_shop = bool(needs_shop)
+		# //// Neoffice — the include path of another app this component takes over: its stored pages keep working.
+		self.replaces = replaces
+		# //// Neoffice — a dotted path asked before that takeover: until it says yes, this component is not offered.
+		self.replaces_when = replaces_when
 
 	@property
 	def file(self) -> str:
@@ -279,9 +283,30 @@ def _from_hooks() -> list[Component]:
 				needs_shop=bool(entry.get("needs_shop")),
 				help=entry.get("help") or "",
 				category=entry.get("category") or "Content",
+				replaces=entry.get("replaces") or "",  # //// Neoffice
+				replaces_when=entry.get("replaces_when") or "",  # //// Neoffice
 			)
 		)
 	return out
+
+
+def _applies(component: Component) -> bool:
+	"""//// Neoffice — False for a takeover whose `replaces_when` says no, or cannot be asked."""
+	if not component.replaces_when:
+		return True
+	try:
+		return bool(frappe.get_attr(component.replaces_when)())
+	except Exception:
+		return False
+
+
+def replaced_includes() -> dict[str, str]:
+	"""//// Neoffice — {include path: the path that now serves it}, from the installed apps' `replaces`."""
+	try:
+		installed = set(frappe.get_installed_apps())
+	except Exception:
+		installed = {"builder"}
+	return {c.replaces: c.path for c in _from_hooks() if c.replaces and c.app in installed and _applies(c)}
 
 
 def catalogue() -> list[Component]:
@@ -291,8 +316,8 @@ def catalogue() -> list[Component]:
 		installed = set(frappe.get_installed_apps())
 	except Exception:
 		installed = {"builder"}
-	declared = _from_hooks()
-	known = {c.path for c in declared}
+	declared = [c for c in _from_hooks() if _applies(c)]  # //// Neoffice — see _applies
+	known = {c.path for c in declared} | set(replaced_includes())  # //// Neoffice — see replaced_includes
 	out = list(declared) + [c for c in BRIDGE if c.path not in known]
 	return [c for c in out if c.app in installed]
 
@@ -535,8 +560,12 @@ def component_of(text: str) -> Component | None:
 	"""The catalogued component whose include `text` carries, lawful or not (a tag edited by hand still
 	names its component); None when there is no include, or its path is not in the catalogue."""
 	found = INCLUDE_PATH.search(text or "")
-	component = by_file(found.group(1).rsplit("/", 1)[-1]) if found else None
-	return component if component is not None and found.group(1) == component.path else None
+	if not found:
+		return None
+	# //// Neoffice — a stored tag of a replaced include names its replacement (replaced_includes).
+	path = replaced_includes().get(found.group(1), found.group(1))
+	component = by_file(path.rsplit("/", 1)[-1])
+	return component if component is not None and path == component.path else None
 
 
 def parse_tag(text: str) -> tuple[Component, dict] | None:

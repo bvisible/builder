@@ -819,9 +819,11 @@ class BuilderPage(WebsiteGenerator):
 		# //// published route into an error page: frappe/utils/jinja.py makes a ValidationError of Jinja's
 		# //// TemplateNotFound. The tag goes before the render, whatever block carries it, and the incident is
 		# //// logged (builder/missing_includes.py, SP1 G4). Retire when upstream renders a missing include as empty.
-		from builder.missing_includes import drop_missing_includes
+		from builder.missing_includes import alias_includes, drop_missing_includes
 
-		rendered_content = render_template(drop_missing_includes(context.__content, self.name), context)  # nosemgrep
+		# //// Neoffice — an include another app took over is drawn by that app's component (alias_includes).
+		content = alias_includes(context.__content)
+		rendered_content = render_template(drop_missing_includes(content, self.name), context)  # nosemgrep
 		# Replace <body> tags with <div> to avoid nested body elements
 		# when the template already provides a body tag
 		import re

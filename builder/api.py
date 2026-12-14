@@ -341,6 +341,7 @@ def render_component_tag(path: str, values: str | dict | None = None) -> str:
 	writes the one Jinja a page may carry through the same door, never another."""
 	from builder.site_ai import components
 
+	path = components.replaced_includes().get(path, path)  # //// Neoffice — a stored tag of a replaced include
 	component = next((c for c in components.catalogue() if c.path == path), None)
 	if not component:
 		frappe.throw(_("Unknown component: {0}").format(path))
