@@ -219,6 +219,7 @@ def render_footer(config=None) -> str:
 	if not config:
 		return ""
 
+	hours_block = _opening_hours_for_footer(config) or {}  # //// Neoffice — the hours and the block that draws them
 	logo = config.get_footer_logo_data() if config.show_footer_logo else None
 	social_links = config.get_social_links()
 	copyright_text = config.get_copyright_text()
@@ -264,7 +265,8 @@ def render_footer(config=None) -> str:
 			"opening_hours_display": config.get("opening_hours_display") or "Compact",
 			# //// Neoffice — the hours themselves, so the footer renders without webshop's
 			# //// script (which a Builder page does not load). See _opening_hours_for_footer.
-			"opening_hours": _opening_hours_for_footer(config),
+			"opening_hours": hours_block.get("hours"),
+			"opening_hours_template": hours_block.get("template"),
 			"newsletter_title": config.newsletter_title,
 			"newsletter_placeholder": config.newsletter_placeholder,
 			# the product credited under the copyright line: the edition's, never a name
@@ -286,7 +288,10 @@ def render_footer(config=None) -> str:
 
 
 def _opening_hours_for_footer(config):
-	"""The shop's opening hours, ready to render, or None.
+	"""The opening hours ready to render, {"hours", "template"}, or None.
+
+	//// Neoffice — an app that keeps the hours itself answers first (hook `opening_hours_provider`, one function per
+	//// app returning that dict or None); the webshop's hours stand otherwise.
 
 	//// Neoffice — read on the SERVER rather than left to webshop's script. A
 	//// Builder-rendered page does not carry an app's `web_include_js`, so on a
@@ -302,12 +307,19 @@ def _opening_hours_for_footer(config):
 	if not config.get("show_opening_hours"):
 		return None
 	try:
+		# //// Neoffice — the provider first
+		for method in frappe.get_hooks("opening_hours_provider"):
+			block = frappe.get_attr(method)()
+			if block:
+				return block
 		if "webshop" not in frappe.get_installed_apps():
 			return None
 		from webshop.webshop.utils.store_hours import opening_hours
 
 		hours = opening_hours()
-		return hours if hours and hours.get("configured") else None
+		if not (hours and hours.get("configured")):
+			return None
+		return {"hours": hours, "template": "webshop/templates/includes/opening_hours.html"}  # //// Neoffice
 	except Exception:
 		frappe.log_error(
 			"Footer opening hours unavailable",

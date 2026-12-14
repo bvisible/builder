@@ -174,7 +174,8 @@
 			   //// does not, still shows the right hours. #}
 			{%- set hours = opening_hours -%}
 			{%- set display = "full" if opening_hours_display == "Full week" else "compact" -%}
-			{% include "webshop/templates/includes/opening_hours.html" %}
+			{# //// Neoffice — the block of whoever keeps the hours (header_footer._opening_hours_for_footer) #}
+			{% include opening_hours_template or "webshop/templates/includes/opening_hours.html" %}
 		</div>
 		{%- endif -%}
 
