@@ -26,6 +26,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+import frappe  # //// Neoffice — for hook_tools
+
 ToolSide = Literal["client", "server", "terminal"]
 
 
@@ -50,6 +52,10 @@ class Tool:
 	# available(ctx) -> bool: whether the tool can work for this turn's user and model.
 	# One that can't is left out of the schemas, so the model never plans around it.
 	available: Callable | None = None
+	# //// Neoffice — (while running, once done): the tool's line in the chat's timeline, in the words of the person who
+	# //// asked for a page. The tools an app brings through `builder_agent_tools` carry theirs; the agent's own are named
+	# //// in loop.TOOL_LABELS.
+	label: tuple[str, str] | None = None
 
 	def schema(self) -> dict:
 		return {
@@ -97,6 +103,26 @@ class ToolRegistry:
 		return list(self._tools)
 
 
+# //// Neoffice — added: the timeline lines of the tools apps brought through the hook, by tool name (see hook_tools).
+APP_TOOL_LABELS: dict[str, tuple[str, str]] = {}
+
+
+def hook_tools() -> list[Tool]:
+	"""//// Neoffice — the tools the installed apps give the agent through the `builder_agent_tools` hook (a function that
+	returns `Tool`s). Upstream reads it; our fork read its two sibling hooks and not this one, so the tools Commera
+	declares for its theme pages were never offered. An app that fails or answers with something else adds nothing and
+	costs the other apps and the agent nothing: this runs at the start of every turn."""
+	tools: list[Tool] = []
+	for method in frappe.get_hooks("builder_agent_tools") or []:
+		try:
+			given = frappe.get_attr(method)()
+		except Exception:
+			frappe.log_error(f"builder_agent_tools: {method}"[:140], frappe.get_traceback())
+			continue
+		tools.extend(tool for tool in given or [] if isinstance(tool, Tool))
+	return tools
+
+
 def build_default_registry() -> ToolRegistry:
 	"""Assemble the registry from the tool modules. Imported lazily to avoid
 	import cycles (tool handlers reference the agent context type)."""
@@ -142,6 +168,14 @@ def build_default_registry() -> ToolRegistry:
 	registry.extend(components.TOOLS)
 	registry.extend(skills.TOOLS)
 	registry.extend(plugins.TOOLS)
+	# //// Neoffice — the tools of the installed apps (hook_tools). Read before the list below is applied, so a managed
+	# //// instance can switch one off by name, and before the whole-site tool, so that no app takes the name of one of ours.
+	for tool in hook_tools():
+		if registry.get(tool.name):
+			continue
+		registry.register(tool)
+		if tool.label:
+			APP_TOOL_LABELS[tool.name] = tool.label
 	# //// Neoffice — a managed instance keeps run_python, create_doctype and seed_sample_data out of
 	# //// the model's reach: the confirm card is not a gate against a customer administrator having
 	# //// a model write ERP schema from the site editor. The list is a server capability

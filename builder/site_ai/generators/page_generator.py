@@ -913,11 +913,20 @@ class PageGenerator:
         except Exception:
             return self.VALID_INCLUDES
 
+        # //// Neoffice — a path of an app that is gone stays valid while another app took it over (components
+        # //// `replaces`): the page keeps the tag and the renderer points it at the replacement (alias_includes).
+        # //// Without this, a site whose shop moved to Commera was never offered a carousel or the hours again.
+        try:
+            from builder.site_ai.components import replaced_includes
+
+            taken_over = set(replaced_includes())
+        except Exception:
+            taken_over = set()
         available = set()
         for path in self.VALID_INCLUDES:
             app = path.split("/", 1)[0]
             # "templates/..." is frappe's own, always there
-            if app == "templates" or app in installed:
+            if app == "templates" or app in installed or path in taken_over:
                 available.add(path)
         return available
 

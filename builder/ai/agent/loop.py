@@ -54,7 +54,7 @@ from builder.ai.agent import next_steps
 from builder.ai.agent.coerce import coerce_arguments  # //// Neoffice — see coerce.py
 from builder.ai.agent.edits import EditScript, composition_notes
 from builder.ai.agent.page_changes import PageChanges, page_row
-from builder.ai.agent.registry import ToolRegistry, build_default_registry
+from builder.ai.agent.registry import APP_TOOL_LABELS, ToolRegistry, build_default_registry  # //// Neoffice — APP_TOOL_LABELS
 from builder.ai.agent.selectors import walk_blocks
 from builder.ai.agent.tree import WorkingTree
 from builder.ai.attachments import TurnImages
@@ -337,7 +337,8 @@ def activity_summary(tool_name: str, args: dict, tree=None, done: bool = True) -
 	def voice(running: str, finished: str) -> str:
 		return finished if done else running
 
-	if pair := TOOL_LABELS.get(tool_name):
+	# //// Neoffice — a tool an app brought through builder_agent_tools says its own line (registry.APP_TOOL_LABELS)
+	if pair := TOOL_LABELS.get(tool_name) or APP_TOOL_LABELS.get(tool_name):
 		return voice(*pair)
 	if tool_name == "publish_page":
 		count = len(args.get("pages") or [])
