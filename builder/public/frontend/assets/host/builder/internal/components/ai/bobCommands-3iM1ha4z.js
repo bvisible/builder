@@ -1,1 +1,0 @@
-import{h as e}from"../../../../../BuilderAIChatPanel~13-Cei6Q6fJ.js";export{e as registerBobCommands};
