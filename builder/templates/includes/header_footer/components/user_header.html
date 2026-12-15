@@ -6,13 +6,14 @@
 <div class="builder-user-header" id="builder-user-header">
 	<div class="builder-user-header__wrapper" id="builder-user-trigger">
 		{# Login view (default, shown for guests) #}
-		<span id="builder-user-login-view" class="builder-user-header__login-view">
+		{#- //// each view is a button: the trigger was a div, which Tab skipped, so a visitor on a keyboard could not sign in -#}
+		<span id="builder-user-login-view" class="builder-user-header__login-view" role="button" tabindex="0">
 			{% include "builder/templates/includes/header_footer/icons/user.html" %}
 			<span class="builder-user-header__text">{{ _("Log in") }}</span>
 		</span>
 
 		{# User view (hidden by default, shown when logged in) #}
-		<span id="builder-user-logged-view" class="builder-user-header__logged-view" style="display: none;">
+		<span id="builder-user-logged-view" class="builder-user-header__logged-view" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" style="display: none;">
 			<span id="builder-user-avatar" class="builder-user-header__avatar"></span>
 			<span id="builder-user-greeting" class="builder-user-header__greeting"></span>
 		</span>
@@ -172,6 +173,17 @@
 (function() {
 	const userHeader = document.getElementById('builder-user-header');
 	const userTrigger = document.getElementById('builder-user-trigger');
+
+	// Enter and Space press the account button, as a click does (the click is what each state listens to)
+	if (userTrigger) {
+		userTrigger.addEventListener('keydown', function(e) {
+			const button = e.target.closest('[role="button"]');
+			if (button && (e.key === 'Enter' || e.key === ' ')) {
+				e.preventDefault();
+				button.click();
+			}
+		});
+	}
 	const loginView = document.getElementById('builder-user-login-view');
 	const loggedView = document.getElementById('builder-user-logged-view');
 	const userDropdown = document.getElementById('builder-user-dropdown');
@@ -324,6 +336,7 @@
 		if (userDropdown) {
 			userDropdown.style.display = 'block';
 			dropdownOpen = true;
+			if (loggedView) loggedView.setAttribute('aria-expanded', 'true');
 		}
 	}
 
@@ -332,6 +345,7 @@
 		if (userDropdown) {
 			userDropdown.style.display = 'none';
 			dropdownOpen = false;
+			if (loggedView) loggedView.setAttribute('aria-expanded', 'false');
 		}
 	}
 

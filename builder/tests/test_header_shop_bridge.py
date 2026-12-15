@@ -211,3 +211,46 @@ class TestTheSitesStyleOnAShopsPages(unittest.TestCase):
 
 		self.assertNotIn("a:where(:not(.u-btn))", on_the_shop)
 		self.assertIn("a:where(:not(.u-btn))", elsewhere)
+
+
+class TestTheAccountButtonIsReachableByKeyboard(unittest.TestCase):
+	"""The account trigger was a div: Tab went from the search to the cart and skipped it, so a visitor on a keyboard
+	could not sign in from the bar. Each of its two views (visitor, signed-in) is a button now."""
+
+	def tag(self, html, element_id):
+		start = html.index(f'id="{element_id}"')
+		return html[html.rindex("<", 0, start) : html.index(">", start) + 1]
+
+	def test_each_view_of_the_account_is_a_focusable_button(self):
+		for shop in (None, SHOP):
+			html = render_header(shop=shop)
+			for element_id in ("builder-user-login-view", "builder-user-logged-view"):
+				with self.subTest(shop=bool(shop), view=element_id):
+					tag = self.tag(html, element_id)
+					self.assertIn('role="button"', tag)
+					self.assertIn('tabindex="0"', tag)
+
+	def test_enter_and_space_press_it(self):
+		for shop in (None, SHOP):
+			html = render_header(shop=shop)
+			with self.subTest(shop=bool(shop)):
+				self.assertIn("'keydown'", html)
+				self.assertIn("e.key === 'Enter'", html)
+				self.assertIn("e.key === ' '", html)
+
+	def test_the_signed_in_view_says_it_opens_a_menu_and_whether_it_is_open(self):
+		html = render_header(shop=SHOP)
+
+		self.assertIn('aria-haspopup="true"', self.tag(html, "builder-user-logged-view"))
+		self.assertIn("aria-expanded", html)
+
+	def test_the_mobile_menus_close_button_is_translatable(self):
+		html = render_header(shop=SHOP)
+
+		self.assertIn(
+			'aria-label="Close menu"', html
+		)  # no catalogue on this bench: the source text, through _()
+		source = open(
+			frappe.get_app_path("builder", "templates", "includes", "header_footer", "header.html")
+		).read()
+		self.assertIn("aria-label=\"{{ _('Close menu') }}\"", source)
