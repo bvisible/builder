@@ -1,0 +1,100 @@
+{# //// Neoffice — added file (no upstream equivalent): chrome component: the bar's icons when a shop app serves the site.
+   //// builder/templates/includes/header_footer/** = the Neoffice site chrome (Website Header Footer
+   //// Config). First commit 2026-12-15. See builder/shop_bridge.py. #}
+{#- What the shop's pages already load is not loaded twice: `shop_page` is true when the shop renders the page. -#}
+{%- if shop.head_html and not shop_page -%}{{ shop.head_html }}{%- endif -%}
+<script>
+	// The cart, the search and the account of the bar belong to the shop that serves the site.
+	// On the shop's own pages its windows open (events open-cart, open-search, open-auth, which
+	// its Alpine components listen to on window); on any other page the icons lead to the shop's pages.
+	(function () {
+		var shop = {{ {
+			"cart_url": shop.cart_url,
+			"search_url": shop.search_url,
+			"login_url": shop.login_url,
+			"wishlist_url": shop.wishlist_url,
+		} | tojson }};
+
+		function onShop() {
+			return !!(window.Alpine && window.Alpine.store && window.Alpine.store("cart"));
+		}
+
+		function ask(element, name, detail) {
+			element.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail }));
+		}
+
+		function signedIn() {
+			return document.documentElement.classList.contains("is-signed-in");
+		}
+
+		function signIn(element, back) {
+			if (onShop()) {
+				ask(element, "open-auth", back ? { redirect: back } : undefined);
+			} else {
+				window.location.href = shop.login_url + (back ? "?redirect-to=" + encodeURIComponent(back) : "");
+			}
+		}
+
+		document.addEventListener("click", function (event) {
+			var element = event.target.closest("[data-shop-action]");
+			if (!element) return;
+			var action = element.getAttribute("data-shop-action");
+
+			if (action === "cart") {
+				event.preventDefault();
+				if (onShop()) ask(element, "open-cart");
+				else window.location.href = shop.cart_url;
+			} else if (action === "search") {
+				event.preventDefault();
+				if (onShop()) ask(element, "open-search");
+				else window.location.href = shop.search_url;
+			} else if (action === "wishlist") {
+				if (signedIn()) return;
+				event.preventDefault();
+				signIn(element, shop.wishlist_url);
+			} else if (action === "login") {
+				event.preventDefault();
+				signIn(element);
+			}
+		});
+
+		// The cart's count: the shop's SDK tells every change, and reads the cart once the page is there.
+		var badge = document.querySelector(".header-icon--cart .cart-badge");
+		var shown = 0;
+
+		function showCount(cart) {
+			if (!badge) return;
+			var count = (cart && cart.total_quantity) || 0;
+			badge.textContent = count > 99 ? "99+" : String(count);
+			badge.style.display = count ? "" : "none";
+			if (count > shown) {
+				badge.classList.remove("updated");
+				void badge.offsetWidth;
+				badge.classList.add("updated");
+			}
+			shown = count;
+		}
+
+		window.addEventListener("commera:cart-updated", function (event) {
+			showCount(event.detail);
+		});
+
+		function readCart() {
+			if (window.commera && window.commera.cart) {
+				window.commera.cart.get().then(showCount).catch(function () {});
+			}
+		}
+
+		if (document.readyState === "complete") readCart();
+		else window.addEventListener("load", readCart);
+
+		// The shop's own parts that stick under the bar (a filter column, a product's pictures) are placed
+		// with --header-height. The bar's height is the Builder's, the same on every page: the shop follows it.
+		var header = document.querySelector(".site-header");
+		if (header && window.ResizeObserver) {
+			new ResizeObserver(function () {
+				document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+			}).observe(header);
+		}
+	})();
+</script>

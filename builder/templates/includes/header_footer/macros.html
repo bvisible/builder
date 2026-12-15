@@ -33,14 +33,15 @@
 </nav>
 {%- endmacro -%}
 
-{%- macro render_icons(icons) -%}
+{%- macro render_icons(icons, shop=none) -%}
 <div class="site-header__icons">
 	{#- //// Neoffice — the language selector's place, beside the cart and the account (multilingual lot 4): the theme fills
 	    //// it, on a site that has an additional language only; on a phone the icons stay in the bar, so does it -#}
 	{%- if icons.languages -%}<span class="site-header__languages" data-ml-slot></span>{%- endif -%}
 	{# Search icon (triggers overlay) #}
-	{%- if icons.search and not icons.search_bar -%}
-	<button class="header-icon header-icon--search" aria-label="{{ _('Search') }}">
+	{#- //// Neoffice — with a shop, every kind of search is the icon: the shop's search window opens from it -#}
+	{%- if (icons.search and not icons.search_bar) or (shop and (icons.search or icons.search_bar or icons.search_bar_full)) -%}
+	<button class="header-icon header-icon--search" aria-label="{{ _('Search') }}"{% if shop %} data-shop-action="search"{% endif %}>
 		{% include "builder/templates/includes/header_footer/icons/search.html" %}
 	</button>
 	{%- endif -%}
@@ -52,7 +53,7 @@
 
 	{# Wishlist (simple link) #}
 	{%- if icons.wishlist -%}
-	<a href="/wishlist" class="header-icon header-icon--wishlist" aria-label="{{ _('Wishlist') }}">
+	<a href="{{ shop.wishlist_url if shop else '/wishlist' }}" class="header-icon header-icon--wishlist" aria-label="{{ _('Wishlist') }}"{% if shop %} data-shop-action="wishlist"{% endif %}>
 		{% include "builder/templates/includes/header_footer/icons/wishlist.html" %}
 	</a>
 	{%- endif -%}
@@ -60,7 +61,7 @@
 	{# Cart (icon with badge, triggers drawer) #}
 	{%- if icons.cart -%}
 	{#- //// Neoffice — data-audience "signed-in": a B2B cart waits for the sign-in (get_cart_audience) -#}
-	<button class="header-icon header-icon--cart" aria-label="{{ _('Cart') }}"{% if icons.cart_audience == "signed-in" %} data-audience="signed-in"{% endif %}>
+	<button class="header-icon header-icon--cart" aria-label="{{ _('Cart') }}"{% if icons.cart_audience == "signed-in" %} data-audience="signed-in"{% endif %}{% if shop %} data-shop-action="cart"{% endif %}>
 		{% include "builder/templates/includes/header_footer/icons/cart.html" %}
 		<span class="header-icon__badge cart-badge" style="display: none;">0</span>
 	</button>

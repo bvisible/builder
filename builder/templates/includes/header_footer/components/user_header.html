@@ -26,12 +26,12 @@
 			{%- if neo_bookings %}
 			<a href="{{ neo_bookings }}" class="builder-user-header__dropdown-item">{{ _("My bookings") }}</a>
 			{%- endif %}
-			<a href="/me" class="builder-user-header__dropdown-item">{{ _("My account") }}</a>
+			<a href="{{ shop.account_url if shop else '/me' }}" class="builder-user-header__dropdown-item">{{ _("My account") }}</a>
 			{#- //// Neoffice — orders and wishlist are a shop's (2026-10-26): the menu of a signed-in visitor of a showcase site (profile kind Showcase) holds neither -#}
 			{%- set neo_legal = site_legal() if site_legal is defined else {} -%}
 			{%- if not neo_legal or neo_legal.sells is not defined or neo_legal.sells %}
-			<a href="/orders" class="builder-user-header__dropdown-item">{{ _("My orders") }}</a>
-			<a href="/wishlist" class="builder-user-header__dropdown-item">{{ _("My wishlist") }}</a>
+			<a href="{{ shop.orders_url if shop else '/orders' }}" class="builder-user-header__dropdown-item">{{ _("My orders") }}</a>
+			<a href="{{ shop.wishlist_url if shop else '/wishlist' }}" class="builder-user-header__dropdown-item">{{ _("My wishlist") }}</a>
 			{%- endif %}
 			<div class="builder-user-header__dropdown-divider"></div>
 			<a href="javascript:void(0);" id="builder-user-logout" class="builder-user-header__dropdown-item builder-user-header__dropdown-item--logout">{{ _("Logout") }}</a>
@@ -183,6 +183,26 @@
 	let dropdownOpen = false;
 
 	// Load user info via API (bypasses page cache)
+{%- if shop %}
+	// //// Neoffice — a shop serves the site: the visitor is read from the cookies Frappe leaves (user_id, full_name),
+	// //// as this page is cached for every visitor alike and the webshop's API is not the shop's.
+	function readCookie(name) {
+		var match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+		return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : '';
+	}
+
+	function loadUserInfo() {
+		var user = readCookie('user_id');
+		if (user && user !== 'Guest') {
+			isLoggedIn = true;
+			document.documentElement.classList.add('is-signed-in');
+			showLoggedInView({ first_name: (readCookie('full_name') || user).split(' ')[0] });
+		} else {
+			isLoggedIn = false;
+			showGuestView();
+		}
+	}
+{%- else %}
 	function loadUserInfo() {
 		fetch('/api/method/webshop.webshop.utils.utils.get_user_header_info', {
 			method: 'GET',
@@ -212,6 +232,7 @@
 			showGuestView();
 		});
 	}
+{%- endif %}
 
 	// Show logged in view
 	function showLoggedInView(userInfo) {
@@ -245,6 +266,14 @@
 		if (loggedView) loggedView.style.display = 'none';
 		if (userDropdown) userDropdown.style.display = 'none';
 
+{%- if shop %}
+		// //// Neoffice — the shop's own sign-in (the bar's script opens its window, or leads to its page)
+		if (userTrigger) {
+			userTrigger.onclick = null;
+			userTrigger.setAttribute('data-shop-action', 'login');
+		}
+	}
+{%- else %}
 		// Setup click to login
 		if (userTrigger) {
 			userTrigger.onclick = function() {
@@ -257,6 +286,7 @@
 			};
 		}
 	}
+{%- endif %}
 
 	// Setup logged in behavior (dropdown)
 	function setupLoggedInBehavior() {

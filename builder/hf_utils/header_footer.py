@@ -18,6 +18,7 @@ from frappe import _
 from frappe.utils import cstr
 
 # //// Neoffice — the guard the two editor endpoints below carry.
+from builder.shop_bridge import get_shop_bridge
 from builder.site_ai.config import get_powered_by
 from builder.translation import has_languages, localize_chrome, page_label
 from builder.utils import builder_role_required
@@ -89,12 +90,13 @@ def get_header_footer_config():
 # //// decorator only opened an HTTP door. Worse, `config` is a parameter: over HTTP a
 # //// caller passed a string where a Document was expected and got a 500 out of the
 # //// public site. No caller anywhere in the fork reaches these over HTTP.
-def render_header(config=None) -> str:
+def render_header(config=None, shop_page=False) -> str:
 	"""
 	Render the header HTML from configuration.
 
 	Args:
 		config: WebsiteHeaderFooterConfig document or None to fetch it
+		shop_page: the shop app that serves the site renders this page itself (see builder/shop_bridge.py)
 
 	Returns:
 		HTML string for the header
@@ -119,6 +121,8 @@ def render_header(config=None) -> str:
 	# Theme variables are included here so ALL pages that render the header
 	# (Builder pages + Webshop pages) get consistent fonts and colors
 	theme_css = get_theme_css(config)
+	# //// Neoffice — a shop app that serves the site owns the cart, the search and the account (builder/shop_bridge.py)
+	shop = get_shop_bridge(shop_page=shop_page)
 	header_html = frappe.render_template(
 		"builder/templates/includes/header_footer/header.html",
 		{
@@ -126,6 +130,8 @@ def render_header(config=None) -> str:
 			"layout": layout,
 			"menu_position": menu_position,
 			"icons": icons,
+			"shop": shop,
+			"shop_page": shop_page,
 			"logo": logo,
 			"cta": cta,
 			"colors": colors,
@@ -721,7 +727,7 @@ def get_editor_page_header_html(page=None, website_profile=None):
 # generator, and the Web Templates frappe's base.html renders on every other
 # web page.
 
-def render_site_header(is_template_page=False, standalone=False) -> str:
+def render_site_header(is_template_page=False, standalone=False, shop_page=False) -> str:
 	"""The site header.
 
 	`standalone` is for pages Builder does not render — the blog, a portal
@@ -729,6 +735,9 @@ def render_site_header(is_template_page=False, standalone=False) -> str:
 	themselves, because a generated page opens on a hero built to sit under
 	the bar. A frappe web page has no hero, so its first line would land
 	behind the header; these pages get a spacer instead.
+
+	`shop_page` is for the shop app's own pages (its theme renders them): the bar then leaves the shop's
+	scripts alone, they are on the page already.
 	"""
 	if is_template_page:
 		return ""
@@ -736,7 +745,7 @@ def render_site_header(is_template_page=False, standalone=False) -> str:
 	if not config or not config.header_layout:
 		return ""
 
-	html = get_header_css(config) + render_header(config)
+	html = get_header_css(config) + render_header(config, shop_page=shop_page)
 	if standalone and (config.get("header_style") or "Classic") in ("Floating", "Transparent"):
 		html += '<div class="site-header__spacer" aria-hidden="true"></div>'
 	return html

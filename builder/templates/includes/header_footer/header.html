@@ -17,18 +17,20 @@
 	})();
 </script>
 
+{#- //// Neoffice — a shop app that serves the site (`shop`, see builder/shop_bridge.py) owns the cart, the search and
+    //// the account: its own windows open from the icons, so the webshop's overlay and drawer are not drawn -#}
 {# Include search overlay if search icon mode is enabled #}
-{%- if icons.search -%}
+{%- if icons.search and not shop -%}
 {% include "builder/templates/includes/header_footer/components/search_overlay.html" %}
 {%- endif -%}
 
 {# Include cart drawer if cart is enabled #}
-{%- if icons.cart -%}
+{%- if icons.cart and not shop -%}
 {% include "builder/templates/includes/header_footer/components/cart_drawer.html" %}
 {%- endif -%}
 
 {# //// Neoffice — site-header--logo-<size>: the header logo size chosen on the chrome config (header_logo_height, 2026-09-29) #}
-<header class="site-header site-header--{{ (header_style or "Classic") | lower }}{% if sticky %} site-header--sticky{% endif %}{% if icons.search_bar_full %} site-header--with-search-bar{% endif %} site-header--logo-{{ (logo_height or 'Medium') | lower }}" data-layout="{{ layout }}" data-style="{{ header_style or "Classic" }}" data-scroll="{{ header_scroll or "Hide going down" }}">
+<header class="site-header site-header--{{ (header_style or "Classic") | lower }}{% if sticky %} site-header--sticky{% endif %}{% if icons.search_bar_full and not shop %} site-header--with-search-bar{% endif %} site-header--logo-{{ (logo_height or 'Medium') | lower }}" data-layout="{{ layout }}" data-style="{{ header_style or "Classic" }}" data-scroll="{{ header_scroll or "Hide going down" }}">
 	<div class="site-header__container">
 		{%- if layout == "B" -%}
 		{# Layout B: [Menu] [Logo centered] [Icons/CTA] #}
@@ -39,10 +41,10 @@
 			{{ render_logo(logo) }}
 		</div>
 		<div class="site-header__right">
-			{%- if icons.search_bar -%}
+			{%- if icons.search_bar and not shop -%}
 			{{ render_search_bar() }}
 			{%- endif -%}
-			{{ render_icons(icons) }}
+			{{ render_icons(icons, shop) }}
 			{%- if cta -%}
 			{{ render_cta(cta) }}
 			{%- endif -%}
@@ -56,10 +58,10 @@
 			{{ render_menu(menu_items, "right") }}
 		</div>
 		<div class="site-header__right">
-			{%- if icons.search_bar -%}
+			{%- if icons.search_bar and not shop -%}
 			{{ render_search_bar() }}
 			{%- endif -%}
-			{{ render_icons(icons) }}
+			{{ render_icons(icons, shop) }}
 			{%- if cta -%}
 			{{ render_cta(cta) }}
 			{%- endif -%}
@@ -73,10 +75,10 @@
 			{{ render_menu(menu_items, "center") }}
 		</div>
 		<div class="site-header__right">
-			{%- if icons.search_bar -%}
+			{%- if icons.search_bar and not shop -%}
 			{{ render_search_bar() }}
 			{%- endif -%}
-			{{ render_icons(icons) }}
+			{{ render_icons(icons, shop) }}
 			{%- if cta -%}
 			{{ render_cta(cta) }}
 			{%- endif -%}
@@ -120,7 +122,7 @@
 	</div>
 
 	{# Full width search bar at bottom #}
-	{%- if icons.search_bar_full -%}
+	{%- if icons.search_bar_full and not shop -%}
 	<div class="site-header__search-bar-full">
 		<div class="site-header__search-bar-full-container">
 			{{ render_search_bar() }}
@@ -235,3 +237,8 @@
 		document.addEventListener("scroll", onScroll, { passive: true, capture: true });
 	})();
 </script>
+
+{#- //// Neoffice — the shop's icons, last: its script reads the bar above -#}
+{%- if shop -%}
+{% include "builder/templates/includes/header_footer/components/shop_bridge.html" %}
+{%- endif -%}

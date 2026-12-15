@@ -207,6 +207,12 @@ class WebsiteHeaderFooterConfig(Document):
 			shop_available = "webshop" in set(frappe.get_installed_apps())
 		except Exception:
 			shop_available = True
+		# //// Neoffice — a shop app that serves the site answers for the shop icons in the webshop's place
+		# //// (builder/shop_bridge.py); asked as a shop's own page, which skips what only a visitor off it needs.
+		if not shop_available:
+			from builder.shop_bridge import get_shop_bridge
+
+			shop_available = bool(get_shop_bridge(shop_page=True))
 
 		if not shop_available:
 			for key in self.SHOP_ICONS:
