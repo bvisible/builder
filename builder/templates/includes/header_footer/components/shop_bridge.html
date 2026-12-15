@@ -87,14 +87,5 @@
 
 		if (document.readyState === "complete") readCart();
 		else window.addEventListener("load", readCart);
-
-		// The shop's own parts that stick under the bar (a filter column, a product's pictures) are placed
-		// with --header-height. The bar's height is the Builder's, the same on every page: the shop follows it.
-		var header = document.querySelector(".site-header");
-		if (header && window.ResizeObserver) {
-			new ResizeObserver(function () {
-				document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
-			}).observe(header);
-		}
 	})();
 </script>

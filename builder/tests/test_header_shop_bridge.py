@@ -114,10 +114,14 @@ class TestHeaderShopBridge(unittest.TestCase):
 		self.assertIn('id="shop-sdk"', render_header(shop=SHOP, shop_page=False))
 		self.assertNotIn('id="shop-sdk"', render_header(shop=SHOP, shop_page=True))
 
-	def test_the_shop_sets_the_height_its_own_sticky_parts_use(self):
+	def test_the_bar_leaves_its_height_to_the_builders_own_token(self):
 		script = render_header(shop=SHOP).split("<script>")[-1]
 
-		self.assertIn("--header-height", script)
+		# The bar's height is the token the Builder already puts on :root (--header-height: Slim, Standard or Tall), which the
+		# shop's sticky parts read. A script that wrote it back from the measured bar fed the bar's own height rule
+		# (height: var(--header-height)) and made it grow by a pixel a turn.
+		self.assertNotIn("--header-height", script)
+		self.assertNotIn("ResizeObserver", script)
 
 	def test_the_bridge_is_the_one_a_shop_app_registers(self):
 		with patch("frappe.get_hooks", return_value=["builder.tests.test_header_shop_bridge.fake_bridge"]):
@@ -154,7 +158,9 @@ class TestHeaderShopBridge(unittest.TestCase):
 		with patch("frappe.get_installed_apps", return_value=["frappe", "builder"]):
 			with patch("builder.shop_bridge.get_shop_bridge", return_value=SHOP):
 				icons = config.get_visible_icons()
-			bare = config.get_visible_icons()
+			# no shop registered: a bench that has one in its hooks must not decide this
+			with patch("builder.shop_bridge.get_shop_bridge", return_value=None):
+				bare = config.get_visible_icons()
 
 		self.assertTrue(icons["cart"] and icons["user"] and icons["wishlist"])
 		self.assertFalse(bare["cart"] or bare["user"] or bare["wishlist"])
