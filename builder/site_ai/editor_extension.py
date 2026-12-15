@@ -1,4 +1,4 @@
-# //// Neoffice — added file (no upstream equivalent): our editor extension, its key and its lock.
+# //// Neoffice — added file (no upstream equivalent): our editor extension and its lock.
 """Our editor extension (`builder/neoffice_editor`, manifest name `neoffice/editor`).
 
 Upstream 1.40 lets an app ship editor plugins through the `builder_plugins` hook; an
@@ -9,10 +9,10 @@ Neoffice/Builder/Projet-Builder-v15/64-Plan-Nos-Ajouts-De-L-Editeur-En-Extension
 - `turn_on()`: the patch `turn_on_the_neoffice_editor_extension` enables the row at migrate.
 - `keep_on`: a System Manager or a Website Manager could turn it off in Settings → Plugins, and
   the Neoffice tools would leave the editor with it (Jérémy, 2026-12-11: it does not turn off).
-- `is_on()`: the site key `builder_neoffice_plugin`, off by default. Off, the editor registers our
-  items itself, as before; on, the editor steps aside and the extension registers them. A plugin
-  that fails to load is skipped without a word, so the key goes on where the extension was seen
-  working, and the editor's own path goes once it is on everywhere.
+- `is_on()`: the extension, not the editor, registers our items, at every site since 15.12.2026
+  (the site key `builder_neoffice_plugin` is read by nothing, N4). A plugin that fails to load is
+  skipped without a word, so where the extension did not run the editor registers the same items
+  itself (frontend/src/utils/neofficeExtensionGuard.ts).
 """
 
 from __future__ import annotations
@@ -23,12 +23,11 @@ from frappe.utils import cint
 
 PLUGIN = "neoffice/editor"
 FOLDER = "neoffice_editor"
-KEY = "builder_neoffice_plugin"
 
 
 def is_on() -> bool:
-	"""Whether the extension, not the editor, registers our items on this site."""
-	return bool(cint(frappe.conf.get(KEY)))
+	"""Whether the extension, not the editor, registers our items: at every site (read by the editor's boot, www/_builder.py)."""
+	return True
 
 
 def turn_on() -> str | None:

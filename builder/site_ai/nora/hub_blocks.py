@@ -12,8 +12,9 @@ What it never does:
   that worked); a hub that does not answer gives the last good catalogue, and none gives no hub block: the recipes written in code are
   the library, the hub only adds to it;
 - it never trusts what the hub sends. Every block is linted again here (block_format.lint) before it is registered and drawn once on
-  sample values; a block that fails either is left out and said in the log;
-- it never changes a site that did not ask: it is off unless `nora_hub_blocks` is set in site_config.
+  sample values; a block that fails either is left out and said in the log.
+
+Every site build is offered them: no key of the site's configuration since 15.12.2026.
 """
 
 from dataclasses import replace
@@ -32,15 +33,6 @@ KEPT_KEY = "nora_hub_blocks::kept"
 METHOD = "builder_hub.api.get_block_catalog"
 HUB_MARK = ".hub-"
 USER_AGENT = "Neoffice-site-builder/1.0 (+https://neoffice.me)"
-
-
-def enabled(conf=None) -> bool:
-	"""Whether a site build offers the hub's blocks (`nora_hub_blocks` in site_config, off unless set)."""
-	try:
-		conf = conf if conf is not None else frappe.conf
-		return str(conf.get("nora_hub_blocks", 0)).strip().lower() in ("1", "true", "yes", "on")
-	except Exception:
-		return False
 
 
 # ---------------------------------------------------------------- the catalogue, kept
@@ -248,13 +240,11 @@ def site_component(block: dict, profile=None, allow=None):
 	return live, ""
 
 
-def sync_registry(conf=None, profile=None, allow=None) -> dict:
-	"""Makes the registry hold exactly the hub recipes this build is allowed: none when `nora_hub_blocks` is off (and any left from the build
-	before in this worker are taken out), else the accepted blocks of the catalogue that the site can carry. Returns {"ids": [...], "source":
-	..., "left_out": [...]}, which the build logs."""
+def sync_registry(profile=None, allow=None) -> dict:
+	"""Makes the registry hold exactly the hub recipes this build is allowed: the accepted blocks of the catalogue that the site can carry (any
+	left from the build before in this worker are taken out first). Returns {"ids": [...], "source": ..., "left_out": [...]}, which the build
+	logs."""
 	forget()
-	if not enabled(conf):
-		return {"ids": [], "source": "off", "left_out": []}
 	body, source = catalogue()
 	if body is None:
 		return {"ids": [], "source": source, "left_out": []}

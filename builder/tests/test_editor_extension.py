@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent): our editor extension, shipped by this app, turned on and kept on.
 """Our editor extension (`builder/neoffice_editor`, manifest name `neoffice/editor`): upstream 1.40's `builder_plugins`
-hook declares it, CI builds it and commits the build, the update turns it on, nobody turns it off, and the site key
-`builder_neoffice_plugin` (off by default) chooses whether it or the editor registers what Neoffice adds."""
+hook declares it, CI builds it and commits the build, the update turns it on, nobody turns it off, and it registers what
+Neoffice adds at every site, with no site key (15.12.2026); the editor registers the same where it did not run."""
 
 import json
 import re
@@ -71,8 +71,8 @@ class TestTheExtensionIsShipped(unittest.TestCase):
 		self.assertEqual(missing, [])
 
 	def test_each_item_has_its_two_registrations(self):
-		# one copy of each item (components/neofficeEditorItems.ts), registered by the editor while the key is off and by
-		# the extension when it is on: an item that only one side registers is gone on the other, without a sound
+		# one copy of each item (components/neofficeEditorItems.ts), registered by the extension and by the editor where the
+		# extension did not run: an item that only one side registers is gone on the other, without a sound
 		# the extension's side is the one list it calls (components/neofficeEditorRegistration.ts, 12.12), which the
 		# editor also calls where the extension did not run
 		src = MODULE.parent / "frontend" / "src"
@@ -103,24 +103,23 @@ class TestTheExtensionIsShipped(unittest.TestCase):
 		self.assertNotIn(f"builder/{editor_extension.FOLDER}", root.get("workspaces", []))
 
 
-class TestTheKey(unittest.TestCase):
+class TestTheExtensionRegistersEverywhere(unittest.TestCase):
 	def on(self, conf):
 		with patch.object(frappe, "conf", frappe._dict(conf)):
 			return editor_extension.is_on()
 
-	def test_off_without_the_key(self):
-		self.assertFalse(self.on({}))
+	def test_with_no_site_key_the_extension_registers_our_items(self):
+		self.assertTrue(self.on({}))
 
-	def test_on_with_the_key(self):
-		self.assertTrue(self.on({"builder_neoffice_plugin": 1}))
-
-	def test_a_zero_written_as_text_is_off(self):
-		# `bench set-config` without -p writes "0" as text, and a text is true
-		self.assertFalse(self.on({"builder_neoffice_plugin": "0"}))
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
+		# `bench set-config` without -p writes "0" as text: neither form takes our items from the extension
+		for value in (0, "0"):
+			with self.subTest(value):
+				self.assertTrue(self.on({"builder_neoffice_plugin": value}))
 
 
 class TestTheEditorStandsIn(unittest.TestCase):
-	"""Where the key hands our items to the extension and it does not run, the editor registers them (12.12)."""
+	"""Where the extension does not run, the editor registers our items (12.12)."""
 
 	def test_the_editor_calls_its_guard_after_the_plugins_install(self):
 		main = (MODULE.parent / "frontend" / "src" / "main.ts").read_text(encoding="utf-8")
@@ -135,33 +134,6 @@ class TestTheEditorStandsIn(unittest.TestCase):
 		self.assertIn("registerNeofficeItems()", guard)
 		# a static import would load the registries before pinia exists (main.ts imports the guard first)
 		self.assertNotRegex(guard, r"(?m)^import .*neofficeEditorRegistration")
-
-
-class TestTheUpdateTurnsTheKeyOn(unittest.TestCase):
-	def run_patch(self, conf):
-		from builder.builder.patches import the_neoffice_extension_registers_the_editor_items as the_patch
-
-		with (
-			patch.object(frappe, "conf", frappe._dict(conf)),
-			patch.object(the_patch, "update_site_config") as update,
-		):
-			the_patch.execute()
-		return update
-
-	def test_a_site_without_the_key_has_it_on(self):
-		self.run_patch({}).assert_called_once_with("builder_neoffice_plugin", 1)
-
-	def test_an_explicit_zero_stays(self):
-		self.run_patch({"builder_neoffice_plugin": 0}).assert_not_called()
-
-	def test_a_site_already_on_is_not_written(self):
-		self.run_patch({"builder_neoffice_plugin": 1}).assert_not_called()
-
-	def test_it_runs_after_the_extension_is_turned_on(self):
-		after = (MODULE / "patches.txt").read_text().split("[post_model_sync]", 1)[1]
-		turned_on = after.index("builder.builder.patches.turn_on_the_neoffice_editor_extension")
-		key = after.index("builder.builder.patches.the_neoffice_extension_registers_the_editor_items")
-		self.assertLess(turned_on, key)
 
 
 class TestTheLock(unittest.TestCase):

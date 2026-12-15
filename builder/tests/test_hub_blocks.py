@@ -1,11 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent): the blocks of the Builder Hub offered to the site plan as section recipes.
 """The hub keeps a library of sections (site_ai/nora/hub_blocks.py draws on it). What is pinned here: a block becomes a recipe of the kind written in
 code, drawn with the site's own handles and the ground it asks for, and the page parser reads what it draws; the catalogue is kept so that a hub that
-does not answer never stops a build; what the hub sends is linted again and a block that fails is left out; and nothing changes for a site that
-did not switch `nora_hub_blocks` on. No network, no model."""
+does not answer never stops a build; what the hub sends is linted again and a block that fails is left out; and every site build is offered them,
+with no site key since 15.12.2026. No network, no model."""
 
 import unittest
 from unittest.mock import MagicMock, patch
+
+import frappe
 
 from builder.site_ai.nora import block_format
 from builder.site_ai.nora import hub_blocks as H
@@ -325,28 +327,16 @@ class TestTheRegistry(unittest.TestCase):
 	def tearDown(self):
 		H.forget()
 
-	def sync(self, body, source="hub", on=True):
-		conf = {"nora_hub_blocks": 1} if on else {}
+	def sync(self, body, source="hub"):
 		with patch.object(H, "catalogue", return_value=(body, source)):
-			return H.sync_registry(conf)
+			return H.sync_registry()
 
-	def test_it_is_off_unless_the_site_asks(self):
-		for conf, expected in (
-			({}, False),
-			({"nora_hub_blocks": 0}, False),
-			({"nora_hub_blocks": "off"}, False),
-			({"nora_hub_blocks": 1}, True),
-			({"nora_hub_blocks": "true"}, True),
-		):
-			with self.subTest(conf):
-				self.assertEqual(expected, H.enabled(conf))
-
-	def test_a_site_that_did_not_ask_gets_no_hub_recipe_and_does_not_reach_the_hub(self):
-		with patch.object(H, "catalogue") as catalogue:
-			result = H.sync_registry({})
-		catalogue.assert_not_called()
-		self.assertEqual("off", result["source"])
-		self.assertFalse([i for i in R.REGISTRY if H.is_hub_recipe(i)])
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
+		for value in (0, "off"):
+			with self.subTest(value), patch.object(frappe, "conf", frappe._dict({"nora_hub_blocks": value})):
+				result = self.sync(catalogue_of(block()))
+				self.assertEqual(["steps.hub-rail"], result["ids"])
+				self.assertEqual("hub", result["source"])
 
 	def test_the_blocks_of_the_catalogue_join_the_registry_and_nothing_else_changes(self):
 		before = set(R.REGISTRY)
@@ -354,12 +344,10 @@ class TestTheRegistry(unittest.TestCase):
 		self.assertEqual(["steps.hub-rail"], result["ids"])
 		self.assertEqual(before | {"steps.hub-rail"}, set(R.REGISTRY))
 
-	def test_a_second_sync_does_not_duplicate_and_a_site_that_switched_off_loses_them(self):
+	def test_a_second_sync_does_not_duplicate(self):
 		self.sync(catalogue_of(block()))
 		self.sync(catalogue_of(block()))
 		self.assertEqual(1, len([i for i in R.REGISTRY if H.is_hub_recipe(i)]))
-		self.sync(catalogue_of(block()), on=False)
-		self.assertFalse([i for i in R.REGISTRY if H.is_hub_recipe(i)])
 
 	def carrying(self, component):
 		carried = block(id="hours.band", kinds=["hours"], photos=0, form=True, component=component)
@@ -397,14 +385,14 @@ class TestTheRegistry(unittest.TestCase):
 	def test_the_site_a_build_is_for_is_the_one_asked_about_its_component(self):
 		enabled, data = self.on_a_site_with("opening_hours.html")
 		with enabled, data as has_data, patch.object(H, "catalogue", return_value=(catalogue_of(self.carrying("opening_hours.html")), "hub")):
-			H.sync_registry({"nora_hub_blocks": 1}, "A profile")
+			H.sync_registry(profile="A profile")
 		self.assertEqual("A profile", has_data.call_args.args[1])
 
 	def test_the_rule_of_the_build_about_this_site_decides_too(self):
 		# a showcase whose instance has products: the carousel has data, and no place on this site
 		enabled, data = self.on_a_site_with("product_carousel.html")
 		with enabled, data, patch.object(H, "catalogue", return_value=(catalogue_of(self.carrying("product_carousel.html")), "hub")):
-			result = H.sync_registry({"nora_hub_blocks": 1}, allow=lambda component: False)
+			result = H.sync_registry(allow=lambda component: False)
 		self.assertEqual([], result["ids"])
 		self.assertIn("product_carousel.html is not for this site", result["left_out"][0])
 
@@ -466,7 +454,7 @@ class TestTheRestOfTheGeneratorSeesThemAsRecipes(unittest.TestCase):
 	def setUp(self):
 		H.forget()
 		with patch.object(H, "catalogue", return_value=(catalogue_of(block()), "hub")):
-			H.sync_registry({"nora_hub_blocks": 1})
+			H.sync_registry()
 
 	def tearDown(self):
 		H.forget()
@@ -480,7 +468,7 @@ class TestTheRestOfTheGeneratorSeesThemAsRecipes(unittest.TestCase):
 		H.forget()
 		many = [block(id=f"steps.v{i}", title=f"Steps {i}") for i in range(R.HUB_PER_FAMILY + 4)]
 		with patch.object(H, "catalogue", return_value=(catalogue_of(*many), "hub")):
-			H.sync_registry({"nora_hub_blocks": 1})
+			H.sync_registry()
 		lines = R.catalogue_lines(seed="a site")
 		offered = [line.split(":")[0].strip() for line in lines if line.strip().startswith("steps.")]
 		self.assertEqual(R.HUB_PER_FAMILY, len([i for i in offered if H.HUB_MARK in i]))

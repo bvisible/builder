@@ -2,9 +2,9 @@
 """The hub keeps blocks for the people who build a page by hand (site_ai/nora/hub_templates.py turns them into the cards of the editor's insertion
 panel). What is pinned here: a block is drawn on the site's own design tokens with sample words in the language of the site, and becomes a block the
 editor reads; a card is redrawn when the block, its thumbnail, its section or the site's design changed, and only then; a block the hub sends that
-fails the lint, carries the live form, or has no thumbnail is left out and said; a hub that does not answer, a site that did not ask and a site with
-no design tokens change nothing; a person's own template is never touched; and a card is written without the export a Block Template makes to the
-app's folder. No network, no model."""
+fails the lint, carries the live form, or has no thumbnail is left out and said; a hub that does not answer and a site with no design tokens change
+nothing, and every other site is offered the cards (no site key since 15.12.2026); a person's own template is never touched; and a card is written
+without the export a Block Template makes to the app's folder. No network, no model."""
 
 import json
 import unittest
@@ -35,16 +35,7 @@ def catalogue(*blocks, sections=("Hero", "Steps", "FAQ", "Content")):
 	return {"format": 2, "sections": list(sections), "blocks": list(blocks)}
 
 
-class TestWhetherASiteAsked(unittest.TestCase):
-	def test_it_is_off_unless_the_site_config_says_so(self):
-		self.assertFalse(T.enabled({}))
-		self.assertFalse(T.enabled({"builder_hub_templates": 0}))
-		self.assertTrue(T.enabled({"builder_hub_templates": 1}))
-		self.assertTrue(T.enabled({"builder_hub_templates": "true"}))
-
-	def test_the_generators_switch_is_not_this_one(self):
-		self.assertFalse(T.enabled({"nora_hub_blocks": 1}))
-
+class TestTheSampleLanguages(unittest.TestCase):
 	def test_the_sample_words_are_in_the_site_language_and_english_for_any_other(self):
 		# //// Neoffice — German and Italian too (2026-11-18): a German site's cards showed English sample words
 		self.assertEqual("fr", T.sample_language("fr"))
@@ -341,6 +332,8 @@ class TestSyncing(unittest.TestCase):
 	):
 		frappe = MagicMock()
 		frappe.flags = SimpleNamespace(in_import=False)
+		# site_config as the site holds it: no key since 15.12.2026
+		frappe.conf = dict(conf or {})
 		frappe.as_json = lambda value, indent=0: json.dumps(value)
 		frappe.get_all.return_value = [SimpleNamespace(**r) for r in rows]
 		frappe.db.get_single_value.return_value = language
@@ -361,14 +354,17 @@ class TestSyncing(unittest.TestCase):
 			patch.object(T, "fetch", return_value=body) as fetch,
 			patch.object(T, "site_design", return_value=design),
 		):
-			result = T.sync(conf if conf is not None else {"builder_hub_templates": 1})
+			result = T.sync()
 		return result, frappe, inserted, seen, fetch
 
-	def test_a_site_that_did_not_ask_is_not_even_asked_of_the_hub(self):
-		result, frappe, _inserted, _seen, fetch = self.run_sync(catalogue(editor_block()), conf={})
-		self.assertEqual({"state": "off"}, result)
-		fetch.assert_not_called()
-		frappe.db.commit.assert_not_called()
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
+		result, frappe, inserted, _seen, fetch = self.run_sync(
+			catalogue(editor_block()), conf={"builder_hub_templates": 0}
+		)
+		self.assertEqual(["steps.rail"], result["added"])
+		self.assertEqual("steps.rail", inserted[0]["hub_block"])
+		fetch.assert_called_once()
+		frappe.db.commit.assert_called_once()
 
 	def test_a_hub_that_does_not_answer_changes_nothing(self):
 		result, frappe, inserted, _seen, _fetch = self.run_sync(None)
@@ -524,7 +520,7 @@ class TestSyncing(unittest.TestCase):
 			patch.object(T, "fetch", return_value=body),
 			patch.object(T, "site_design", return_value=(HANDLES, LIGHT)),
 		):
-			result = T.sync({"builder_hub_templates": 1})
+			result = T.sync()
 		self.assertEqual(["steps.b"], result["added"])
 		self.assertEqual(["steps.a", "steps.b"], calls)
 		self.assertEqual("Hub block steps.a not offered", frappe.log_error.call_args.args[0])

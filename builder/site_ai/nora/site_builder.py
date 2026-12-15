@@ -2773,13 +2773,12 @@ def build_site(ctx, spec: dict) -> str:
     meter.start()
 
     # //// Neoffice — the blocks of the Builder Hub join the section recipes of this build (hub_blocks.py, 2026-10-30): the registry of a worker
-    # //// outlives a build, so it is made to hold exactly what THIS site asked for (nothing unless `nora_hub_blocks` is set), before the plan reads it
+    # //// outlives a build, so it is made to hold exactly what THIS site can carry, before the plan reads it (every site, no site key since 15.12.2026)
     try:
         from builder.site_ai.nora import hub_blocks
 
         _hub = hub_blocks.sync_registry(profile=profile, allow=include_rule(site_type, profile, site_name))
-        if _hub["source"] != "off":
-            ai_log("info", "Hub blocks offered to the plan", source=_hub["source"], blocks=_hub["ids"], left_out=_hub["left_out"])
+        ai_log("info", "Hub blocks offered to the plan", source=_hub["source"], blocks=_hub["ids"], left_out=_hub["left_out"])
     except Exception as e:
         # a hub that cannot be reached or read never stops a build: the recipes written in code are the library
         ai_log("warning", "Hub blocks skipped", error=str(e)[:200])

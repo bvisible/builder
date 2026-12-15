@@ -9,5 +9,6 @@ The editor extension of Neoffice (manifest name `neoffice/editor`), shipped by t
   By hand on a workstation: `yarn --cwd builder/neoffice_editor install --frozen-lockfile && yarn --cwd builder/neoffice_editor build`.
 - **On**: the patch `turn_on_the_neoffice_editor_extension` enables the row at migrate; `builder.site_ai.editor_extension.keep_on`
   refuses to turn it off.
-- **The move**: the site key `builder_neoffice_plugin` (off by default) chooses who registers our items, the editor or this extension.
+- **The move**: this extension registers our items at every site (no site key since 15.12.2026); where it does not run, the editor
+  registers them itself (frontend/src/utils/neofficeExtensionGuard.ts).
   Plan and state: Obsidian `Neoffice/Builder/Projet-Builder-v15/64-Plan-Nos-Ajouts-De-L-Editeur-En-Extension-Builder-2026-12-11`.

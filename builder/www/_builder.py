@@ -78,7 +78,7 @@ def get_boot() -> dict:
 		"is_password_needed": is_password_needed(),
 		"translated_messages": messages,
 		"assistant_name": ai_capabilities()["assistant_name"],  # //// Neoffice — see above
-		# //// Neoffice — editor_extension: whether our editor extension, not the editor, registers our items (key builder_neoffice_plugin)
+		# //// Neoffice — editor_extension: our editor extension, not the editor, registers our items, at every site (no site key since 15.12.2026)
 		"capabilities": {**get_capabilities(), "ai": ai_capabilities(), "editor_extension": editor_extension_on()},
 		# the trial card opens Cloud Settings with this context, so the SDK skips its own lookup
 		"cloud_settings": get_cloud_settings(),

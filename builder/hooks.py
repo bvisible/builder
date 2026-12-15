@@ -365,8 +365,8 @@ scheduler_events = {
 			"builder.builder_analytics.ingest_clicks_to_duckdb",
 		],
 	},
-	# //// Neoffice — the hub's blocks offered in the editor's insertion panel follow the hub (site_ai/nora/hub_templates.py, off unless
-	# //// `builder_hub_templates` is set in site_config)
+	# //// Neoffice — the hub's blocks offered in the editor's insertion panel follow the hub (site_ai/nora/hub_templates.py, every site,
+	# //// no site key since 15.12.2026)
 	"daily": ["builder.site_ai.nora.hub_templates.sync_quietly"],
 }
 

@@ -13,8 +13,8 @@ What it never does:
 - it never makes the editor depend on the hub: the cards are rows of the site, drawn here; a hub that does not answer changes nothing;
 - it never trusts what the hub sends: every block goes through hub_blocks.accept (linted again, drawn once on sample values), and one that fails is
   left out and said;
-- it never offers a block to a site that did not ask: it is off unless `builder_hub_templates` is set in site_config, and a site without design
-  tokens (no generated site) is offered nothing: a block with the colours of nobody would look wrong on it;
+- it never offers a block to a site without design tokens (no generated site): a block with the colours of nobody would look wrong on it.
+  Every other site is offered them, with no key of the site's configuration since 15.12.2026;
 - it never touches a template a person made: it only reads and writes the rows that carry the id of a hub block (`hub_block`);
 - it never writes into the app's folder: a Block Template exports itself to the app on save (block_template.py, a developer's way of shipping a
   template), which is switched off here (`frappe.flags.in_import`), and a row that goes is deleted with the database alone.
@@ -31,7 +31,6 @@ from builder.site_ai.nora import block_format, hub_blocks
 from builder.site_ai.nora import recipes as section_recipes
 from builder.site_ai.nora.recipes import Ctx, Look, ground_of
 
-CONF_KEY = "builder_hub_templates"
 METHOD = "builder_hub.api.get_editor_block_catalog"
 TIMEOUT = 10
 RENDERER = 5  # raise it when the way a block is drawn here changes: every card is drawn again
@@ -42,15 +41,6 @@ CTA_HREF = "/contact"
 CARD_WIDTH, CARD_HEIGHT = 2, 2
 DEFAULT_CATEGORY = "Content"
 USER_AGENT = hub_blocks.USER_AGENT
-
-
-def enabled(conf=None) -> bool:
-	"""Whether this site offers the hub's blocks in its editor (`builder_hub_templates` in site_config, off unless set)."""
-	try:
-		conf = conf if conf is not None else frappe.conf
-		return str(conf.get(CONF_KEY, 0)).strip().lower() in ("1", "true", "yes", "on")
-	except Exception:
-		return False
 
 
 # ---------------------------------------------------------------- the hub
@@ -331,12 +321,9 @@ def _write(existing_name: str | None, block: dict, values: dict) -> None:
 		frappe.get_doc({"doctype": "Block Template", **values}).insert(ignore_permissions=True)
 
 
-def sync(conf=None) -> dict:
+def sync() -> dict:
 	"""Brings the cards of the editor's insertion panel in line with the hub's catalogue. Returns {"state": ..., "added": [...], "updated": [...],
-	"removed": [...], "left_out": [...]}: nothing changes when the site did not ask, when the hub does not answer, or when the site has no design
-	tokens."""
-	if not enabled(conf):
-		return {"state": "off"}
+	"removed": [...], "left_out": [...]}: nothing changes when the hub does not answer or when the site has no design tokens."""
 	body = fetch()
 	if body is None:
 		return {"state": "the hub does not answer well: nothing changed"}
