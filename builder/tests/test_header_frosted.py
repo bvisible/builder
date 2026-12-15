@@ -75,10 +75,30 @@ class TestFrostedHeader(unittest.TestCase):
 		self.assertIn("text-transform: uppercase", block)
 		self.assertIn("letter-spacing: 0.1em", block)
 
-	def test_on_a_phone_the_burger_comes_first(self):
-		block = rule(render_styles(), ".site-header--frosted.is-collapsed .site-header__burger")
+	def test_on_a_phone_the_burger_leads_and_the_name_stays_centred(self):
+		"""Layout B keeps its logo in the centre section, which the phone rules hid: the bar had no name at all."""
+		css = render_styles()
 
-		self.assertIn("order: -1", block)
+		self.assertIn("display: flex", rule(css, '.site-header[data-layout="B"] .site-header__center'))
+		container = rule(css, '.site-header--frosted[data-layout="B"] .site-header__container')
+		self.assertIn("grid-template-columns: 1fr auto 1fr", container)
+		self.assertIn(
+			"grid-column: 1", rule(css, '.site-header--frosted[data-layout="B"] .site-header__burger')
+		)
+		self.assertIn(
+			"grid-column: 2", rule(css, '.site-header--frosted[data-layout="B"] .site-header__center')
+		)
+		self.assertIn(
+			"grid-column: 3", rule(css, '.site-header--frosted[data-layout="B"] .site-header__right')
+		)
+
+	def test_the_same_holds_when_a_long_menu_hands_the_bar_to_the_burger(self):
+		css = render_styles()
+		scope = '.site-header--frosted[data-layout="B"].is-collapsed'
+
+		self.assertIn("grid-template-columns: 1fr auto 1fr", rule(css, scope + " .site-header__container"))
+		self.assertIn("grid-column: 1", rule(css, scope + " .site-header__burger"))
+		self.assertIn("display: none", rule(css, scope + " .site-header__left"))
 
 	def test_the_bar_stays_in_the_flow_so_no_spacer_is_needed(self):
 		# Floating and Transparent give their height back to the page; this one must not
