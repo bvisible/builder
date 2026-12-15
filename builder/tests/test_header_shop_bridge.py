@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 
+from builder.hf_utils.header_footer import get_theme_css
 from builder.hf_utils.header_footer import render_header as render_site_chrome
 from builder.shop_bridge import get_shop_bridge
 
@@ -172,3 +173,41 @@ class TestHeaderShopBridge(unittest.TestCase):
 
 		self.assertTrue(icons["cart"] and icons["user"] and icons["wishlist"])
 		self.assertFalse(bare["cart"] or bare["user"] or bare["wishlist"])
+
+
+class TestTheSitesStyleOnAShopsPages(unittest.TestCase):
+	"""The Builder's theme styles whole pages (body, headings, links, buttons, cards): sheets that are not in a
+	cascade layer, so they beat the shop's own (layered) styles and recolour its links and buttons."""
+
+	def theme(self, **kwargs):
+		config = frappe.new_doc("Website Header Footer Config")
+		return get_theme_css(config, **kwargs)
+
+	def test_on_a_builder_page_the_theme_styles_the_page(self):
+		css = self.theme()
+
+		self.assertIn("a:where(:not(.u-btn))", css)
+		self.assertIn("--radius-lg:", css)
+
+	def test_on_a_shops_page_the_bar_keeps_its_variables_and_nothing_that_styles_the_page(self):
+		css = self.theme(shop_page=True)
+
+		for token in ("--primary-color:", "--body-font:", "--heading-font:", "--text-color:"):
+			self.assertIn(token, css)
+		self.assertNotIn("a:where(:not(.u-btn))", css)
+		self.assertNotIn(".u-btn--primary {", css)
+		self.assertNotIn("h1, h2, h3", css)
+		# the shop sets its own radius scale under this name
+		self.assertNotIn("--radius-lg:", css)
+
+	def test_the_bar_of_a_shops_page_carries_no_page_style(self):
+		config = frappe.new_doc("Website Header Footer Config")
+		config.update({"header_layout": "Logo | Menu Center | Icons", "show_cart": 1})
+
+		with patch("builder.shop_bridge.get_shop_bridge", return_value=SHOP):
+			with patch("builder.hf_utils.header_footer.get_shop_bridge", return_value=SHOP):
+				on_the_shop = render_site_chrome(config, shop_page=True)
+				elsewhere = render_site_chrome(config, shop_page=False)
+
+		self.assertNotIn("a:where(:not(.u-btn))", on_the_shop)
+		self.assertIn("a:where(:not(.u-btn))", elsewhere)

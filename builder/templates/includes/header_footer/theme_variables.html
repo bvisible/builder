@@ -152,7 +152,10 @@
 	{%- set radius = radii.get(theme.radius_style if theme and theme.radius_style else "Subtle", "4px") -%}
 	--radius: {{ radius }};
 	--radius-sm: {{ "0px" if radius == "0px" else "calc(" ~ radius ~ " / 2)" }};
+	{#- //// Neoffice — a shop's page keeps its own radius scale under this name (builder/shop_bridge.py). -#}
+	{%- if not shop_page %}
 	--radius-lg: {{ "0px" if radius == "0px" else "calc(" ~ radius ~ " * 1.6)" }};
+	{%- endif %}
 	--radius-pill: 9999px;
 
 	{%- set shadow_style = theme.shadow_style if theme and theme.shadow_style else "Soft" -%}
@@ -181,6 +184,10 @@
 	--body-size-mobile: {{ theme.body_size_mobile if theme and theme.body_size_mobile else '15px' }};
 }
 
+{#- //// Neoffice — everything below styles whole pages (body, headings, links, buttons, cards). These sheets are not in a
+    cascade layer, so on a page a shop renders they beat the shop's own layered styles and recolour its links and
+    buttons. The bar needs the variables above, nothing more: a shop's page leaves the rest out. -#}
+{%- if not shop_page %}
 /* Apply fonts to elements - !important to override Frappe/Webshop defaults */
 body {
 	font-family: var(--body-font) !important;
@@ -874,4 +881,5 @@ button:where(.u-btn) {
 	border-color: #ffffff;
 	filter: none;
 }
+{%- endif %}
 </style>

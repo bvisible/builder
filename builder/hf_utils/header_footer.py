@@ -120,7 +120,7 @@ def render_header(config=None, shop_page=False) -> str:
 	# Build theme variables + header HTML
 	# Theme variables are included here so ALL pages that render the header
 	# (Builder pages + Webshop pages) get consistent fonts and colors
-	theme_css = get_theme_css(config)
+	theme_css = get_theme_css(config, shop_page=shop_page)
 	# //// Neoffice — a shop app that serves the site owns the cart, the search and the account (builder/shop_bridge.py)
 	shop = get_shop_bridge(shop_page=shop_page)
 	header_html = frappe.render_template(
@@ -364,10 +364,11 @@ def get_footer_css(config=None) -> str:
 	)
 
 
-def get_theme_css(config=None) -> str:
+def get_theme_css(config=None, shop_page=False) -> str:
 	"""Get the CSS for theme variables injection.
 
-	Returns CSS with :root variables compatible with WebShop.
+	Returns CSS with :root variables compatible with WebShop. `shop_page`: a shop app renders the page (see
+	builder/shop_bridge.py), so only what the bar reads is sent, not the styles of a whole Builder page.
 	"""
 	if config is None:
 		config = get_header_footer_config()
@@ -400,6 +401,7 @@ def get_theme_css(config=None) -> str:
 		"builder/templates/includes/header_footer/theme_variables.html",
 		{
 			"theme": theme,
+			"shop_page": shop_page,
 			# //// Neoffice — a page rendered for a preview image or a PDF links no rendered route
 			# //// (neoffice-maintenance#1890): see the token stylesheet in theme_variables.html.
 			"for_preview": bool(getattr(getattr(frappe.local, "request", None), "for_preview", None)),
