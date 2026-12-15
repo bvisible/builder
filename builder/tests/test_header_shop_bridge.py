@@ -114,6 +114,14 @@ class TestHeaderShopBridge(unittest.TestCase):
 		self.assertIn('id="shop-sdk"', render_header(shop=SHOP, shop_page=False))
 		self.assertNotIn('id="shop-sdk"', render_header(shop=SHOP, shop_page=True))
 
+	def test_on_the_shops_pages_its_windows_open_over_the_bar(self):
+		# the shop's cart, search and sign-in windows sit at z-50: the bar (z-index 1000) must not stay above their veil
+		on_the_shop = render_header(shop=SHOP, shop_page=True)
+		elsewhere = render_header(shop=SHOP, shop_page=False)
+
+		self.assertIn(".site-header{z-index:40}", on_the_shop)
+		self.assertNotIn(".site-header{z-index:40}", elsewhere)
+
 	def test_the_bar_leaves_its_height_to_the_builders_own_token(self):
 		script = render_header(shop=SHOP).split("<script>")[-1]
 

@@ -3,6 +3,9 @@
    //// Config). First commit 2026-12-15. See builder/shop_bridge.py. #}
 {#- What the shop's pages already load is not loaded twice: `shop_page` is true when the shop renders the page. -#}
 {%- if shop.head_html and not shop_page -%}{{ shop.head_html }}{%- endif -%}
+{#- The shop's own windows (cart, search, sign-in) sit at z-50, under the bar's z-index of 1000: the bar would stay clear
+    above their veil. On the shop's pages the bar goes under them. -#}
+{%- if shop_page -%}<style>.site-header{z-index:40}</style>{%- endif -%}
 <script>
 	// The cart, the search and the account of the bar belong to the shop that serves the site.
 	// On the shop's own pages its windows open (events open-cart, open-search, open-auth, which
