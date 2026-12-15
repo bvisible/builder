@@ -12,8 +12,18 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def render_header(**context):
-	base = {"layout": "B", "menu_position": "center", "icons": frappe._dict(), "logo": None, "cta": None,
-	        "colors": {}, "menu_items": [], "sticky": 1, "header_style": "Frosted", "header_scroll": "Hide going down"}
+	base = {
+		"layout": "B",
+		"menu_position": "center",
+		"icons": frappe._dict(),
+		"logo": None,
+		"cta": None,
+		"colors": {},
+		"menu_items": [],
+		"sticky": 1,
+		"header_style": "Frosted",
+		"header_scroll": "Hide going down",
+	}
 	base.update(context)
 	return frappe.render_template("builder/templates/includes/header_footer/header.html", base)
 
@@ -84,3 +94,14 @@ class TestFrostedHeader(unittest.TestCase):
 		self.assertIn("y > (frosted ? 8 : 24)", script)
 		self.assertIn('if (frosted) mode = "Always visible";', script)
 		self.assertIn("!transparent && !frosted && mode", script)
+
+	def test_the_script_follows_a_body_that_scrolls_in_place_of_the_window(self):
+		"""A generated page puts overflow-x: hidden on html and body, which makes the BODY the scroller: window.scrollY
+		stays 0 and a scroll event does not bubble to window. The bar then never reacted (2026-12-15)."""
+		script = render_header().split("<script>")[-1]
+
+		self.assertIn("document.body.scrollTop", script)
+		self.assertIn(
+			'document.addEventListener("scroll", onScroll, { passive: true, capture: true })', script
+		)
+		self.assertNotIn('window.addEventListener("scroll"', script)

@@ -161,7 +161,20 @@
 		var TOLERANCE = 6; // below this a move is trackpad noise, not intent
 		var TOP_ZONE = 120; // near the top the bar always shows
 
-		var lastY = window.scrollY;
+		// //// Neoffice — the scroller is not always the window: a generated page puts overflow-x: hidden on html
+		// //// and body, which makes the BODY the scroller. window.scrollY then stays 0 and the scroll event does
+		// //// not bubble to window, so no preset reacted on such a page. Read the three, listen in the capture phase.
+		function pageTop() {
+			var d = document.documentElement;
+			return Math.max(window.scrollY || 0, d.scrollTop || 0, document.body ? document.body.scrollTop : 0);
+		}
+		function pageRoom() {
+			var d = document.documentElement;
+			var b = document.body;
+			return Math.max(0, d.scrollHeight - window.innerHeight, b ? b.scrollHeight - b.clientHeight : 0);
+		}
+
+		var lastY = pageTop();
 		var solid = false;
 		var hidden = false;
 		var compact = false;
@@ -172,8 +185,8 @@
 
 			// clamp: macOS rubber-banding reports positions past both ends,
 			// and a negative delta there reads as "scrolled up"
-			var max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-			var y = Math.min(Math.max(window.scrollY, 0), max);
+			var max = pageRoom();
+			var y = Math.min(Math.max(pageTop(), 0), max);
 			var delta = y - lastY;
 
 			if (transparent || frosted) {
@@ -219,6 +232,6 @@
 		}
 
 		apply();
-		window.addEventListener("scroll", onScroll, { passive: true });
+		document.addEventListener("scroll", onScroll, { passive: true, capture: true });
 	})();
 </script>
