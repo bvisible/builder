@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from frappe.tests.utils import FrappeTestCase
 
-from builder import empty_includes
+from builder import api, empty_includes
 from builder.site_ai import components
 from builder.site_ai.generators.page_generator import PageGenerator
 
@@ -30,6 +30,14 @@ def when_it_answers():
 
 def when_it_does_not():
 	return False
+
+
+def lists_two():
+	return [{"value": "", "label": "Every one"}, {"value": "a", "label": "A"}]
+
+
+def cannot_list():
+	raise RuntimeError("the app's list could not be read")
 
 
 def commera_declares(when="when_it_answers", apps=None):
@@ -117,3 +125,38 @@ class TestShopBlocksFollowCommera(FrappeTestCase):
 		hours = WEBSHOP["opening_hours"]
 		with installed("frappe", "builder"), declaring():
 			self.assertIs(empty_includes.include_has_data(hours), False)
+
+
+class TestThePanelIsGivenTheListedChoices(FrappeTestCase):
+	"""The editor's panel draws a list only for a parameter that comes with `choices`: one that names a function
+	that lists them (`choices_from`, like the shop's categories) must be given what that function lists."""
+
+	def param(self, source):
+		return api.translate_param(
+			{"name": "carousel_item_group", "type": "str", "default": "", "choices_from": source}
+		)
+
+	def test_a_parameter_that_names_a_source_is_given_its_choices(self):
+		self.assertEqual(self.param(f"{CHECKS}.lists_two")["choices"], lists_two())
+
+	def test_a_source_that_fails_leaves_a_free_text_and_costs_the_panel_nothing(self):
+		with patch("frappe.log_error") as log:
+			param = self.param(f"{CHECKS}.cannot_list")
+
+		self.assertNotIn("choices", param)
+		self.assertEqual(param["name"], "carousel_item_group")
+		log.assert_called_once()
+
+	def test_a_parameter_with_choices_of_its_own_is_as_before(self):
+		param = api.translate_param(
+			{
+				"name": "sort",
+				"type": "str",
+				"choices": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}],
+			}
+		)
+
+		self.assertEqual([c["value"] for c in param["choices"]], ["a", "b"])
+
+	def test_a_parameter_with_neither_stays_a_free_text(self):
+		self.assertNotIn("choices", api.translate_param({"name": "title", "type": "str"}))

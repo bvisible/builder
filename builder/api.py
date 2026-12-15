@@ -257,8 +257,17 @@ def translate_param(param: dict) -> dict:
 	if param.get("about"):
 		param["about"] = _(param["about"])
 	# //// Neoffice — choices as [{value, label}], the value untouched
-	if param.get("choices"):
-		param["choices"] = [{"value": c["value"], "label": _(c["label"])} for c in components.choices_of(param)]
+	# //// Neoffice — a parameter that names a function that lists them (`choices_from`: the shop's categories, the forms
+	# //// of the site) is given that list too: the panel draws a list only for a parameter with `choices`, and drew a
+	# //// free text for these, which the server then refused unless it matched a listed value to the letter. A source
+	# //// that fails leaves the box a free text, so one app's list never takes the whole panel down.
+	if param.get("choices") or param.get("choices_from"):
+		try:
+			param["choices"] = [
+				{"value": c["value"], "label": _(c["label"])} for c in components.choices_of(param)
+			]
+		except Exception:
+			frappe.log_error(f"Choices of {param['name']}"[:140], frappe.get_traceback())
 	return param
 
 
