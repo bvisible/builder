@@ -231,9 +231,9 @@
    "fieldname": "header_style",
    "fieldtype": "Select",
    "label": "Header style",
-   "options": "Classic\nFloating\nTransparent\nMinimal",
+   "options": "Classic\nFloating\nTransparent\nMinimal\nFrosted",
    "default": "Classic",
-   "description": "Classic: full-width bar. Floating: detached, rounded, above the content. Transparent: blends into the hero, solid once scrolled. Minimal: no background, no border."
+   "description": "Classic: full-width bar. Floating: detached, rounded, above the content. Transparent: blends into the hero, solid once scrolled. Minimal: no background, no border. Frosted: solid at the top, a blurred veil with a hairline once scrolled, shop name in capitals."
   },
   {
    "default": "1",

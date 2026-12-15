@@ -148,7 +148,10 @@
 
 		var mode = header.getAttribute("data-scroll") || "Hide going down";
 		var transparent = header.classList.contains("site-header--transparent");
-		if (!transparent && mode === "Always visible") return;
+		// //// Neoffice — Frosted veils from 8px and never hides (see header_styles.html)
+		var frosted = header.classList.contains("site-header--frosted");
+		if (frosted) mode = "Always visible";
+		if (!transparent && !frosted && mode === "Always visible") return;
 
 		// Hidden is a STATE, not a recomputation. The first version rebuilt it
 		// every frame from "are we moving down right now", so the moment a
@@ -173,8 +176,8 @@
 			var y = Math.min(Math.max(window.scrollY, 0), max);
 			var delta = y - lastY;
 
-			if (transparent) {
-				var nextSolid = y > 24;
+			if (transparent || frosted) {
+				var nextSolid = y > (frosted ? 8 : 24);
 				if (nextSolid !== solid) {
 					solid = nextSolid;
 					header.classList.toggle("is-solid", solid);
