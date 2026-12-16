@@ -1,0 +1,1 @@
+var e=[`menus`,`footer`,`appearance`,`pages`],t=t=>e.includes(t==null?``:t);function n(e){let[n,...r]=e.filter(Boolean);return t(n)?{tab:n,element:r.join(`/`)}:{tab:`menus`,element:``}}function r(e,t=``){return[e,...t.split(`/`).filter(Boolean)]}export{e as TABS,n as parsePath,r as pathFor};

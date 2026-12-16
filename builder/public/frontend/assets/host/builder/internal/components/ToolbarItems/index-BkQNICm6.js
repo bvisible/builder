@@ -1,0 +1,1 @@
+import{Mt as e}from"../../../../../BlockPropertySections~11-ByfxQL6D.js";export{e as toolbarItems};

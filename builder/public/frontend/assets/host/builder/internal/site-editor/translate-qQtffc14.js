@@ -1,0 +1,1 @@
+var e={};function t(t){e=t||{}}function n(t,n=[],r){return(r&&e[`${t}:${r}`]||e[t]||t).replace(/\{(\d+)\}/g,(e,t)=>{var r;return String((r=n[Number(t)])==null?e:r)})}export{n as __,t as setMessages};

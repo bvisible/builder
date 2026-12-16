@@ -1,1 +1,0 @@
-import{C as e}from"../../../../../LeftPanelTabs~46-azFDCzww.js";export{e as default};
