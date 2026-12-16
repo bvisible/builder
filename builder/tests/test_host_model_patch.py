@@ -12,7 +12,6 @@ from unittest.mock import MagicMock, patch
 import frappe
 
 from builder.ai.models import ModelRegistry
-from builder.builder.patches import enable_image_generation_where_the_host_has_it as images_patch
 from builder.builder.patches import use_the_host_model_for_site_generation as host_patch
 from builder.builder.patches import use_the_host_model_for_the_assistant as assistant_patch
 from builder.site_ai import managed
@@ -135,7 +134,7 @@ if __name__ == "__main__":
 	unittest.main()
 
 
-class TestThePatchesOfTheAssistantAndTheImages(unittest.TestCase):
+class TestThePatchOfTheAssistant(unittest.TestCase):
 	def run_assistant_patch(self, conf, providers_on):
 		with (
 			patch.object(frappe, "conf", frappe._dict(conf)),
@@ -159,37 +158,13 @@ class TestThePatchesOfTheAssistantAndTheImages(unittest.TestCase):
 	def test_no_route_no_assistant_change(self):
 		self.run_assistant_patch({}, []).assert_not_called()
 
-	def run_images_patch(self, conf):
-		with (
-			patch.object(frappe, "conf", frappe._dict(conf)),
-			patch.object(images_patch, "update_site_config") as update,
-		):
-			images_patch.execute()
-		return update
-
-	def test_the_flag_is_written_where_the_endpoint_is_and_the_flag_is_missing_or_zero(self):
-		endpoint = {"comfyui_url": "https://images/", "nora_api_key": "k"}
-		self.run_images_patch(endpoint).assert_called_once_with("image_generation_enabled", 1)
-		self.run_images_patch({**endpoint, "image_generation_enabled": 0}).assert_called_once_with(
-			"image_generation_enabled", 1
-		)
-		self.run_images_patch(
-			{"comfyui_url": "https://images/", "comfyui_api_key": "c"}
-		).assert_called_once_with("image_generation_enabled", 1)
-
-	def test_the_flag_is_left_alone_when_it_is_on_or_there_is_no_endpoint(self):
-		endpoint = {"comfyui_url": "https://images/", "nora_api_key": "k"}
-		self.run_images_patch({**endpoint, "image_generation_enabled": 1}).assert_not_called()
-		self.run_images_patch({"nora_api_key": "k"}).assert_not_called()
-		self.run_images_patch({"comfyui_url": "https://images/"}).assert_not_called()
-
-	def test_both_are_listed_in_the_post_model_sync_section(self):
+	def test_it_is_listed_in_the_post_model_sync_section(self):
 		root = os.path.dirname(os.path.dirname(__file__))
 		with open(os.path.join(root, "patches.txt")) as f:
 			section = f.read().split("[post_model_sync]")[1]
-		for name in ("use_the_host_model_for_the_assistant", "enable_image_generation_where_the_host_has_it"):
-			self.assertIn(f"builder.builder.patches.{name}", section)
-			self.assertTrue(os.path.exists(os.path.join(root, "builder", "patches", f"{name}.py")))
+		name = "use_the_host_model_for_the_assistant"
+		self.assertIn(f"builder.builder.patches.{name}", section)
+		self.assertTrue(os.path.exists(os.path.join(root, "builder", "patches", f"{name}.py")))
 
 
 class TestTheAssistantRunsOnTheHostModel(unittest.TestCase):

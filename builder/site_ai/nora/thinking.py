@@ -14,24 +14,25 @@ high or xhigh, read from `chat_template_kwargs`. Its two lanes are the same mode
 Neither lane carries on from a cut answer (the engine does not read `continue_final_message`): a page cut at the plain
 lane's 4 096 tokens is asked again, shorter.
 
-site_config `nora_site_thinking` says how hard the model thinks at each step:
+`SETTING` says how hard the model thinks at each step, at every site (no site_config key, 15.12.2026):
 
-    "low"                                                every step at that level
-    {"brief": "high", "plan": "high", "page": "off"}     step by step; a step left out stays as it was
+    {"brief": "high", "plan": "high", "page": "off"}
 
 A step with a level goes to the reasoning lane of the same model, with its level and the builder's family, so its
-answer has room, and the priority of work done in the background: "off" is that lane without thinking. Without the key, or on a model that is not the host's (Kimi,
-Claude…), nothing changes: the call goes where it went, as it went.
+answer has room, and the priority of work done in the background: "off" is that lane without thinking. On a model that
+is not the host's (Kimi, Claude…), or where the reasoning lane is not registered, nothing changes: the call goes where
+it went, as it went.
 """
 
 from __future__ import annotations
 
-import json
-
-import frappe
-
 STEPS = ("brief", "plan", "page")
 LEVELS = ("off", "low", "high", "xhigh")
+# Measured on the test instance with the reasoning lane's "site" ceiling of 12 000 tokens (2026-12-11): thinking at
+# "high" over the design brief and the site plan, and writing the pages on that lane without thinking, gave richer
+# sites than the plain lane, with no page cut at 4 096 tokens and written again shorter, for about a sixth more time.
+# Thinking over the pages too was slower and less sure of its words.
+SETTING = {"brief": "high", "plan": "high", "page": "off"}
 PLAIN_PREFIX = "nora"  # managed.NORA_ROUTE_PREFIX
 THINK_PREFIX = "nora-think"  # managed.NORA_JUDGE_LANES, the reasoning lane
 FAMILY = {"X-Nora-Family": "site"}  # what the reasoning lane's gate serves up to its "site" ceiling
@@ -39,20 +40,8 @@ PRIORITY = 20  # the box's convention for work done in the background: served af
 
 
 def level(step: str) -> str | None:
-	"""The level site_config names for `step`, or None when it names none (or one the model does not know)."""
-	try:
-		value = frappe.conf.get("nora_site_thinking")
-	except Exception:
-		return None
-	if isinstance(value, str) and value.strip().startswith("{"):
-		try:
-			value = json.loads(value)
-		except ValueError:
-			return None
-	if isinstance(value, dict):
-		value = value.get(step)
-	value = str(value or "").strip().lower()
-	return value if value in LEVELS else None
+	"""The level `SETTING` names for `step`, or None for a step it does not name."""
+	return SETTING.get(step)
 
 
 def route(step: str, model: str) -> tuple[str, dict]:

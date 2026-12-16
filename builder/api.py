@@ -562,12 +562,15 @@ def generate_one_image(prompt: str, width: int = 1024, height: int = 576) -> str
 def _image_backend_available() -> bool:
 	"""Is an image backend usable on this site?
 
-	ComfyUI must be explicitly pointed at a server; otherwise the legacy
-	generator has to be switched on in site_config.
+	ComfyUI must be explicitly pointed at a server (comfyui_url with its key). An OpenAI-compatible images endpoint
+	alone does not switch images on: the site keeps its placeholders.
 	"""
 	from builder.site_ai.generators import comfyui_client
 
-	return bool(comfyui_client.is_configured() or frappe.conf.get("image_generation_enabled"))
+	# //// Neoffice — no site_config flag any more (15.12.2026): the key image_generation_enabled was only ever written
+	# //// where ComfyUI is configured, which comfyui_client.is_configured() already says; the legacy OpenAI-compatible
+	# //// endpoint alone never switched images on, and still does not.
+	return bool(comfyui_client.is_configured())
 
 
 def _enqueue_image_generation(placeholder_images: list) -> str:

@@ -277,9 +277,10 @@ def get_image_settings() -> dict:
     local Ollama serving Flux, a gateway); ComfyUI has its own client.
     """
     conf = frappe.conf
-    enabled = conf.get("image_generation_enabled")
-    if enabled is None:
-        enabled = _studio_value("unpress_ai_image_enabled")
+    # //// Neoffice — `enabled` is what a person ticked in Builder Settings (unpress_ai_image_enabled) and nothing else:
+    # //// the site_config key image_generation_enabled is gone (15.12.2026). No caller gates on this value; whether a
+    # //// site makes images depends on ComfyUI being configured (builder.api._image_backend_available).
+    enabled = _studio_value("unpress_ai_image_enabled")
 
     base_url = (
         conf.get("image_base_url")

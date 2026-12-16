@@ -11,7 +11,7 @@ slot by section, slot type, orientation, quality and keyword overlap.
 
 Flux image generation (builder.api._generate_images_worker) stays as the
 fallback for slots no real photo fits. The matcher is fast (DB + block edits,
-no LLM/Flux call) and is NOT gated by the Flux `image_generation_enabled` flag.
+no LLM/Flux call) and needs no image backend.
 """
 
 import re

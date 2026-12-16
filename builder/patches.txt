@@ -49,7 +49,5 @@ builder.builder.patches.drop_legacy_ai_tables # //// Neoffice — the five table
 builder.builder.patches.rewire_connected_forms # //// Neoffice — the forms the assistant connected go through the site's one door (#1593, 2026-10-20)
 builder.builder.patches.use_the_host_model_for_site_generation # //// Neoffice — the local model writes the sites of every instance that holds the host's endpoint (2026-10-21)
 builder.builder.patches.use_the_host_model_for_the_assistant # //// Neoffice — the editor's assistant runs on the host's model where the host has one (2026-10-21)
-builder.builder.patches.enable_image_generation_where_the_host_has_it # //// Neoffice — the flag says what the endpoint already does (2026-10-21)
 builder.builder.patches.connected_forms_speak_the_page_language # //// Neoffice — a connected form's button words in the page's language (2026-11-18)
-builder.builder.patches.think_over_the_site_brief_and_plan_on_the_host # //// Neoffice — the host's model thinks over the brief and the plan of every site it writes (2026-12-11)
 builder.builder.patches.turn_on_the_neoffice_editor_extension # //// Neoffice — our editor extension (builder_plugins) ships off, as upstream makes every app plugin: the update turns it on (2026-12-11)

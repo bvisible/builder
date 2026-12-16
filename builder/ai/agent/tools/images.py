@@ -175,7 +175,7 @@ MAX_GENERATED = 2
 
 
 def image_generation_available() -> bool:
-	"""Whether this site can draw pictures (ComfyUI pointed at a server, or the legacy generator switched on)."""
+	"""Whether this site can draw pictures (ComfyUI pointed at a server)."""
 	from builder.api import _image_backend_available
 
 	try:

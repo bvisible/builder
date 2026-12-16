@@ -3109,7 +3109,7 @@ def build_site(ctx, spec: dict) -> str:
         logo_url = (frappe.utils.get_url() + logo_image) if logo_image and logo_image.startswith("/") else logo_image
         # the page model: the same Kimi as the chat on its highspeed serving, so the brief's
         # minute of reasoning becomes seconds
-        # //// Neoffice — the host's model thinks over the brief at the level site_config names (2026-12-11, thinking.route)
+        # //// Neoffice — the host's model thinks over the brief at the level thinking.SETTING names (2026-12-11, thinking.route)
         brief_model, brief_extra = thinking.route("brief", _page_model(ctx))
         brief, validation = BriefGenerator(provider="litellm", model=brief_model, config=settings, extra_params=brief_extra).generate_brief_with_validation(
             prompt=prompt,
@@ -3419,7 +3419,7 @@ def build_site(ctx, spec: dict) -> str:
                     # //// Neoffice — a first attempt cut at the provider's output ceiling is asked again for a
                     # //// more compact page; the second keeps what it gets (OutputCut, _stream_text)
                     with meter.kind(meter.WRITING):
-                        # //// Neoffice — and over the page at the level site_config names (2026-12-11, thinking.route)
+                        # //// Neoffice — and over the page at the level thinking.SETTING names (2026-12-11, thinking.route)
                         write_model, write_extra = thinking.route("page", page_model)
                         raw = _stream_text(ctx, write_model, messages, thinking.page_params(llm.TASK_PARAMS["complex"], write_extra), keep_cut=attempt == 1)
                     blocks, data_script = expand_page_yaml(BlockCodec.strip_fences(raw))

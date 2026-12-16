@@ -1,8 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent): how hard the host's model thinks at each step of a build.
 """The host's model (Qwen4-35B-A3B since 2026-12-04) thinks at the level a request names in `chat_template_kwargs`,
 but its plain lane forces thinking off on every request without tools: the "high" the page writer asked for never
-reached it (2026-12-11). site_config `nora_site_thinking` sends a step to the reasoning lane of the same model with
-a level and the builder's family (the lane's "site" ceiling); without the key nothing changes. No model is called."""
+reached it (2026-12-11). `thinking.SETTING` sends a step to the reasoning lane of the same model with a level and the
+builder's family (the lane's "site" ceiling), at every site: no site_config key says it (15.12.2026). No model is
+called."""
 
 import unittest
 from unittest.mock import patch
@@ -13,75 +14,64 @@ from builder.site_ai.nora import thinking
 from builder.site_ai.providers.litellm_provider import LiteLLMProvider
 
 REGISTERED = {"name": "nora-think/nora"}
-HOST = {"nora_site_model": "nora/nora"}
-LANES = ["Nora Vision", "Nora Think", "Nora Judge"]
 FAMILY = {"X-Nora-Family": "site"}
+# what site_config said before there was no key: none of it changes the setting any more
+OLD_KEY_VALUES = ("low", "", "off", {"brief": "off", "plan": "low", "page": "xhigh"}, '{"page": "xhigh"}')
 
 
-def conf(value=None):
-	"""site_config as a build reads it, with or without the key."""
-	return {} if value is None else {"nora_site_thinking": value}
+def lane_call(level):
+	"""What a step on the reasoning lane at `level` carries."""
+	return (
+		"nora-think/nora",
+		{
+			"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}, "priority": 20},
+			"extra_headers": FAMILY,
+		},
+	)
 
 
 class TestRoute(unittest.TestCase):
-	def route(self, value, step, model="nora/nora", registered=True):
+	def route(self, step, model="nora/nora", registered=True, conf=None):
+		"""One call of `step` on a site whose site_config is `conf` (nothing set by default)."""
 		with (
-			patch.object(frappe, "conf", conf(value)),
+			patch.object(frappe, "conf", {} if conf is None else conf),
 			patch("builder.ai.models.ModelRegistry.find", return_value=REGISTERED if registered else None),
 		):
 			return thinking.route(step, model)
 
-	def test_without_the_key_nothing_changes(self):
-		for step in thinking.STEPS:
-			self.assertEqual(self.route(None, step), ("nora/nora", {}))
+	def test_the_brief_and_the_plan_go_to_the_reasoning_lane_at_high(self):
+		self.assertEqual(self.route("brief"), lane_call("high"))
+		self.assertEqual(self.route("plan"), lane_call("high"))
 
-	def test_a_step_goes_to_the_reasoning_lane_with_its_level_and_the_family(self):
-		levels = {"brief": "high", "plan": "high", "page": "low"}
-		for step, level in levels.items():
-			self.assertEqual(
-				self.route(levels, step),
-				(
-					"nora-think/nora",
-					{
-						"extra_body": {"chat_template_kwargs": {"reasoning_effort": level}, "priority": 20},
-						"extra_headers": FAMILY,
-					},
-				),
-			)
+	def test_the_page_goes_to_the_reasoning_lane_with_thinking_off(self):
+		self.assertEqual(self.route("page"), lane_call("off"))
 
-	def test_off_is_the_reasoning_lane_without_thinking(self):
-		self.assertEqual(
-			self.route({"page": "off"}, "page"),
-			(
-				"nora-think/nora",
-				{
-					"extra_body": {"chat_template_kwargs": {"reasoning_effort": "off"}, "priority": 20},
-					"extra_headers": FAMILY,
-				},
-			),
-		)
+	def test_a_call_already_on_the_reasoning_lane_stays_there_at_the_same_level(self):
+		self.assertEqual(self.route("brief", model="nora-think/nora"), lane_call("high"))
 
-	def test_a_step_left_out_stays_on_its_lane(self):
-		self.assertEqual(self.route({"plan": "high"}, "page"), ("nora/nora", {}))
+	def test_the_level_of_a_step_is_the_setting_s(self):
+		self.assertEqual({step: thinking.level(step) for step in thinking.STEPS}, thinking.SETTING)
+		self.assertEqual(thinking.SETTING, {"brief": "high", "plan": "high", "page": "off"})
+		self.assertTrue(set(thinking.SETTING.values()) <= set(thinking.LEVELS))
 
-	def test_one_level_for_every_step(self):
-		for step in thinking.STEPS:
-			self.assertEqual(self.route("low", step)[0], "nora-think/nora")
+	def test_a_step_the_setting_does_not_name_stays_on_its_lane(self):
+		self.assertIsNone(thinking.level("review"))
+		self.assertEqual(self.route("review"), ("nora/nora", {}))
 
-	def test_unknown_levels_change_nothing(self):
-		for value in ("medium", "max", "", {"page": "loud"}):
-			self.assertEqual(self.route(value, "page"), ("nora/nora", {}), value)
-
-	def test_a_json_string_from_set_config_is_read(self):
-		self.assertEqual(self.route('{"page": "xhigh"}', "page")[0], "nora-think/nora")
-		self.assertEqual(self.route('{"page": ', "page"), ("nora/nora", {}))
+	def test_site_config_does_not_change_it(self):
+		for value in OLD_KEY_VALUES:
+			conf = {"nora_site_thinking": value}
+			self.assertEqual(self.route("brief", conf=conf), lane_call("high"), value)
+			self.assertEqual(self.route("page", conf=conf), lane_call("off"), value)
 
 	def test_a_model_that_is_not_the_hosts_is_left_alone(self):
 		for model in ("managed/kimi-k3", "openrouter/anthropic/claude-sonnet-5", "nora", ""):
-			self.assertEqual(self.route("high", "page", model=model), (model, {}), model)
+			for step in thinking.STEPS:
+				self.assertEqual(self.route(step, model=model), (model, {}), model)
 
 	def test_without_a_reasoning_lane_the_plain_lane_stays(self):
-		self.assertEqual(self.route("high", "page", registered=False), ("nora/nora", {}))
+		for step in thinking.STEPS:
+			self.assertEqual(self.route(step, registered=False), ("nora/nora", {}), step)
 
 
 class TestPageParams(unittest.TestCase):
@@ -124,70 +114,3 @@ class TestProviderParams(unittest.TestCase):
 		params = provider._params(None, 4000, json_mode=True)
 		self.assertEqual(params["extra_body"], extra["extra_body"])
 		self.assertEqual(params["extra_headers"], FAMILY)
-
-
-class TestThePatchNamesTheSettingOnce(unittest.TestCase):
-	"""An update names the measured setting on every instance whose sites the host's model writes (2026-12-11)."""
-
-	def run_patch(self, conf, providers_on=None):
-		from builder.builder.patches import think_over_the_site_brief_and_plan_on_the_host as thinking_patch
-
-		with (
-			patch.object(frappe, "conf", frappe._dict(conf)),
-			patch.object(
-				thinking_patch,
-				"sync_nora_providers",
-				return_value=LANES if providers_on is None else providers_on,
-			),
-			patch.object(thinking_patch, "update_site_config") as update,
-		):
-			thinking_patch.execute()
-		return update
-
-	def test_an_instance_written_by_the_host_thinks_over_the_brief_and_the_plan(self):
-		update = self.run_patch(dict(HOST))
-		update.assert_called_once_with("nora_site_thinking", {"brief": "high", "plan": "high", "page": "off"})
-
-	def test_the_setting_it_names_is_read_as_meant(self):
-		update = self.run_patch(dict(HOST))
-		written = update.call_args[0][1]
-		with (
-			patch.object(frappe, "conf", {"nora_site_thinking": written}),
-			patch("builder.ai.models.ModelRegistry.find", return_value=REGISTERED),
-		):
-			self.assertEqual(
-				thinking.route("plan", "nora/nora")[1]["extra_body"]["chat_template_kwargs"],
-				{"reasoning_effort": "high"},
-			)
-			self.assertEqual(
-				thinking.route("page", "nora/nora")[1]["extra_body"]["chat_template_kwargs"],
-				{"reasoning_effort": "off"},
-			)
-
-	def test_a_value_already_there_stays(self):
-		for value in ({"page": "low"}, "low", ""):
-			self.run_patch({**HOST, "nora_site_thinking": value}).assert_not_called()
-
-	def test_an_instance_not_written_by_the_host_is_left_alone(self):
-		for conf in ({}, {"nora_site_model": ""}, {"nora_site_model": "managed/kimi-k3"}):
-			self.run_patch(conf).assert_not_called()
-
-	def test_without_the_reasoning_lane_nothing_is_named(self):
-		self.run_patch(dict(HOST), ["Nora Vision", "Nora Judge"]).assert_not_called()
-
-	def test_it_runs_after_the_patch_that_names_the_host_model_and_its_module_exists(self):
-		import os
-
-		root = os.path.dirname(os.path.dirname(__file__))
-		with open(os.path.join(root, "patches.txt")) as f:
-			late = f.read().split("[post_model_sync]")[1]
-		name = "builder.builder.patches.think_over_the_site_brief_and_plan_on_the_host"
-		self.assertIn(name, late)
-		self.assertLess(
-			late.index("builder.builder.patches.use_the_host_model_for_site_generation"), late.index(name)
-		)
-		self.assertTrue(
-			os.path.exists(
-				os.path.join(root, "builder", "patches", "think_over_the_site_brief_and_plan_on_the_host.py")
-			)
-		)

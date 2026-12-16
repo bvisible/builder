@@ -335,7 +335,7 @@ def plan_site(model: str, site: dict, brief, pages: list[dict], includes_by_rout
     from builder.site_ai.providers import get_provider
 
     try:
-        # //// Neoffice — the host's model thinks over the plan at the level site_config names (2026-12-11, thinking.route)
+        # //// Neoffice — the host's model thinks over the plan at the level thinking.SETTING names (2026-12-11, thinking.route)
         model, extra = thinking.route("plan", model)
         llm = get_provider("litellm", model=model, temperature=0.7, timeout=900, extra_params=extra)
         images = []
