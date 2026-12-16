@@ -14668,3 +14668,448 @@ msgstr "{0} brouillons"
 msgctxt "Articles"
 msgid "{0} published"
 msgstr "{0} publiés"
+
+#: frontend/src/site-editor/AppearanceTab.vue:102
+msgid "A button"
+msgstr "Un bouton"
+
+#: builder/site_editor/appearance.py:58
+msgid "A colour is written like #2f4a3a."
+msgstr "Une couleur s'écrit comme #2f4a3a."
+
+#: frontend/src/site-editor/AppearanceTab.vue:103
+msgid "A link"
+msgstr "Un lien"
+
+#: builder/builder/doctype/site_menu/site_menu.py:58
+#, python-brace-format
+msgid "A menu holds {0} levels of entries."
+msgstr "Un menu comporte {0} niveaux d'entrées au maximum."
+
+#: frontend/src/site-editor/AppearanceTab.vue:101
+msgid "A paragraph of text, as your visitors will read it."
+msgstr "Un paragraphe de texte, tel que vos visiteurs le liront."
+
+#: frontend/src/site-editor/PagesTab.vue:52
+msgid "A shop shows them at the bottom of every page."
+msgstr "Une boutique les affiche en bas de chaque page."
+
+#: builder/site_editor/appearance.py:66
+msgid "A social network address starts with https://."
+msgstr "Une adresse de réseau social commence par https://."
+
+#: builder/site_editor/rich_text.py:70
+#, python-format
+msgid "A text cannot hold two curly brackets in a row, nor a curly bracket followed by % or #."
+msgstr "Un texte ne peut pas contenir deux accolades à la suite, ni une accolade suivie de % ou de #."
+
+#: frontend/src/site-editor/AppearanceTab.vue:100
+msgid "A title of your site"
+msgstr "Un titre de votre site"
+
+#: frontend/src/site-editor/App.vue:60
+msgid "About, contact, legal notices and sales terms."
+msgstr "À propos, contact, mentions légales et conditions de vente."
+
+#: frontend/src/site-editor/FooterTab.vue:91
+msgid "Add a column"
+msgstr "Ajouter une colonne"
+
+#: frontend/src/site-editor/MenusTab.vue:125
+msgid "Add an entry"
+msgstr "Ajouter une entrée"
+
+#: frontend/src/site-editor/MenusTab.vue:108
+msgid "Add an entry under it"
+msgstr "Ajouter une entrée dessous"
+
+#: frontend/src/site-editor/PageEditor.vue:87
+msgid "Add to a menu"
+msgstr "Ajouter à un menu"
+
+#: frontend/src/site-editor/RichText.vue:23
+msgid "Address of the link"
+msgstr "Adresse du lien"
+
+#: frontend/src/site-editor/PageEditor.vue:28
+msgid "All the pages"
+msgstr "Toutes les pages"
+
+#: frontend/src/site-editor/LinkPicker.vue:37
+msgid "Also"
+msgstr "Également"
+
+#: builder/site_editor/pages.py:278
+msgid "An address holds letters without accents, numbers and hyphens, like delivery-and-returns."
+msgstr "Une adresse ne contient que des lettres sans accents, des chiffres et des tirets, comme livraison-et-retours."
+
+#: builder/site_editor/pages.py:281
+msgid "Another page already answers at this address."
+msgstr "Une autre page répond déjà à cette adresse."
+
+#: frontend/src/site-editor/MenusTab.vue:204
+msgid "Bottom of every page"
+msgstr "Bas de chaque page"
+
+#: frontend/src/site-editor/PageEditor.vue:54
+msgid "Changes not yet published."
+msgstr "Modifications non encore publiées."
+
+#: frontend/src/site-editor/PageEditor.vue:64
+msgid "Changing them here changes them wherever the ERP prints them, at once."
+msgstr "Les modifier ici les modifie partout où l'ERP les imprime, immédiatement."
+
+#: frontend/src/site-editor/PagesTab.vue:31
+msgid "Choose the kind of page"
+msgstr "Choisir le type de page"
+
+#. Description of the 'Header style' (Select) field in DocType 'Website Header
+#. Footer Config'
+#. Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:238
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:246
+msgid "Classic: full-width bar. Floating: detached, rounded, above the content. Transparent: blends into the hero, solid once scrolled. Minimal: no background, no border. Frosted: solid at the top, a blurred veil with a hairline once scrolled, shop name in capitals."
+msgstr "Classic : barre pleine largeur. Floating : détachée, arrondie, au-dessus du contenu. Transparent : se fond dans la bannière d'accueil, puis devient plein au défilement. Minimal : sans fond ni bordure. Frosted : plein en haut, voile flouté avec un filet fin au défilement, nom de la boutique en capitales."
+
+#: builder/templates/includes/header_footer/header.html:108
+msgid "Close menu"
+msgstr "Fermer le menu"
+
+#: frontend/src/site-editor/PagesTab.vue:54
+msgid "Complete them"
+msgstr "Les compléter"
+
+#: frontend/src/site-editor/PageEditor.vue:60
+msgid "Conditions of the ERP"
+msgstr "Conditions de l'ERP"
+
+#: frontend/src/site-editor/FooterTab.vue:121
+msgid "Copyright line"
+msgstr "Ligne de copyright"
+
+#: frontend/src/site-editor/MenusTab.vue:24
+msgid "Create a menu"
+msgstr "Créer un menu"
+
+#. Option for the 'Page Nature' (Select) field in DocType 'Builder Page'
+#: builder/builder/doctype/builder_page/builder_page.json:222
+msgid "Designed"
+msgstr "Conçue"
+
+#: frontend/src/site-editor/EntryDrawer.vue:44
+msgid "Direct link to this entry"
+msgstr "Lien direct vers cette entrée"
+
+#: frontend/src/site-editor/MenusTab.vue:131
+msgid "Direct link to this menu"
+msgstr "Lien direct vers ce menu"
+
+#: frontend/src/components/Settings/GlobalTheme.vue:343
+msgid "Edit the columns"
+msgstr "Modifier les colonnes"
+
+#. Label of a Data field in DocType 'Site Menu'
+#: builder/builder/doctype/site_menu/site_menu.json:78
+#: builder/site_menu/link_types.py:42
+#: frontend/src/site-editor/LinkPicker.vue:40
+msgid "External address"
+msgstr "Adresse externe"
+
+#. Label of a Link field in DocType 'Website Header Footer Config'
+#. Label of a Link field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:816
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:828
+msgid "Footer menu (tree)"
+msgstr "Menu du pied de page (arborescence)"
+
+#. Option for the 'Header style' (Select) field in DocType 'Website Header
+#. Footer Config'
+#. Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:236
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:250
+msgid "Frosted"
+msgstr "Verre dépoli"
+
+#: builder/site_editor/menus.py:85
+msgid "Give this entry a name."
+msgstr "Donnez un nom à cette entrée."
+
+#: builder/site_editor/menus.py:141
+msgid "Give this menu a name."
+msgstr "Donnez un nom à ce menu."
+
+#: builder/site_editor/pages.py:269
+msgid "Give this page a title."
+msgstr "Donnez un titre à cette page."
+
+#. Label of a Link field in DocType 'Website Header Footer Config'
+#. Label of a Link field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:478
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:490
+msgid "Header menu"
+msgstr "Menu de l'en-tête"
+
+#: frontend/src/site-editor/MenusTab.vue:202
+msgid "Header of the site"
+msgstr "En-tête du site"
+
+#: frontend/src/site-editor/App.vue:59
+msgid "Information pages"
+msgstr "Pages d'information"
+
+#: frontend/src/site-editor/PageEditor.vue:98
+msgid "Lay it out in the Builder"
+msgstr "Mettre en forme dans Builder"
+
+#: frontend/src/site-editor/FooterTab.vue:133
+msgid "Legal links, added by themselves"
+msgstr "Liens légaux ajoutés automatiquement"
+
+#. Label of a Select field in DocType 'Builder Page'
+#: builder/builder/doctype/builder_page/builder_page.json:228
+msgid "Legal Type"
+msgstr "Type juridique"
+
+#. Label of a Data field in DocType 'Site Menu'
+#: builder/builder/doctype/site_menu/site_menu.json:73
+msgid "Linked record"
+msgstr "Fiche liée"
+
+#: frontend/src/site-editor/FooterTab.vue:109
+msgid "Links of the footer"
+msgstr "Liens du pied de page"
+
+#: frontend/src/components/Settings/GlobalTheme.vue:266
+msgid "Menus and their sub-menus are edited in the site editor."
+msgstr "Les menus et leurs sous-menus se modifient dans l'éditeur du site."
+
+#: frontend/src/site-editor/MenusTab.vue:45
+msgid "Name of the menu"
+msgstr "Nom du menu"
+
+#: frontend/src/site-editor/EntryDrawer.vue:8
+msgid "New entry"
+msgstr "Nouvelle entrée"
+
+#: frontend/src/site-editor/PagesTab.vue:86
+msgid "No information page yet."
+msgstr "Aucune page d'information pour l'instant."
+
+#: frontend/src/site-editor/FooterTab.vue:136
+msgid "No legal page is published yet."
+msgstr "Aucune page légale n'est encore publiée."
+
+#: frontend/src/site-editor/LinkPicker.vue:44
+#: frontend/src/site-editor/LinkPicker.vue:88
+msgid "No link (a heading)"
+msgstr "Aucun lien (un titre)"
+
+#: frontend/src/site-editor/PageEditor.vue:82
+#: frontend/src/site-editor/PagesTab.vue:172
+msgid "Online checkout"
+msgstr "Validation de la commande"
+
+#. Label of a Select field in DocType 'Builder Page'
+#: builder/builder/doctype/builder_page/builder_page.json:221
+msgid "Page Nature"
+msgstr "Nature de la page"
+
+#: frontend/src/site-editor/App.vue:12
+msgid "Parts of the site"
+msgstr "Parties du site"
+
+#: frontend/src/site-editor/AppearanceTab.vue:87
+msgid "Preview: pages and shop read the same settings"
+msgstr "Aperçu : les pages et la boutique lisent les mêmes réglages"
+
+#: frontend/src/site-editor/MenusTab.vue:57
+msgid "Really remove this menu?"
+msgstr "Voulez-vous vraiment supprimer ce menu ?"
+
+#: frontend/src/site-editor/EntryDrawer.vue:23
+msgid "Remove it and what is under it?"
+msgstr "Supprimer cette entrée et ce qui se trouve dessous ?"
+
+#: frontend/src/site-editor/EntryDrawer.vue:23
+msgid "Remove this entry"
+msgstr "Supprimer cette entrée"
+
+#: frontend/src/site-editor/MenusTab.vue:57
+msgid "Remove this menu"
+msgstr "Supprimer ce menu"
+
+#. Option for the 'Legal Type' (Select) field in DocType 'Builder Page'
+#: builder/builder/doctype/builder_page/builder_page.json:229
+#: frontend/src/site-editor/PagesTab.vue:167
+msgid "Returns and refunds"
+msgstr "Retours et remboursements"
+
+#: frontend/src/site-editor/EntryDrawer.vue:49
+msgid "Save the entry"
+msgstr "Enregistrer l'entrée"
+
+#: frontend/src/site-editor/LinkPicker.vue:19
+msgid "Search a page, a product…"
+msgstr "Rechercher une page, un produit…"
+
+#: frontend/src/site-editor/FooterTab.vue:117
+msgid "Sentence under the logo"
+msgstr "Phrase sous le logo"
+
+#: builder/templates/includes/header_footer/macros.html:28
+#: frontend/src/site-editor/MenusTab.vue:80
+#, python-brace-format
+msgid "Show the entries under {0}"
+msgstr "Afficher les entrées sous {0}"
+
+#: frontend/src/site-editor/EntryDrawer.vue:36
+msgid "Shown on the site"
+msgstr "Affiché sur le site"
+
+#: frontend/src/site-editor/AppearanceTab.vue:79
+#: frontend/src/site-editor/FooterTab.vue:129
+msgid "Social networks"
+msgstr "Réseaux sociaux"
+
+#: frontend/src/site-editor/PageEditor.vue:58
+#: frontend/src/site-editor/PageEditor.vue:59
+msgid "Source of the text"
+msgstr "Source du texte"
+
+#: frontend/src/site-editor/PageEditor.vue:14
+msgid "Take it off the site"
+msgstr "Retirer du site"
+
+#: frontend/src/site-editor/RichText.vue:5
+msgid "Text formatting"
+msgstr "Mise en forme du texte"
+
+#: frontend/src/site-editor/PageEditor.vue:61
+msgid "Text of this page"
+msgstr "Texte de cette page"
+
+#: frontend/src/site-editor/App.vue:51
+msgid "The columns and links at the bottom of every page."
+msgstr "Les colonnes et liens en bas de chaque page."
+
+#: frontend/src/site-editor/App.vue:50
+msgid "The links at the top of your site."
+msgstr "Les liens en haut de votre site."
+
+#: frontend/src/site-editor/FooterTab.vue:48
+msgid "The menu of the footer: the same editor as the other menus."
+msgstr "Le menu du pied de page : le même éditeur que pour les autres menus."
+
+#: frontend/src/site-editor/PagesTab.vue:118
+msgid "The other pages of your site are drawn in the Builder."
+msgstr "Les autres pages de votre site sont mises en forme dans Builder."
+
+#: frontend/src/components/SiteEditorHost.vue:7
+msgid "The site editor could not open. Reload the page."
+msgstr "L'éditeur de site n'a pas pu s'ouvrir. Rechargez la page."
+
+#: builder/site_editor/menus.py:151
+msgid "The site shows this menu. Choose another one first."
+msgstr "Le site affiche ce menu. Choisissez d'abord un autre menu."
+
+#: builder/site_editor/pages.py:191
+msgid "There are no sales terms to show on this page."
+msgstr "Aucune condition de vente à afficher sur cette page."
+
+#: builder/site_editor/pages.py:309
+msgid "These conditions are edited in the ERP: the simple editor would lose a part of them."
+msgstr "Ces conditions se modifient dans l'ERP : l'éditeur simple en perdrait une partie."
+
+#: frontend/src/site-editor/PageEditor.vue:37
+msgid "These conditions hold formatting the simple editor would lose: change them in the ERP."
+msgstr "Ces conditions contiennent une mise en forme que l'éditeur simple perdrait : modifiez-les dans l'ERP."
+
+#: builder/builder/doctype/site_menu/site_menu.py:51
+msgid "This address cannot be used for a link."
+msgstr "Cette adresse ne peut pas servir de lien."
+
+#: builder/site_editor/appearance.py:60 builder/site_editor/appearance.py:88
+#: builder/site_editor/footer.py:60
+msgid "This choice does not exist."
+msgstr "Ce choix n'existe pas."
+
+#: frontend/src/site-editor/index.ts:37
+msgid "This did not work. Try again."
+msgstr "Cela n'a pas fonctionné. Réessayez."
+
+#: builder/site_editor/menus.py:210 builder/site_editor/menus.py:215
+msgid "This entry is not in this menu."
+msgstr "Cette entrée ne figure pas dans ce menu."
+
+#: builder/site_editor/menus.py:89
+msgid "This kind of link does not exist on this site."
+msgstr "Ce type de lien n'existe pas sur ce site."
+
+#: builder/site_editor/pages.py:158
+msgid "This kind of page does not exist."
+msgstr "Ce type de page n'existe pas."
+
+#: builder/site_editor/menus.py:203
+msgid "This menu does not exist."
+msgstr "Ce menu n'existe pas."
+
+#: builder/site_editor/pages.py:186 builder/site_editor/pages.py:240
+#: frontend/src/site-editor/PageEditor.vue:43
+msgid "This page is laid out in the Builder."
+msgstr "Cette page est mise en forme dans Builder."
+
+#. Label of a Data field in DocType 'Site Menu'
+#: builder/builder/doctype/site_menu/site_menu.json:68
+msgid "Type of link"
+msgstr "Type de lien"
+
+#: builder/site_editor/appearance.py:77
+msgid "Upload the logo as a public file."
+msgstr "Téléversez le logo comme fichier public."
+
+#. Description of the 'Footer menu (tree)' (Link) field in DocType 'Website
+#. Header Footer Config'
+#. Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:818
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:830
+msgid "When set, the footer's columns come from this menu instead of the list above."
+msgstr "Lorsqu'il est renseigné, les colonnes du pied de page viennent de ce menu plutôt que de la liste ci-dessus."
+
+#. Description of the 'Header menu' (Link) field in DocType 'Website Header
+#. Footer Config'
+#. Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:480
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:492
+msgid "When set, the header shows this menu instead of the list above."
+msgstr "Lorsqu'il est renseigné, l'en-tête affiche ce menu plutôt que la liste ci-dessus."
+
+#: frontend/src/site-editor/PageEditor.vue:74
+#: frontend/src/site-editor/PagesTab.vue:93
+msgid "Where it appears"
+msgstr "Où elle apparaît"
+
+#: frontend/src/site-editor/PagesTab.vue:74
+msgid "Which pages"
+msgstr "Quelles pages"
+
+#: builder/site_editor/permissions.py:18
+msgid "You are not allowed to edit the site."
+msgstr "Vous n'êtes pas autorisé à modifier le site."
+
+#: frontend/src/site-editor/App.vue:55
+msgid "Your logo, colours and fonts, on your whole site."
+msgstr "Votre logo, vos couleurs et vos polices, sur tout votre site."
+
+#: frontend/src/site-editor/PagesTab.vue:51
+msgid "Your sales terms are not published."
+msgstr "Vos conditions de vente ne sont pas publiées."
+
+#: frontend/src/site-editor/MenusTab.vue:55
+#, python-brace-format
+msgid "{0} levels at most"
+msgstr "{0} niveaux au maximum"
+
+#: frontend/src/site-editor/MenusTab.vue:208
+#, python-brace-format
+msgid "{0} no longer online"
+msgstr "{0} n'est plus en ligne"

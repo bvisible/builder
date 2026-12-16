@@ -211,6 +211,7 @@ markers.** At a merge, rebuild rather than resolve.
 | `builder/public/reset.css` | written from `frontend/src/reset.css` by `yarn build:reset` (minified, and `scripts/strip-css-comments.js` strips every comment): the marker lives in the source |
 | `builder/www/_builder.html` | the SPA shell vite rewrites from `frontend/index.html` at every build: a marker written in it is gone at the next one (`4d66cb31`) |
 | `builder/public/builder_plugins/**` | our editor extension as CI builds it from `builder/neoffice_editor` (minified `main.js`, its chunks, the manifest and icon the SDK copies): the markers live in the sources (2026-12-11) |
+| `builder/public/site_editor/site-editor.js` | the site editor as CI builds it from `frontend/src/site-editor` (one minified file): the markers live in the sources (2026-12-16) |
 | `frontend/components.d.ts` | written by `unplugin-vue-components` at every build: its only divergence is the list of the `.vue` files we added, and a marker written in it is wiped by the next `vite` run (2026-09-16) |
 
 ### Binaries and translations (no comment syntax, not flagged by the checker)
