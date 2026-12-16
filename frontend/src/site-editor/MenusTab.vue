@@ -206,7 +206,8 @@ const placeOf = (shown: string | null) =>
 const target = (entry: Entry) => {
 	if (!entry.link_type) return __("Heading");
 	if (!entry.url) return __("{0} no longer online", [entry.kind_label]);
-	return `${entry.kind_label} · ${entry.link_label || entry.url}`;
+	const opens = `${entry.kind_label} · ${entry.link_label || entry.url}`;
+	return entry.branch_label ? `${opens} · ${entry.branch_label}` : opens;
 };
 
 async function attempt(work: () => Promise<void>) {

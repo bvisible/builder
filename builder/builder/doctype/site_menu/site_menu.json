@@ -15,6 +15,7 @@
   "link_type",
   "link_value",
   "link_url",
+  "with_branch",
   "open_in_new_tab",
   "icon",
   "tree_section",
@@ -78,6 +79,12 @@
    "label": "External address"
   },
   {
+   "default": "0",
+   "fieldname": "with_branch",
+   "fieldtype": "Check",
+   "label": "Show what it contains"
+  },
+  {
    "fieldname": "open_in_new_tab",
    "fieldtype": "Check",
    "label": "Open in a new tab"
@@ -126,7 +133,7 @@
  ],
  "is_tree": 1,
  "links": [],
- "modified": "2026-12-16 18:00:00.000000",
+ "modified": "2026-12-16 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "Builder",
  "name": "Site Menu",

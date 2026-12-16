@@ -46,6 +46,11 @@
 			</div>
 		</template>
 
+		<label v-if="!open && offered" class="nse-switch">
+			<span>{{ offered }}</span>
+			<input type="checkbox" role="switch" :checked="!!modelValue.with_branch" @change="held" />
+		</label>
+
 		<input
 			v-if="!open && modelValue.link_type === 'url'"
 			class="nse-input"
@@ -62,6 +67,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { Call } from "./api";
 import Icon from "./Icon.vue";
 import { iconOf } from "./kinds";
+import { branchOffered, type Group } from "./model";
 import { __ } from "./translate";
 
 export type Link = {
@@ -69,8 +75,8 @@ export type Link = {
 	link_value: string | null;
 	link_url: string | null;
 	link_label: string;
+	with_branch: number;
 };
-type Group = { kind: string; label: string; items: { value: string; label: string }[] };
 
 const props = defineProps<{ modelValue: Link; call: Call; site: string }>();
 const emit = defineEmits<{ "update:modelValue": [Link] }>();
@@ -82,6 +88,7 @@ const search = ref<HTMLInputElement>();
 let waiting: number | undefined;
 
 const records = computed(() => groups.value.filter((group) => group.items.length));
+const offered = computed(() => branchOffered(groups.value, props.modelValue.link_type));
 const takesAddress = computed(() => groups.value.some((group) => group.kind === "url"));
 const chosenKind = computed(() => {
 	const kind = props.modelValue.link_type;
@@ -96,14 +103,33 @@ async function load() {
 	});
 }
 
+// a record that holds others shows them unless switched off: the ERP's tree is what a shop's menu says
 function pick(kind: string, value: string | null, label: string) {
-	emit("update:modelValue", { link_type: kind, link_value: value, link_url: null, link_label: label });
+	const with_branch = branchOffered(groups.value, kind) ? 1 : 0;
+	emit("update:modelValue", {
+		link_type: kind,
+		link_value: value,
+		link_url: null,
+		link_label: label,
+		with_branch,
+	});
 	open.value = false;
 }
 
 function address() {
-	emit("update:modelValue", { link_type: "url", link_value: null, link_url: "", link_label: "" });
+	emit("update:modelValue", {
+		link_type: "url",
+		link_value: null,
+		link_url: "",
+		link_label: "",
+		with_branch: 0,
+	});
 	open.value = false;
+}
+
+function held(event: Event) {
+	const with_branch = (event.target as HTMLInputElement).checked ? 1 : 0;
+	emit("update:modelValue", { ...props.modelValue, with_branch });
 }
 
 function typed(event: Event) {

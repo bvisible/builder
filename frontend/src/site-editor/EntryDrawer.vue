@@ -84,6 +84,7 @@ const link = ref<Link>({
 	link_value: props.entry?.link_value ?? null,
 	link_url: props.entry?.link_url ?? null,
 	link_label: props.entry?.link_label ?? "",
+	with_branch: props.entry?.with_branch ?? 0,
 });
 const shown = ref(props.entry ? !!props.entry.enabled : true);
 const newTab = ref(!!props.entry?.open_in_new_tab);
@@ -106,7 +107,7 @@ async function run(method: string, args: Record<string, unknown>) {
 }
 
 function save() {
-	const { link_type, link_value, link_url } = link.value;
+	const { link_type, link_value, link_url, with_branch } = link.value;
 	run("save_entry", {
 		menu: props.menu,
 		parent: props.parent,
@@ -118,6 +119,7 @@ function save() {
 			link_type,
 			link_value,
 			link_url,
+			with_branch,
 		},
 	});
 }

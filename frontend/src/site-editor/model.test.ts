@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). Where an entry of a menu may be dropped, and how the tree is drawn.
 import { describe, expect, it } from "vitest";
-import { dropTarget, flatten, type Entry } from "./model";
+import { branchOffered, dropTarget, flatten, type Entry } from "./model";
 
 const entry = (name: string, children: Entry[] = []): Entry => ({
 	name,
@@ -16,7 +16,11 @@ const entry = (name: string, children: Entry[] = []): Entry => ({
 	children,
 });
 
-const menu = () => [entry("home"), entry("products", [entry("new"), entry("drinks", [entry("hot")])]), entry("contact")];
+const menu = () => [
+	entry("home"),
+	entry("products", [entry("new"), entry("drinks", [entry("hot")])]),
+	entry("contact"),
+];
 
 describe("flatten", () => {
 	it("lists the entries in reading order with their level and place", () => {
@@ -62,5 +66,18 @@ describe("dropTarget", () => {
 		// drinks holds one level: under `new` (level 2) it would reach a fourth
 		expect(dropTarget(rows(), "drinks", "new", "inside", 3)).toBeNull();
 		expect(dropTarget(rows(), "drinks", "home", "inside", 3)).toEqual({ parent: "home", index: 0 });
+	});
+});
+
+describe("branchOffered", () => {
+	const groups = [
+		{ kind: "category", label: "Category", branch_label: "Show its subcategories", items: [] },
+		{ kind: "page", label: "Page", items: [] },
+	];
+
+	it("offers to show what it contains only for a kind that holds others", () => {
+		expect(branchOffered(groups, "category")).toBe("Show its subcategories");
+		expect(branchOffered(groups, "page")).toBe("");
+		expect(branchOffered(groups, "")).toBe("");
 	});
 });

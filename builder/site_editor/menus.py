@@ -10,7 +10,7 @@ from builder.site_menu import MAX_DEPTH, changed, link_types, migrate, tree
 CONFIG = "Website Header Footer Config"
 VARIANT = "Website Header Footer Variant"
 SHOWN = (("header_menu", "header"), ("footer_menu", "footer"))
-WRITABLE = ("title", "enabled", "link_type", "link_value", "link_url", "open_in_new_tab")
+WRITABLE = ("title", "enabled", "link_type", "link_value", "link_url", "open_in_new_tab", "with_branch")
 
 
 @frappe.whitelist(methods=["POST"])
@@ -57,6 +57,8 @@ def read(menu: str) -> dict:
 			"link_value": row.link_value,
 			"link_url": row.link_url,
 			"open_in_new_tab": row.open_in_new_tab,
+			"with_branch": row.with_branch,
+			"branch_label": kinds.get(row.link_type, {}).get("branch_label", "") if row.with_branch else "",
 			"kind_label": kinds.get(row.link_type, {}).get("label", ""),
 			"link_label": names.get(row.name, ""),
 			"url": addresses.get(row.name, ""),
@@ -85,8 +87,11 @@ def save_entry(menu: str, parent: str, values: dict | str, name: str | None = No
 		frappe.throw(_("Give this entry a name."))
 
 	kind = fields.get("link_type") or None
-	if kind and kind not in link_types.kinds():
+	kinds = link_types.kinds()
+	if kind and kind not in kinds:
 		frappe.throw(_("This kind of link does not exist on this site."))
+	if not kinds.get(kind, {}).get("branch"):
+		fields["with_branch"] = 0
 	fields["link_type"] = kind
 	fields["link_url"] = fields.get("link_url") if kind == link_types.URL else None
 	fields["link_value"] = fields.get("link_value") if kind and kind != link_types.URL else None
@@ -164,6 +169,7 @@ def link_choices(text: str = "", profile: str | None = None) -> list:
 			{
 				"kind": kind,
 				"label": declared["label"],
+				"branch_label": declared.get("branch_label", ""),
 				"items": search((text or "").strip(), profile or None) if search else [],
 			}
 		)

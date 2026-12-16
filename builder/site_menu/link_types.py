@@ -29,6 +29,11 @@ def kinds() -> dict:
 
 	``resolve(values)`` gives ``{value: address}`` for the values that still lead somewhere, ``names(values)``
 	``{value: what a person calls it}``, ``search(text, website_profile)`` the records to offer in the editor.
+
+	Two more for records that can be switched off or hold others, as a shop's categories: ``hidden(values)``
+	gives ``{value: True}`` for those whose entry leaves the menu with what is under it, ``branch(values)``
+	``{value: [{"value", "label", "url", "children"}]}``, in the records' own order, offered in the editor under
+	``branch_label``.
 	"""
 	found = {}
 	for path in frappe.get_hooks(HOOK):
@@ -124,6 +129,16 @@ def addresses(rows: list) -> dict:
 def names(rows: list) -> dict:
 	"""``{entry name: what it opens, in words}``: the page's title, the product's name, the address itself."""
 	return asked(rows, "names")
+
+
+def hidden(rows: list) -> set:
+	"""The entries whose record is switched off."""
+	return set(asked(rows, "hidden"))
+
+
+def branches(rows: list) -> dict:
+	"""``{entry name: what its record holds}`` for the entries that show it."""
+	return asked([row for row in rows if row.get("with_branch")], "branch")
 
 
 def asked(rows: list, question: str) -> dict:

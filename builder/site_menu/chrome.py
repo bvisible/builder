@@ -20,6 +20,7 @@ ENTRY_FIELDS = (
 	"link_value",
 	"link_url",
 	"open_in_new_tab",
+	"with_branch",
 	"icon",
 )
 ROW_IDENTITY = {

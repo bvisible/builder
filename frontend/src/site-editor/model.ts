@@ -8,6 +8,10 @@ export type Entry = {
 	link_value: string | null;
 	link_url: string | null;
 	open_in_new_tab: number;
+	/** shows what the record it opens contains (a category's subcategories), read at each display */
+	with_branch?: number;
+	/** what the menu says of such an entry, empty otherwise */
+	branch_label?: string;
 	kind_label: string;
 	link_label: string;
 	url: string;
@@ -24,6 +28,19 @@ export type Row = {
 };
 
 export type Side = "before" | "after" | "inside";
+
+/** A kind of link as the server offers it, with the records that match the search. */
+export type Group = {
+	kind: string;
+	label: string;
+	/** how to say "show what it contains", for a kind whose records hold others */
+	branch_label?: string;
+	items: { value: string; label: string }[];
+};
+
+export function branchOffered(groups: Group[], kind: string): string {
+	return groups.find((group) => group.kind === kind)?.branch_label || "";
+}
 
 export function flatten(entries: Entry[], parent: string, folded: Set<string>, level = 1): Row[] {
 	return entries.flatMap((entry, index) => [

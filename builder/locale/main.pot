@@ -14392,3 +14392,8 @@ msgstr ""
 msgctxt "Pages filter"
 msgid "Published"
 msgstr ""
+
+#. Label of the with_branch (Check) field in DocType 'Site Menu'
+#: builder/builder/doctype/site_menu/site_menu.json
+msgid "Show what it contains"
+msgstr ""

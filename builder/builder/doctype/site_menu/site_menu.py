@@ -37,6 +37,7 @@ class SiteMenu(NestedSet):
 		rgt: DF.Int
 		title: DF.Data
 		website_profile: DF.Link | None
+		with_branch: DF.Check
 	# end: auto-generated types
 
 	nsm_parent_field = "parent_site_menu"

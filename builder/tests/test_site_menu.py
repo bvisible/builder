@@ -9,6 +9,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from builder.hf_utils.header_footer import get_header_footer_config, render_footer, render_header
+from builder.site_editor import menus as editor
 from builder.site_menu import chrome, link_types, migrate, tree
 
 CONFIG = "Website Header Footer Config"
@@ -333,3 +334,77 @@ class TestSiteMenuInTheChrome(FrappeTestCase):
 
 		self.assertIn(menu_title, render_header(get_header_footer_config()))
 		self.assertIn(menu_title, [row.label for row in frappe.get_single("Website Settings").top_bar_items])
+
+
+# //// Neoffice — a kind whose records can be switched off and can hold others, as a shop's categories do.
+def held(value: str, label: str, *children) -> dict:
+	return {"value": value, "label": label, "url": f"/shelf/{value}", "children": list(children)}
+
+
+SHELVES = {"chairs": [held("stools", "Stools", held("bar-stools", "Bar stools")), held("benches", "Benches")]}
+
+
+def shelf_kinds(off: tuple = ()) -> dict:
+	return link_types.builder_kinds() | {
+		"shelf": {
+			"label": "Shelf",
+			"resolve": lambda values: {value: f"/shelf/{value}" for value in values if value not in off},
+			"hidden": lambda values: {value: True for value in values if value in off},
+			"branch": lambda values: {value: SHELVES[value] for value in values if value in SHELVES},
+			"branch_label": "Show what it holds",
+		}
+	}
+
+
+def shelf(title: str, value: str, **more) -> dict:
+	return {"title": title, "link_type": "shelf", "link_value": value, **more}
+
+
+class TestSiteMenuKindsThatHold(FrappeTestCase):
+	def test_an_entry_whose_record_is_switched_off_leaves_with_what_is_under_it(self):
+		name = menu(
+			"Shelves",
+			((shelf("Off", "old"), ((link("Kept elsewhere", "/kept"), ()),)), (shelf("On", "tables"), ())),
+		)
+
+		with patch.object(link_types, "kinds", lambda: shelf_kinds(off=("old",))):
+			self.assertEqual(shown(tree.tree(name)), [("On", "/shelf/tables", [])])
+
+	def test_an_entry_can_show_what_its_record_holds_before_its_own_entries(self):
+		name = menu("Shelves", ((shelf("Chairs", "chairs", with_branch=1), ((link("Sale", "/sale"), ()),)),))
+
+		with patch.object(link_types, "kinds", shelf_kinds):
+			chairs = tree.tree(name)[0]
+
+		self.assertEqual(
+			shown(chairs.children),
+			[
+				("Stools", "/shelf/stools", [("Bar stools", "/shelf/bar-stools", [])]),
+				("Benches", "/shelf/benches", []),
+				("Sale", "/sale", []),
+			],
+		)
+
+	def test_what_a_record_holds_stops_at_the_levels_of_a_menu(self):
+		# the entry stands at the second level: one more level is all a menu has
+		name = menu("Shelves", (({"title": "Rooms"}, ((shelf("Chairs", "chairs", with_branch=1), ()),)),))
+
+		with patch.object(link_types, "kinds", shelf_kinds):
+			chairs = tree.tree(name)[0].children[0]
+
+		self.assertEqual(
+			shown(chairs.children), [("Stools", "/shelf/stools", []), ("Benches", "/shelf/benches", [])]
+		)
+
+	def test_the_editor_keeps_it_only_for_a_kind_that_holds_others(self):
+		name = menu("Shelves")
+
+		with patch.object(link_types, "kinds", shelf_kinds):
+			chairs = editor.save_entry(name, name, shelf("Chairs", "chairs", with_branch=1))
+			elsewhere = editor.save_entry(name, name, link("Elsewhere", "/x", with_branch=1))
+			entries = {entry["name"]: entry for entry in editor.read(name)["entries"]}
+			offered = {group["kind"]: group.get("branch_label") for group in editor.link_choices()}
+
+		self.assertEqual((entries[chairs]["with_branch"], entries[elsewhere]["with_branch"]), (1, 0))
+		self.assertEqual(offered["shelf"], "Show what it holds")
+		self.assertFalse(offered["url"])
