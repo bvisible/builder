@@ -107,10 +107,19 @@
 			</div>
 			<nav class="mobile-menu__nav">
 				{%- for item in menu_items -%}
-				<a href="{{ item.url }}" class="mobile-menu__link"
+				<a href="{{ item.url or '#' }}" class="mobile-menu__link"
 				   {% if item.is_external or item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
 					{{ item.label }}
 				</a>
+				{#- //// Neoffice — the entries under it (Site Menu), indented, all shown #}
+				{%- for child in item.children or [] -%}
+				<a href="{{ child.url or '#' }}" class="mobile-menu__link mobile-menu__link--below"
+				   {% if child.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ child.label }}</a>
+				{%- for below in child.children -%}
+				<a href="{{ below.url }}" class="mobile-menu__link mobile-menu__link--deeper"
+				   {% if below.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ below.label }}</a>
+				{%- endfor -%}
+				{%- endfor -%}
 				{%- endfor -%}
 			</nav>
 			{%- if cta -%}

@@ -182,6 +182,10 @@ def sync_from_website_settings(doc, method):
 
 	try:
 		config = frappe.get_single("Website Header Footer Config")
+		# //// Neoffice — once the site has a menu (Site Menu) it is the source and the top bar its copy: what is
+		# //// typed in Website Settings no longer becomes the menu
+		if config.get("header_menu"):
+			return
 		config._syncing = True
 		config.menu_items = []
 		for item in doc.top_bar_items or []:

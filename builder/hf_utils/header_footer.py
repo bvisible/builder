@@ -20,6 +20,7 @@ from frappe.utils import cstr
 # //// Neoffice — the guard the two editor endpoints below carry.
 from builder.shop_bridge import get_shop_bridge
 from builder.site_ai.config import get_powered_by
+from builder.site_menu.chrome import with_menus
 from builder.translation import has_languages, localize_chrome, page_label
 from builder.utils import builder_role_required
 
@@ -74,12 +75,13 @@ def get_header_footer_config():
 		if profile and frappe.db.exists("DocType", "Website Header Footer Variant"):
 			if frappe.db.exists("Website Header Footer Variant", profile):
 				# //// Neoffice — in another language of the site the chrome's texts are their translations (builder/translation.py)
-				return localize_chrome(_fresh_variant(profile))
+				return with_menus(localize_chrome(_fresh_variant(profile)))
 
 		# Check if the DocType exists first
 		if not frappe.db.exists("DocType", "Website Header Footer Config"):
 			return None
-		return localize_chrome(frappe.get_single("Website Header Footer Config"))
+		# //// Neoffice — the header's and footer's lists come from their menus (Site Menu) where the site has them
+		return with_menus(localize_chrome(frappe.get_single("Website Header Footer Config")))
 	except Exception:
 		# Catch any error (DoesNotExistError, SQL errors, etc.)
 		return None
@@ -620,7 +622,7 @@ def get_icon(name: str) -> str:
 def _editor_chrome_config(website_profile=None):
 	if website_profile and frappe.db.exists("DocType", "Website Header Footer Variant"):
 		if frappe.db.exists("Website Header Footer Variant", website_profile):
-			return _fresh_variant(website_profile)
+			return with_menus(_fresh_variant(website_profile))
 	return get_header_footer_config()
 
 

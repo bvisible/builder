@@ -1,0 +1,168 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-16 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "parent_site_menu",
+  "website_profile",
+  "enabled",
+  "display_order",
+  "link_section",
+  "link_type",
+  "link_value",
+  "link_url",
+  "open_in_new_tab",
+  "icon",
+  "tree_section",
+  "lft",
+  "rgt",
+  "is_group",
+  "old_parent"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "parent_site_menu",
+   "fieldtype": "Link",
+   "label": "Parent",
+   "options": "Site Menu",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "website_profile",
+   "fieldtype": "Link",
+   "label": "Website",
+   "options": "Website Profile",
+   "depends_on": "eval:!doc.parent_site_menu"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Shown",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "display_order",
+   "fieldtype": "Int",
+   "label": "Order"
+  },
+  {
+   "fieldname": "link_section",
+   "fieldtype": "Section Break",
+   "label": "Link"
+  },
+  {
+   "fieldname": "link_type",
+   "fieldtype": "Data",
+   "label": "Type of link"
+  },
+  {
+   "fieldname": "link_value",
+   "fieldtype": "Data",
+   "label": "Linked record"
+  },
+  {
+   "fieldname": "link_url",
+   "fieldtype": "Data",
+   "label": "External address"
+  },
+  {
+   "fieldname": "open_in_new_tab",
+   "fieldtype": "Check",
+   "label": "Open in a new tab"
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Data",
+   "label": "Icon"
+  },
+  {
+   "fieldname": "tree_section",
+   "fieldtype": "Section Break",
+   "label": "Tree",
+   "hidden": 1
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "label": "Left",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "label": "Right",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "hidden": 1
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Link",
+   "label": "Old Parent",
+   "options": "Site Menu",
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "is_tree": 1,
+ "links": [],
+ "modified": "2026-12-16 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Builder",
+ "name": "Site Menu",
+ "naming_rule": "Random",
+ "nsm_parent_field": "parent_site_menu",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Website Manager"
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

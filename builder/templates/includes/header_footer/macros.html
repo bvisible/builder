@@ -16,10 +16,39 @@
 {%- macro render_menu(items, position) -%}
 <nav class="site-nav site-nav--{{ position }}">
 	{%- for item in items -%}
+	{#- //// Neoffice — an entry with entries of its own (Site Menu) opens a panel; a flat menu draws as before #}
+	{%- if item.children -%}
+	<div class="site-nav__group">
+		{%- if item.url -%}
+		<a href="{{ item.url }}" class="site-nav__link"
+		   {% if item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.label }}</a>
+		{%- else -%}
+		<span class="site-nav__link">{{ item.label }}</span>
+		{%- endif -%}
+		<button type="button" class="site-nav__toggle" aria-haspopup="true" aria-expanded="false" aria-label="{{ _('Show the entries under {0}').format(item.label) }}">
+			<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+		</button>
+		<div class="site-nav__sub">
+			{%- for child in item.children -%}
+			{%- if child.url -%}
+			<a href="{{ child.url }}" class="site-nav__sub-link"
+			   {% if child.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ child.label }}</a>
+			{%- else -%}
+			<span class="site-nav__sub-title">{{ child.label }}</span>
+			{%- endif -%}
+			{%- for below in child.children -%}
+			<a href="{{ below.url }}" class="site-nav__sub-link site-nav__sub-link--below"
+			   {% if below.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ below.label }}</a>
+			{%- endfor -%}
+			{%- endfor -%}
+		</div>
+	</div>
+	{%- else -%}
 	<a href="{{ item.url }}" class="site-nav__link"
 	   {% if item.is_external or item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
 		{{ item.label }}
 	</a>
+	{%- endif -%}
 	{%- endfor -%}
 	{# //// Neoffice — the overflow of a menu wider than its row: the script in
 	   //// header_styles.html moves the last entries in here (priority navigation) and,

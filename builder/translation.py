@@ -109,6 +109,18 @@ def page_label(doctype, name, source):
 		return source
 
 
+def menu_label(name, source):
+	"""The label of a menu entry (Site Menu) in the language of the request."""
+	lang = language()
+	if not lang or not source:
+		return source
+	try:
+		return _translations("Site Menu", name, lang).get(("", "title")) or source
+	except Exception:
+		frappe.log_error("Translation: a menu label could not be translated", frappe.get_traceback())
+		return source
+
+
 def localize_chrome(config):
 	"""The site chrome (header, footer, menus) with its texts in the language of the request, on the document in hand.
 

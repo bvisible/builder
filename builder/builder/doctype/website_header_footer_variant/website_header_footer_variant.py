@@ -23,6 +23,8 @@ class WebsiteHeaderFooterVariant(WebsiteHeaderFooterConfig):
 		# Settings top_bar_items (that belongs to the default site) — it only
 		# invalidates the rendered-page caches so its site refreshes, and keeps
 		# its site's tokens in step with the theme fields.
+		# //// Neoffice — what a save writes in the flat lists becomes this site's menus
+		self.follow_flat_lists()
 		if not self.flags.skip_token_sync:
 			self.sync_tokens()
 		self.clear_website_cache()

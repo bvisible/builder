@@ -32,6 +32,7 @@ from builder.builder.doctype.builder_snapshot import builder_snapshot
 # //// Neoffice — builder_role_required: the guard the AI/chat/site-chrome endpoints below
 # //// carry. Upstream needs none — it ships no endpoint that an untrusted caller can reach.
 from builder.public_fetch import public_session
+from builder.site_menu.chrome import own_menus
 from builder.utils import (
 	builder_role_required,
 	compact_json,
@@ -1635,6 +1636,8 @@ def _get_site_chrome_config(website_profile=None):
 			# //// fails (no write access, a read-only replica, a transaction already doomed), the
 			# //// caller gets the Single, which is exactly what this variant would have copied.
 			try:
+				# //// Neoffice — the new site gets its own copy of the menus, never the main site's records
+				own_menus(variant, single)
 				variant.insert(ignore_permissions=True)
 				frappe.db.commit()
 			except Exception as e:

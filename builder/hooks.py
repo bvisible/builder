@@ -53,6 +53,10 @@ doctype_list_js = {"Web Page": "public/js/web_page_list.js"}
 # automatically create page for each record of this doctype
 website_generators = ["Builder Page"]
 
+# //// Neoffice — what an entry of a site menu can point at (builder/site_menu/link_types.py). An app adds or replaces
+# //// kinds with the same hook.
+site_menu_link_types = ["builder.site_menu.link_types.builder_kinds"]
+
 # Jinja
 # ----------
 

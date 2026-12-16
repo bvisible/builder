@@ -9,6 +9,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from builder.site_menu.migrate import follow_flat_lists
+from builder.site_menu.tree import tree
+
 
 # //// Neoffice — colour arithmetic for get_header_colors (see there).
 def _luminance(hex_colour: str) -> float:
@@ -104,11 +107,18 @@ class WebsiteHeaderFooterConfig(Document):
 
 	def on_update(self):
 		"""Clear website cache when header/footer config changes."""
+		# //// Neoffice — what a save writes in the flat lists becomes the site's menus, before the top bar is copied
+		self.follow_flat_lists()
 		if not getattr(self, "_syncing", False):
 			self._sync_menu_to_website_settings()
 		if not self.flags.skip_token_sync:
 			self.sync_tokens()
 		self.clear_website_cache()
+
+	# //// Neoffice — the site's menus (Site Menu) follow the flat lists the generator and the chat still write
+	def follow_flat_lists(self):
+		if before := self.get_doc_before_save():
+			follow_flat_lists(self, before)
 
 	def _sync_menu_to_website_settings(self):
 		"""Sync menu_items to Website Settings top_bar_items for client editing."""
@@ -116,7 +126,9 @@ class WebsiteHeaderFooterConfig(Document):
 			ws = frappe.get_doc("Website Settings")
 			ws.flags._syncing = True
 			ws.top_bar_items = []
-			for item in (self.menu_items or []):
+			# //// Neoffice — the site's header menu (Site Menu) when it has one, else the flat list
+			items = tree(self.header_menu) if self.get("header_menu") else (self.menu_items or [])
+			for item in items:
 				ws.append("top_bar_items", {
 					"label": item.label,
 					"url": item.url,

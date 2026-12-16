@@ -17,6 +17,8 @@ import json
 
 import frappe
 
+from builder.site_menu.chrome import own_menus
+
 CHROME_ROLES = ("System Manager", "Website Manager")
 
 SIMPLE_FIELDS = (
@@ -191,6 +193,8 @@ def _write_doc(profile: str | None = None):
 				except Exception:
 					pass
 			variant.website_profile = profile
+			# //// Neoffice — the tables are skipped above: without this the new site started with no menu at all
+			own_menus(variant, single)
 			variant.insert(ignore_permissions=True)
 			frappe.db.commit()
 		return frappe.get_doc("Website Header Footer Variant", profile)

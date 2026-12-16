@@ -50,6 +50,7 @@
   "menu_tab",
   "menu_section",
   "menu_items",
+  "header_menu",
   "footer_tab",
   "footer_section",
   "footer_template",
@@ -104,6 +105,7 @@
   "opening_hours_display",
   "footer_links_section",
   "footer_links",
+  "footer_menu",
   "footer_html_section",
   "show_footer_html",
   "footer_html",
@@ -471,6 +473,13 @@
    "options": "Website Menu Item"
   },
   {
+   "fieldname": "header_menu",
+   "fieldtype": "Link",
+   "label": "Header menu",
+   "options": "Site Menu",
+   "description": "When set, the header shows this menu instead of the list above."
+  },
+  {
    "fieldname": "footer_tab",
    "fieldtype": "Tab Break",
    "label": "Footer"
@@ -800,6 +809,13 @@
    "fieldtype": "Table",
    "label": "Footer Links",
    "options": "Website Footer Link"
+  },
+  {
+   "fieldname": "footer_menu",
+   "fieldtype": "Link",
+   "label": "Footer menu (tree)",
+   "options": "Site Menu",
+   "description": "When set, the footer's columns come from this menu instead of the list above."
   },
   {
    "fieldname": "theme_tab",
@@ -1183,7 +1199,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-24 17:30:00.000000",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder",
  "name": "Website Header Footer Config",
