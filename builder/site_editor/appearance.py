@@ -61,6 +61,8 @@ def save(values: dict | str, profile: str | None = None) -> None:
 		if (
 			field in SOCIALS
 			and value
+			# the screen sends every field back: an address left as it was is not judged again
+			and value != (config.get(field) or "").strip()
 			and not (value.startswith(("https://", "http://")) and safe_address(value))
 		):
 			frappe.throw(_("A social network address starts with https://."))

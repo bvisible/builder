@@ -136,6 +136,11 @@ class TestSiteEditorPages(FrappeTestCase):
 			with self.subTest(route=route):
 				self.assertRaises(frappe.ValidationError, pages.save, second, {"route": route})
 
+	def test_a_page_of_one_site_cannot_take_the_address_of_a_page_every_site_shows(self):
+		shared = pages.read(self.information("Essai partagee"))["route"]
+
+		self.assertRaises(frappe.ValidationError, pages.checked_route, shared, "Essai autre site")
+
 	def test_a_published_page_that_moves_leaves_a_redirect(self):
 		name = self.information("Essai ancienne adresse")
 		pages.publish(name)

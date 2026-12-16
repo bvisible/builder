@@ -17,6 +17,7 @@ class TestSiteEditorFooter(FrappeTestCase):
 		config = frappe.get_single(CONFIG)
 		config.header_menu = config.footer_menu = None
 		config.footer_menu_source = "Custom links"
+		config.copyright_text = None
 		config.set("menu_items", [])
 		config.set("footer_links", [])
 		config.save()
@@ -38,6 +39,18 @@ class TestSiteEditorFooter(FrappeTestCase):
 		self.assertIn("Essai column", html)
 		self.assertIn("/essai-link", html)
 
+	def test_a_link_that_gets_links_under_it_stays_in_the_footer(self):
+		menu = footer.read()["menu"]
+		home = menus.save_entry(
+			menu, menu, {"title": "Essai home", "link_type": "url", "link_url": "/essai-home"}
+		)
+
+		menus.save_entry(menu, home, {"title": "Essai under", "link_type": "url", "link_url": "/essai-under"})
+
+		html = render_footer(get_header_footer_config())
+		self.assertIn('href="/essai-home"', html)
+		self.assertIn('href="/essai-under"', html)
+
 	def test_the_words_and_switches_are_saved(self):
 		footer.read()
 
@@ -49,6 +62,17 @@ class TestSiteEditorFooter(FrappeTestCase):
 		self.assertEqual(config.footer_description, "Made by hand")
 		self.assertEqual(config.copyright_text, "© {year} Essai")
 		self.assertEqual(config.show_social_links, 1)
+
+	def test_a_brace_typed_in_the_copyright_line_stays_on_the_page(self):
+		footer.read()
+
+		footer.save({"copyright_text": "© {annee} Essai {year} {site_name} { seule"})
+
+		html = render_footer(get_header_footer_config())
+		self.assertIn("{annee}", html)
+		self.assertIn("{ seule", html)
+		self.assertNotIn("{year}", html)
+		self.assertNotIn("{site_name}", html)
 
 	def test_nothing_else_of_the_configuration_can_be_written(self):
 		footer.read()

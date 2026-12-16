@@ -276,6 +276,10 @@
 	border-radius: 999px;
 }
 
+.nse-row .nse-badge {
+	white-space: nowrap;
+}
+
 .nse-badge[data-off] {
 	color: var(--ink-gray-6, #52493f);
 	background: var(--surface-gray-3, #ece7de);

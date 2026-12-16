@@ -11,6 +11,7 @@ CONFIG = "Website Header Footer Config"
 PAGE_ROUTE = "essai-editor-menus-about"
 EDITOR = "essais+site-editor@neoemail.ch"
 VISITOR = "essais+site-visitor@neoemail.ch"
+SITE = "Essai shown site"
 
 
 def account(email: str, roles: tuple, user_type: str) -> str:
@@ -124,6 +125,53 @@ class TestSiteEditorMenus(FrappeTestCase):
 		entries = menus.read(menu)["entries"]
 		self.assertEqual([entry["name"] for entry in entries], [about])
 		self.assertEqual([entry["name"] for entry in entries[0]["children"]], [home])
+
+	def test_an_entry_that_holds_others_is_still_renamed_hidden_and_moved(self):
+		menu = menus.overview()["header_menu"]
+		holder = menus.save_entry(menu, menu, {"title": "Holder"})
+		menus.save_entry(menu, holder, {"title": "Held"})
+		other = menus.save_entry(menu, menu, {"title": "Other"})
+
+		menus.save_entry(menu, menu, {"title": "Renamed", "enabled": 0}, name=holder)
+		menus.move_entry(menu, holder, menu, 0)
+		menus.move_entry(menu, holder, other, 0)
+
+		moved = next(e for e in menus.read(menu)["entries"] if e["title"] == "Other")["children"][0]
+		self.assertEqual((moved["title"], moved["enabled"]), ("Renamed", 0))
+		self.assertEqual([child["title"] for child in moved["children"]], ["Held"])
+
+	def test_the_move_of_a_sites_lists_never_links_the_page_of_another_site(self):
+		if not frappe.db.has_column("Builder Page", "neo_website_profile"):
+			self.skipTest("one site only")
+		frappe.db.set_value("Builder Page", self.page, "neo_website_profile", "Essai another site")
+		self.addCleanup(frappe.db.set_value, "Builder Page", self.page, "neo_website_profile", None)
+
+		found = menus.overview()
+
+		about = menus.read(found["header_menu"])["entries"][1]
+		self.assertEqual((about["link_type"], about["link_url"]), ("url", f"/{PAGE_ROUTE}"))
+
+	def test_the_editor_opens_on_the_site_shown_at_this_address(self):
+		if not frappe.db.exists("DocType", menus.VARIANT):
+			self.skipTest("one site only")
+		frappe.set_user("Administrator")
+		if not frappe.db.exists(menus.VARIANT, SITE):
+			frappe.get_doc(
+				{
+					"doctype": menus.VARIANT,
+					"website_profile": SITE,
+					"header_layout": "Logo | Menu Right | Icons",
+				}
+			).insert(ignore_permissions=True, ignore_links=True)
+		self.addCleanup(frappe.delete_doc, menus.VARIANT, SITE, force=True, ignore_permissions=True)
+		self.addCleanup(
+			setattr, frappe.local, "website_profile", getattr(frappe.local, "website_profile", None)
+		)
+		frappe.local.website_profile = SITE
+		frappe.set_user(self.editor)
+
+		self.assertEqual(menus.overview()["site"], SITE)
+		self.assertEqual(menus.overview(profile="")["site"], "")
 
 	def test_removing_an_entry_takes_what_stands_under_it(self):
 		menu = menus.overview()["header_menu"]

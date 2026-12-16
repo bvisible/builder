@@ -40,7 +40,7 @@ import { __ } from "./translate";
 const props = defineProps<{ entries: Entry[] }>();
 const chosen = ref("");
 
-const shown = (entries: Entry[]) => entries.filter((entry) => entry.enabled);
+const shown = (entries: Entry[]) => entries.filter((entry) => entry.enabled && !entry.hidden);
 const top = computed(() => shown(props.entries));
 const opened = computed(
 	() =>

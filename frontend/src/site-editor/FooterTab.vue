@@ -64,6 +64,9 @@
 								<button type="button" class="nse-row-title" @click="edit(column, menu)">
 									<strong>{{ column.title }}</strong>
 								</button>
+								<!-- a first-level entry may open something itself: its address says it is a link -->
+								<span v-if="column.link_type" class="nse-levels">{{ column.url }}</span>
+								<Icon v-if="column.link_type && !column.url" name="link" class="nse-broken" />
 							</div>
 							<div
 								v-for="link in column.children"
@@ -160,7 +163,8 @@ import { computed, onMounted, reactive, ref } from "vue";
 import type { Call } from "./api";
 import EntryDrawer from "./EntryDrawer.vue";
 import Icon from "./Icon.vue";
-import type { Entry } from "./model";
+import { footerColumns, type Entry } from "./model";
+import { chosenSite } from "./site";
 import { __ } from "./translate";
 
 type Footer = {
@@ -198,7 +202,7 @@ const values = reactive({
 });
 const entries = ref<Entry[]>([]);
 const sites = ref<{ name: string; label: string }[]>([]);
-const site = ref("");
+const site = computed(() => chosenSite.value ?? "");
 const drawer = ref<{ entry: Entry | null; parent: string } | null>(null);
 const dragged = ref<string | null>(null);
 const busy = ref(false);
@@ -216,15 +220,7 @@ const hours = computed({
 	get: () => !!values.show_opening_hours,
 	set: (on) => (values.show_opening_hours = on ? 1 : 0),
 });
-const shownColumns = computed(() =>
-	entries.value
-		.filter((column) => column.enabled)
-		.map((column) => ({
-			name: column.name,
-			title: column.title,
-			links: column.children.filter((link) => link.enabled),
-		})),
-);
+const shownColumns = computed(() => footerColumns(entries.value, __("Links")));
 const copyrightShown = computed(() =>
 	values.copyright_text
 		.replace("{year}", String(new Date().getFullYear()))
@@ -252,22 +248,29 @@ async function readColumns() {
 
 async function load() {
 	await attempt(async () => {
-		const overview = await props.call<{ sites: { name: string; label: string }[] }>(
+		const wanted = chosenSite.value;
+		const overview = await props.call<{ site: string; sites: { name: string; label: string }[] }>(
 			"builder.site_editor.menus.overview",
-			{ profile: site.value || null },
+			{ profile: wanted },
 		);
-		sites.value = overview.sites;
-		footer.value = await props.call<Footer>("builder.site_editor.footer.read", {
-			profile: site.value || null,
+		const read = await props.call<Footer>("builder.site_editor.footer.read", {
+			profile: overview.site || null,
 		});
-		for (const field of FIELDS) (values as Record<string, unknown>)[field] = footer.value[field];
+		// another site was chosen while this one was being read
+		if (chosenSite.value !== wanted) return;
+		chosenSite.value = overview.site;
+		sites.value = overview.sites;
+		footer.value = read;
+		for (const field of FIELDS) (values as Record<string, unknown>)[field] = read[field];
 		await readColumns();
 	});
 }
 
 function choose(name: string) {
-	site.value = name;
+	chosenSite.value = name;
 	footer.value = undefined;
+	entries.value = [];
+	drawer.value = null;
 	load();
 }
 

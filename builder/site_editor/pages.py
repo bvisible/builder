@@ -283,10 +283,12 @@ def checked_route(route: str | None, site: str | None, page: str | None = None) 
 
 
 def taken(route: str, site: str | None, page: str | None = None) -> bool:
-	filters = {"route": route, **of_site(site)}
+	filters = {"route": route}
 	if page:
 		filters["name"] = ("!=", page)
-	return bool(frappe.db.exists("Builder Page", filters))
+	# a site's address is taken by its own pages and by those every site shows
+	scopes = [of_site(site), of_site(None)] if site else [of_site(None)]
+	return any(frappe.db.exists("Builder Page", {**filters, **scope}) for scope in scopes)
 
 
 def free_route(title: str, site: str | None) -> str:

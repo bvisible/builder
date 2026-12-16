@@ -29,7 +29,7 @@
 				<section class="nse-panel nse-look">
 					<h2 class="nse-look-title">{{ __("Logo") }}</h2>
 					<div class="nse-logo-box">
-						<img v-if="look.logo.url" :src="look.logo.url" :alt="look.site_name" />
+						<img v-if="logoShown" :src="logoShown" :alt="look.site_name" />
 						<strong v-else>{{ look.logo.text || look.site_name }}</strong>
 						<label class="nse-button">
 							<Icon name="upload" />
@@ -92,7 +92,7 @@
 							<span />
 						</div>
 						<div class="nse-look-header">
-							<img v-if="look.logo.url" :src="look.logo.url" alt="" />
+							<img v-if="logoShown" :src="logoShown" alt="" />
 							<strong v-else>{{ look.logo.text || look.site_name }}</strong>
 							<span v-for="name in menuNames" :key="name">{{ name }}</span>
 						</div>
@@ -122,7 +122,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import type { Call, Upload } from "./api";
 import Icon from "./Icon.vue";
 import LinkBox from "./LinkBox.vue";
-import type { Entry } from "./model";
+import { footerColumns, type Entry } from "./model";
+import { chosenSite } from "./site";
 import { __ } from "./translate";
 
 type Look = Record<string, string> & {
@@ -178,11 +179,16 @@ const values = reactive<Record<string, string>>({});
 const menuNames = ref<string[]>([]);
 const columns = ref<{ name: string; title: string; links: string[] }[]>([]);
 const sites = ref<{ name: string; label: string }[]>([]);
-const site = ref("");
+const site = computed(() => chosenSite.value ?? "");
 const busy = ref(false);
 const problem = ref("");
 
-const changed = computed(() => !!look.value && FIELDS.some((field) => values[field] !== look.value?.[field]));
+// the picture uploaded and not saved yet
+const newLogo = ref("");
+const logoShown = computed(() => newLogo.value || look.value?.logo.url || "");
+const changed = computed(
+	() => !!look.value && (!!newLogo.value || FIELDS.some((field) => values[field] !== look.value?.[field])),
+);
 const paint = computed(() => ({
 	"--look-primary": values.primary_color,
 	"--look-secondary": values.secondary_color,
@@ -227,18 +233,28 @@ async function attempt(work: () => Promise<void>) {
 	}
 }
 
+// an answer that arrives after another site was asked for is dropped
+let asked = 0;
+
 async function load() {
+	const mine = ++asked;
 	await attempt(async () => {
-		const profile = site.value || null;
 		const overview = await props.call<{
+			site: string;
 			sites: { name: string; label: string }[];
 			header_menu: string | null;
 			footer_menu: string | null;
-		}>("builder.site_editor.menus.overview", { profile });
+		}>("builder.site_editor.menus.overview", { profile: chosenSite.value });
+		const found = await props.call<Look>("builder.site_editor.appearance.read", {
+			profile: overview.site || null,
+		});
+		if (mine !== asked) return;
+		chosenSite.value = overview.site;
 		sites.value = overview.sites;
-		look.value = await props.call<Look>("builder.site_editor.appearance.read", { profile });
-		for (const field of FIELDS) values[field] = look.value[field];
-		addStylesheets(look.value.font_stylesheets);
+		look.value = found;
+		newLogo.value = "";
+		for (const field of FIELDS) values[field] = found[field];
+		addStylesheets(found.font_stylesheets);
 		const read = async (menu: string | null) =>
 			menu
 				? (await props.call<{ entries: Entry[] }>("builder.site_editor.menus.read", { menu })).entries
@@ -247,18 +263,18 @@ async function load() {
 		menuNames.value = shown(await read(overview.header_menu))
 			.slice(0, 4)
 			.map((entry) => entry.title);
-		columns.value = shown(await read(overview.footer_menu))
+		columns.value = footerColumns(await read(overview.footer_menu), __("Links"))
 			.slice(0, 3)
 			.map((column) => ({
 				name: column.name,
 				title: column.title,
-				links: shown(column.children).map((link) => link.title),
+				links: column.links.map((link) => link.title),
 			}));
 	});
 }
 
 function choose(name: string) {
-	site.value = name;
+	chosenSite.value = name;
 	look.value = undefined;
 	load();
 }
@@ -266,8 +282,16 @@ function choose(name: string) {
 async function save() {
 	await attempt(async () => {
 		const wanted = Object.fromEntries(FIELDS.map((field) => [field, values[field]]));
-		await props.call("builder.site_editor.appearance.save", { values: wanted, profile: site.value || null });
+		const profile = site.value || null;
+		await props.call("builder.site_editor.appearance.save", { values: wanted, profile });
 		look.value = { ...(look.value as Look), ...wanted } as Look;
+		if (!newLogo.value) return;
+		const logo = await props.call<Look["logo"]>("builder.site_editor.appearance.set_logo", {
+			file_url: newLogo.value,
+			profile,
+		});
+		look.value = { ...(look.value as Look), logo } as Look;
+		newLogo.value = "";
 	});
 }
 
@@ -277,12 +301,7 @@ async function replaceLogo(event: Event) {
 	input.value = "";
 	if (!file) return;
 	await attempt(async () => {
-		const file_url = await props.upload(file);
-		const logo = await props.call<Look["logo"]>("builder.site_editor.appearance.set_logo", {
-			file_url,
-			profile: site.value || null,
-		});
-		look.value = { ...(look.value as Look), logo } as Look;
+		newLogo.value = await props.upload(file);
 	});
 }
 

@@ -12,7 +12,7 @@
 					class="nse-input nse-site"
 					:aria-label="__('Site')"
 					:value="overview.site"
-					@change="load(($event.target as HTMLSelectElement).value)">
+					@change="choose(($event.target as HTMLSelectElement).value)">
 					<option v-for="site in overview.sites" :key="site.name" :value="site.name">{{ site.label }}</option>
 				</select>
 				<a class="nse-button" href="/" target="_blank" rel="noopener">
@@ -63,7 +63,10 @@
 							v-for="row in rows"
 							:key="row.entry.name"
 							class="nse-row"
-							:class="{ 'is-off': !row.entry.enabled, [`is-${drop?.side}`]: drop?.over === row.entry.name }"
+							:class="{
+								'is-off': !row.entry.enabled || row.entry.hidden,
+								[`is-${drop?.side}`]: drop?.over === row.entry.name,
+							}"
 							:style="{ paddingLeft: `${12 + (row.level - 1) * 34}px` }"
 							draggable="true"
 							@dragstart="dragged = row.entry.name"
@@ -84,7 +87,13 @@
 							<button type="button" class="nse-row-title" @click="edit(row.entry, row.parent)">
 								{{ row.entry.title }}
 							</button>
-							<span class="nse-pill" :class="{ 'is-broken': row.entry.link_type && !row.entry.url }">
+							<span v-if="row.entry.hidden" class="nse-badge" data-off>
+								{{ __("Not shown on the site") }}
+							</span>
+							<span
+								class="nse-pill"
+								:class="{ 'is-broken': row.entry.link_type && !row.entry.url }"
+								:title="target(row.entry)">
 								<Icon :name="iconOf(row.entry.link_type)" />
 								{{ target(row.entry) }}
 							</span>
@@ -157,6 +166,7 @@ import { iconOf } from "./kinds";
 import LinkBox from "./LinkBox.vue";
 import { dropTarget, flatten, type Entry, type Row, type Side } from "./model";
 import { pathFor } from "./paths";
+import { chosenSite } from "./site";
 import SitePreview from "./SitePreview.vue";
 import { __ } from "./translate";
 
@@ -222,23 +232,41 @@ async function attempt(work: () => Promise<void>) {
 const ask = <T,>(method: string, args: Record<string, unknown> = {}) =>
 	props.call<T>(`builder.site_editor.menus.${method}`, args);
 
-async function load(site = overview.value?.site ?? "") {
+// an answer that arrives after another site was asked for is dropped
+let asked = 0;
+
+async function load(site: string | null = chosenSite.value) {
+	const mine = ++asked;
 	await attempt(async () => {
-		overview.value = await ask<Overview>("overview", { profile: site || null });
+		const found = await ask<Overview>("overview", { profile: site });
+		if (mine !== asked) return;
+		chosenSite.value = found.site;
+		overview.value = found;
 		await open();
 	});
+}
+
+function choose(site: string) {
+	chosenSite.value = site;
+	// the menu of the site left behind is not to be edited while the other one is read
+	menu.value = undefined;
+	drawer.value = null;
+	load(site);
 }
 
 /** Show the menu the address names, else the header's, and the entry it names. */
 async function open() {
 	const found = overview.value;
+	const mine = asked;
 	if (!found) return;
 	const name =
 		found.menus.find((item) => item.name === wanted.value.name)?.name ??
 		found.header_menu ??
 		found.menus[0]?.name;
 	sureMenu.value = false;
-	menu.value = name ? await ask<Menu>("read", { menu: name }) : undefined;
+	const read = name ? await ask<Menu>("read", { menu: name }) : undefined;
+	if (mine !== asked) return;
+	menu.value = read;
 	const row = rows.value.find((item) => item.entry.name === wanted.value.entry);
 	drawer.value = row ? { entry: row.entry, parent: row.parent } : null;
 }
@@ -337,5 +365,5 @@ watch(
 	() => props.element,
 	() => attempt(open),
 );
-onMounted(() => load(""));
+onMounted(() => load());
 </script>

@@ -43,6 +43,8 @@ class SiteMenu(NestedSet):
 	nsm_parent_field = "parent_site_menu"
 
 	def validate(self):
+		# every record of a menu may hold others: the tree refuses to save a "leaf" that has entries under it
+		self.is_group = 1
 		if not self.parent_site_menu:
 			# a menu links nowhere by itself
 			self.link_type = self.link_value = self.link_url = None

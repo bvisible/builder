@@ -15149,3 +15149,12 @@ msgstr "Publiées"
 #: builder/builder/doctype/site_menu/site_menu.json
 msgid "Show what it contains"
 msgstr "Afficher son contenu"
+
+#: frontend/src/site-editor/LinkPicker.vue:1
+msgctxt "Site editor"
+msgid "Change"
+msgstr "Changer"
+
+#: frontend/src/site-editor/MenusTab.vue:1
+msgid "Not shown on the site"
+msgstr "Non affiché sur le site"

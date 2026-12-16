@@ -79,7 +79,9 @@ class WebsiteHeaderFooterConfig(Document):
 		footer_logo_text: DF.Data | None
 		footer_logo_type: DF.Literal["Text", "Image", "Same as Header"]
 		footer_template: DF.Literal["Minimal", "Standard", "Extended"]
-		header_layout: DF.Literal["Logo | Menu Center | Icons", "Logo | Menu Right | Icons", "Menu Left | Logo Center | Icons"]
+		header_layout: DF.Literal[
+			"Logo | Menu Center | Icons", "Logo | Menu Right | Icons", "Menu Left | Logo Center | Icons"
+		]
 		instagram_url: DF.Data | None
 		linkedin_url: DF.Data | None
 		logo_image: DF.AttachImage | None
@@ -89,7 +91,9 @@ class WebsiteHeaderFooterConfig(Document):
 		newsletter_placeholder: DF.Data | None
 		newsletter_title: DF.Data | None
 		search_band_color: DF.Color | None
-		search_type: DF.Literal["None", "Icon (overlay)", "Search Bar (inline)", "Search Bar (full width bottom)"]
+		search_type: DF.Literal[
+			"None", "Icon (overlay)", "Search Bar (inline)", "Search Bar (full width bottom)"
+		]
 		show_cart: DF.Check
 		show_cta: DF.Check
 		show_footer_logo: DF.Check
@@ -129,11 +133,14 @@ class WebsiteHeaderFooterConfig(Document):
 			# //// Neoffice — the site's header menu (Site Menu) when it has one, else the flat list
 			items = tree(self.header_menu) if self.get("header_menu") else (self.menu_items or [])
 			for item in items:
-				ws.append("top_bar_items", {
-					"label": item.label,
-					"url": item.url,
-					"open_in_new_tab": item.get("open_in_new_tab", 0),
-				})
+				ws.append(
+					"top_bar_items",
+					{
+						"label": item.label,
+						"url": item.url,
+						"open_in_new_tab": item.get("open_in_new_tab", 0),
+					},
+				)
 			ws.save(ignore_permissions=True)
 		except Exception:
 			# Non-critical: don't break config save if sync fails
@@ -247,7 +254,8 @@ class WebsiteHeaderFooterConfig(Document):
 		bg = self.header_bg_color or "#1a1a1a"
 		text = self.header_text_color or "#ffffff"
 		cta_bg = _readable_on(
-			bg, [getattr(self, "primary_color", None) or "#6366f1", getattr(self, "secondary_color", None), text]
+			bg,
+			[getattr(self, "primary_color", None) or "#6366f1", getattr(self, "secondary_color", None), text],
 		)
 		return {
 			"bg": bg,
@@ -257,7 +265,9 @@ class WebsiteHeaderFooterConfig(Document):
 			"cta_bg": cta_bg,
 			# the label colour that reads best on the button: dark on pink or on a pale
 			# header text, white on indigo
-			"cta_text": "#1f272e" if _contrast("#1f272e", cta_bg) >= _contrast("#ffffff", cta_bg) else "#ffffff",
+			"cta_text": "#1f272e"
+			if _contrast("#1f272e", cta_bg) >= _contrast("#ffffff", cta_bg)
+			else "#ffffff",
 		}
 
 	def get_footer_colors(self) -> dict:
@@ -354,7 +364,10 @@ class WebsiteHeaderFooterConfig(Document):
 		if not profile:
 			return False
 		try:
-			kind, gated = frappe.db.get_value("Website Profile", profile, ["site_kind", "b2b_only"]) or (None, 0)
+			kind, gated = frappe.db.get_value("Website Profile", profile, ["site_kind", "b2b_only"]) or (
+				None,
+				0,
+			)
 		except Exception:
 			return False
 		return kind == "B2B" or bool(gated)
@@ -377,11 +390,13 @@ class WebsiteHeaderFooterConfig(Document):
 
 		for platform, url, label in social_platforms:
 			if url:
-				links.append({
-					"platform": platform,
-					"url": url,
-					"label": label,
-				})
+				links.append(
+					{
+						"platform": platform,
+						"url": url,
+						"label": label,
+					}
+				)
 
 		return links
 
@@ -403,17 +418,16 @@ class WebsiteHeaderFooterConfig(Document):
 		if not text or text == self.DEFAULT_COPYRIGHT:
 			text = _("© {year} {site_name}. All rights reserved.")
 
-		return text.format(
-			year=datetime.datetime.now().year,
-			site_name=(
-				(self.get("footer_logo_text") or "").strip()
-				or (self.get("logo_text") or "").strip()
-				or (frappe.db.get_single_value("Website Settings", "app_name") or "").strip()
-				or frappe.local.site
-				or "Website"
-			),
+		site_name = (
+			(self.get("footer_logo_text") or "").strip()
+			or (self.get("logo_text") or "").strip()
+			or (frappe.db.get_single_value("Website Settings", "app_name") or "").strip()
+			or frappe.local.site
+			or "Website"
 		)
-
+		# //// Neoffice — the line is typed by the site's owner: str.format would fail on any other brace, and the whole
+		# //// site with it. Only the two words the line offers are replaced.
+		return text.replace("{year}", str(datetime.datetime.now().year)).replace("{site_name}", site_name)
 
 	# theme field -> token key: the six values the AI site build mints as Builder Tokens
 	TOKEN_FIELDS: ClassVar[dict[str, str]] = {

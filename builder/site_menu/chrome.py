@@ -83,7 +83,9 @@ def footer_rows(nodes: list) -> list:
 	rows = []
 	for column in nodes:
 		if column.children:
-			rows += [frappe._dict(link, column_name=column.label) for link in column.children]
+			# a link that was given links under it heads their column and stays in it
+			own = [frappe._dict(column, column_name=column.label)] if column.url else []
+			rows += own + [frappe._dict(link, column_name=column.label) for link in column.children]
 		elif column.url:
 			rows.append(frappe._dict(column, column_name=None))
 	return rows

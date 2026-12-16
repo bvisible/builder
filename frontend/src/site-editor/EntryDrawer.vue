@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, reactive, ref } from "vue";
+import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import type { Call } from "./api";
 import Icon from "./Icon.vue";
 import LinkBox from "./LinkBox.vue";
@@ -101,10 +101,15 @@ async function run(method: string, args: Record<string, unknown>) {
 		emit("saved");
 	} catch (error) {
 		problem.value = (error as Error).message;
+		// the button that was pressed lost the focus while it was off: Escape would no longer reach the drawer
+		await nextTick();
+		first.value?.focus();
 	} finally {
 		busy.value = false;
 	}
 }
+
+watch([() => values.title, link], () => (problem.value = ""));
 
 function save() {
 	const { link_type, link_value, link_url, with_branch } = link.value;

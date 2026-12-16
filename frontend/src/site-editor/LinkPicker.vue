@@ -6,7 +6,7 @@
 			<Icon :name="iconOf(modelValue.link_type)" />
 			<span class="nse-picked-kind">{{ chosenKind }}</span>
 			<span class="nse-picked-name">{{ modelValue.link_label }}</span>
-			<span class="nse-picked-change">{{ __("Change") }}</span>
+			<span class="nse-picked-change">{{ __("Change", [], "Site editor") }}</span>
 		</button>
 
 		<template v-else>

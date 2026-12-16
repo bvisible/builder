@@ -57,6 +57,15 @@ class TestSiteEditorAppearance(FrappeTestCase):
 		for value in ("javascript:alert(1)", "instagram.com/essai"):
 			self.assertRaises(frappe.ValidationError, appearance.save, {"instagram_url": value})
 
+	def test_an_address_already_there_does_not_block_the_rest_of_the_screen(self):
+		# what a site generator leaves in a network it has no address for
+		frappe.db.set_single_value("Website Header Footer Config", "facebook_url", "#")
+
+		appearance.save({"facebook_url": "#", "primary_color": "#2f4a3a"})
+
+		self.assertEqual(frappe.get_single("Website Header Footer Config").primary_color, "#2f4a3a")
+		self.assertRaises(frappe.ValidationError, appearance.save, {"instagram_url": "#"})
+
 	def test_nothing_else_of_the_configuration_can_be_written(self):
 		before = frappe.get_single(CONFIG)
 

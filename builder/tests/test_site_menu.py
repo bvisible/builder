@@ -408,3 +408,13 @@ class TestSiteMenuKindsThatHold(FrappeTestCase):
 		self.assertEqual((entries[chairs]["with_branch"], entries[elsewhere]["with_branch"]), (1, 0))
 		self.assertEqual(offered["shelf"], "Show what it holds")
 		self.assertFalse(offered["url"])
+
+	def test_the_editor_says_which_entry_is_switched_off(self):
+		name = menu("Shelves", ((shelf("Off", "old"), ()), (shelf("On", "tables"), ())))
+
+		with patch.object(link_types, "kinds", lambda: shelf_kinds(off=("old",))):
+			entries = editor.read(name)["entries"]
+
+		self.assertEqual(
+			[(entry["title"], entry["hidden"]) for entry in entries], [("Off", True), ("On", False)]
+		)

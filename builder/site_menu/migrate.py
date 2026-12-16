@@ -89,7 +89,7 @@ def fill(menu: str, config, listed: str, rows: list) -> None:
 		return name, False
 
 	headings: dict = {}
-	pages = page_by_address()
+	pages = page_by_address(None if config.meta.issingle else config.name)
 	frappe.flags.site_menu_filling = True
 	try:
 		for order, (column, row) in enumerate(rows, 1):
@@ -155,7 +155,13 @@ def entry(parent: str, order: int, fields: dict) -> str:
 	return frappe.get_doc(doc).insert(ignore_permissions=True).name
 
 
-def page_by_address() -> dict:
-	"""``{"/route": page}`` for the published pages: a flat link to one of them follows it from now on."""
-	pages = frappe.get_all("Builder Page", filters={"published": 1}, fields=["name", "route"])
-	return {"/" + (page.route or "").lstrip("/"): page.name for page in pages}
+def page_by_address(site: str | None = None) -> dict:
+	"""``{"/route": page}`` for the published pages this site shows (its own, then those every site shows): a flat link
+	to one of them follows it from now on. Another site may have a page at the same address."""
+	fields = ["name", "route"]
+	if frappe.db.has_column("Builder Page", "neo_website_profile"):
+		fields.append("neo_website_profile")
+	pages = frappe.get_all("Builder Page", filters={"published": 1}, fields=fields)
+	shown = [page for page in pages if (page.get("neo_website_profile") or None) in (None, site)]
+	shown.sort(key=lambda page: bool(page.get("neo_website_profile")))
+	return {"/" + (page.route or "").lstrip("/"): page.name for page in shown}

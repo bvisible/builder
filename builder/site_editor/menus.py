@@ -18,6 +18,9 @@ def overview(profile: str | None = None) -> dict:
 	"""The sites, the menus of the one asked for and the two it shows. A site that still keeps flat lists gets its
 	menus from them the first time it is opened here: the header and the footer stay what they were."""
 	only_for_editors()
+	# no site asked for: the one the editor's own visitor is looking at
+	if profile is None:
+		profile = shown_site()
 	migrate.move_chrome(site_config(profile))
 	config = site_config(profile)
 	shown = {config.get(fieldname): place for fieldname, place in SHOWN if config.get(fieldname)}
@@ -48,11 +51,14 @@ def read(menu: str) -> dict:
 	addresses = link_types.addresses(rows)
 	names = link_types.names(rows)
 	kinds = link_types.kinds()
+	hidden = link_types.hidden(rows)
 	nodes = {
 		row.name: {
 			"name": row.name,
 			"title": row.title,
 			"enabled": row.enabled,
+			# what it opens is switched off: the site leaves the entry out
+			"hidden": row.name in hidden,
 			"link_type": row.link_type or "",
 			"link_value": row.link_value,
 			"link_url": row.link_url,
@@ -177,12 +183,29 @@ def link_choices(text: str = "", profile: str | None = None) -> list:
 
 
 def sites() -> list:
-	found = [{"name": "", "label": _("Main site")}]
+	kept = []
 	if frappe.db.exists("DocType", VARIANT):
-		found += [
-			{"name": name, "label": name} for name in frappe.get_all(VARIANT, pluck="name", order_by="name")
-		]
-	return found
+		kept = frappe.get_all(VARIANT, pluck="name", order_by="name")
+	found = [{"name": name, "label": name} for name in kept]
+	# where the default site keeps its own header and footer, the main ones are seen nowhere
+	if shown_site() and default_site() in kept:
+		return found
+	return [{"name": "", "label": _("Main site")}, *found]
+
+
+def shown_site() -> str:
+	"""The site visitors of this address see, when it keeps its own header and footer; "" for the main ones."""
+	profile = getattr(frappe.local, "website_profile", None)
+	if profile and frappe.db.exists("DocType", VARIANT) and frappe.db.exists(VARIANT, profile):
+		return profile
+	return ""
+
+
+def default_site() -> str | None:
+	"""The profile an address of no site answers with."""
+	if not frappe.db.exists("DocType", "Website Profile"):
+		return None
+	return frappe.db.get_value("Website Profile", {"is_default": 1, "enabled": 1})
 
 
 def site_config(profile: str | None):

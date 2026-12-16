@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). Where an entry of a menu may be dropped, and how the tree is drawn.
 import { describe, expect, it } from "vitest";
-import { branchOffered, dropTarget, flatten, type Entry } from "./model";
+import { branchOffered, dropTarget, flatten, footerColumns, type Entry } from "./model";
 
 const entry = (name: string, children: Entry[] = []): Entry => ({
 	name,
@@ -79,5 +79,32 @@ describe("branchOffered", () => {
 		expect(branchOffered(groups, "category")).toBe("Show its subcategories");
 		expect(branchOffered(groups, "page")).toBe("");
 		expect(branchOffered(groups, "")).toBe("");
+	});
+});
+
+describe("footerColumns", () => {
+	const link = (name: string, children: Entry[] = []): Entry => ({
+		...entry(name, children),
+		url: `/${name}`,
+	});
+	const read = (entries: Entry[]) =>
+		footerColumns(entries, "Links").map((column) => [column.title, column.links.map((item) => item.title)]);
+
+	it("lists a link without a column under the heading the site gives it", () => {
+		expect(read([link("home"), entry("shop", [link("new")]), link("contact")])).toEqual([
+			["Links", ["home", "contact"]],
+			["shop", ["new"]],
+		]);
+	});
+
+	it("keeps a link that heads a column in it", () => {
+		expect(read([link("home", [link("under")])])).toEqual([["home", ["home", "under"]]]);
+	});
+
+	it("leaves out what the site does not draw", () => {
+		const off = { ...link("off"), enabled: 0 };
+		const gone = { ...link("gone"), hidden: true };
+
+		expect(read([off, gone, entry("empty")])).toEqual([]);
 	});
 });

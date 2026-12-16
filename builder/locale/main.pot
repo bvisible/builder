@@ -14397,3 +14397,12 @@ msgstr ""
 #: builder/builder/doctype/site_menu/site_menu.json
 msgid "Show what it contains"
 msgstr ""
+
+#: frontend/src/site-editor/LinkPicker.vue:9
+msgctxt "Site editor"
+msgid "Change"
+msgstr ""
+
+#: frontend/src/site-editor/MenusTab.vue:1
+msgid "Not shown on the site"
+msgstr ""

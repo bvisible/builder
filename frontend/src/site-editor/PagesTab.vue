@@ -13,7 +13,7 @@
 					class="nse-input nse-site"
 					:aria-label="__('Site')"
 					:value="overview.site"
-					@change="load(($event.target as HTMLSelectElement).value)">
+					@change="choose(($event.target as HTMLSelectElement).value)">
 					<option v-for="site in overview.sites" :key="site.name" :value="site.name">{{ site.label }}</option>
 				</select>
 				<a class="nse-button" href="/" target="_blank" rel="noopener">
@@ -128,6 +128,7 @@ import Icon from "./Icon.vue";
 import LinkBox from "./LinkBox.vue";
 import PageEditor from "./PageEditor.vue";
 import { pathFor } from "./paths";
+import { chosenSite, resolveSite } from "./site";
 import { __ } from "./translate";
 
 type Row = {
@@ -182,15 +183,26 @@ const listed = computed(() =>
 	),
 );
 
-async function load(site = overview.value?.site ?? "") {
+// an answer that arrives after another site was asked for is dropped
+let asked = 0;
+
+async function load() {
+	const mine = ++asked;
 	problem.value = "";
 	try {
-		overview.value = await props.call<Overview>("builder.site_editor.pages.overview", {
-			profile: site || null,
+		const found = await props.call<Overview>("builder.site_editor.pages.overview", {
+			profile: (await resolveSite(props.call)) || null,
 		});
+		if (mine === asked) overview.value = found;
 	} catch (error) {
 		problem.value = (error as Error).message;
 	}
+}
+
+function choose(site: string) {
+	chosenSite.value = site;
+	overview.value = undefined;
+	load();
 }
 
 function start(kind: string) {

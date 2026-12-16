@@ -10,6 +10,8 @@ export type Entry = {
 	open_in_new_tab: number;
 	/** shows what the record it opens contains (a category's subcategories), read at each display */
 	with_branch?: number;
+	/** what it opens is switched off: the site leaves it out */
+	hidden?: boolean;
 	/** what the menu says of such an entry, empty otherwise */
 	branch_label?: string;
 	kind_label: string;
@@ -80,4 +82,24 @@ export function dropTarget(
 	// the dragged entry leaves its place first: an earlier sibling shifts the others up by one
 	const shift = moving.parent === target.parent && moving.index < target.index ? 1 : 0;
 	return { parent: target.parent, index: target.index - shift + (side === "after" ? 1 : 0) };
+}
+
+export type Column = { name: string; title: string; links: Entry[] };
+
+/** The footer as the site draws it (builder.site_menu.chrome.footer_rows): an entry with links under it heads a column,
+ *  and stays in it when it opens something itself; the links without a column are gathered under `loose`. */
+export function footerColumns(entries: Entry[], loose: string): Column[] {
+	const drawn = (list: Entry[]) => list.filter((entry) => entry.enabled && !entry.hidden);
+	const columns: Column[] = [];
+	const alone: Column = { name: "", title: loose, links: [] };
+	for (const entry of drawn(entries)) {
+		const under = drawn(entry.children);
+		if (under.length) {
+			columns.push({ name: entry.name, title: entry.title, links: entry.url ? [entry, ...under] : under });
+		} else if (entry.url) {
+			if (!alone.links.length) columns.push(alone);
+			alone.links.push(entry);
+		}
+	}
+	return columns;
 }

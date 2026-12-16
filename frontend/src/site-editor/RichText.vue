@@ -11,6 +11,7 @@
 				:aria-label="mark.label"
 				:title="mark.label"
 				:aria-pressed="mark.active()"
+				@mousedown.prevent
 				@click="mark.run()">
 				<Icon :name="mark.icon" />
 			</button>
