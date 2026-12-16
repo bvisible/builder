@@ -196,6 +196,8 @@ user_invitation = {
 # //// Neoffice — upstream's doc_events only covers User Invitation. Ours also keeps the site menu in
 # //// sync when Website Settings change (builder.hf_utils.menu_integration).
 doc_events = {
+	# //// Neoffice — a menu entry holds the name of what it opens as text: a rename of that record is followed
+	"*": {"after_rename": "builder.site_menu.link_types.follow_rename"},
 	"User Invitation": {
 		"after_insert": "builder.user_invitation.capture_user_invited",
 	},

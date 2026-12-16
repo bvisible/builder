@@ -34,6 +34,9 @@ def kinds() -> dict:
 	gives ``{value: True}`` for those whose entry leaves the menu with what is under it, ``branch(values)``
 	``{value: [{"value", "label", "url", "children"}]}``, in the records' own order, offered in the editor under
 	``branch_label``.
+
+	``doctype`` says what a value names, so that the entry follows a rename of that record (``follow_rename``), and
+	``separator`` what stands between them when one value holds several.
 	"""
 	found = {}
 	for path in frappe.get_hooks(HOOK):
@@ -43,7 +46,13 @@ def kinds() -> dict:
 
 def builder_kinds() -> dict:
 	found = {
-		"page": {"label": _("Page"), "resolve": page_addresses, "names": page_names, "search": search_pages},
+		"page": {
+			"label": _("Page"),
+			"resolve": page_addresses,
+			"names": page_names,
+			"search": search_pages,
+			"doctype": "Builder Page",
+		},
 		URL: {"label": _("External address"), "resolve": same, "names": same},
 	}
 	if frappe.db.exists("DocType", "Blog Post"):
@@ -52,8 +61,31 @@ def builder_kinds() -> dict:
 			"resolve": article_addresses,
 			"names": article_names,
 			"search": search_articles,
+			"doctype": "Blog Post",
 		}
 	return found
+
+
+def follow_rename(doc, method=None, old=None, new=None, merge=False):
+	"""A record an entry opens keeps its entry when it is renamed, or merged into another: the entry holds its name
+	as text, which a rename does not rewrite as it does a link field."""
+	if not frappe.db.exists("DocType", "Site Menu"):
+		return
+	for kind, spec in kinds().items():
+		if spec.get("doctype") != doc.doctype:
+			continue
+		separator = spec.get("separator")
+		filters = {"link_type": kind, "link_value": ("is", "set")}
+		for row in frappe.get_all("Site Menu", filters=filters, fields=["name", "link_value"]):
+			held = row.link_value.split(separator) if separator else [row.link_value]
+			if old not in held:
+				continue
+			entry = frappe.get_doc("Site Menu", row.name)
+			# two records merged into one are named once
+			entry.link_value = (separator or "").join(
+				dict.fromkeys(new if name == old else name for name in held)
+			)
+			entry.save(ignore_permissions=True)
 
 
 def same(values: list) -> dict:

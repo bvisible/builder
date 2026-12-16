@@ -418,3 +418,29 @@ class TestSiteMenuKindsThatHold(FrappeTestCase):
 		self.assertEqual(
 			[(entry["title"], entry["hidden"]) for entry in entries], [("Off", True), ("On", False)]
 		)
+
+
+# //// Neoffice — an entry holds the name of what it opens as text: a rename does not rewrite it by itself
+class TestSiteMenuFollowsRenames(FrappeTestCase):
+	def entry(self, link_type: str, value: str) -> str:
+		top = menu(f"Renames {frappe.generate_hash(length=6)}")
+		fields = {"title": "Entry", "link_type": link_type, "link_value": value}
+		return frappe.get_doc({"doctype": "Site Menu", "parent_site_menu": top, **fields}).insert().name
+
+	def test_a_renamed_page_keeps_its_entry(self):
+		target = page()
+		entry = self.entry("page", target)
+
+		frappe.rename_doc("Builder Page", target, f"{target}-renamed", force=True)
+
+		self.assertEqual(frappe.db.get_value("Site Menu", entry, "link_value"), f"{target}-renamed")
+
+	def test_a_kind_holding_several_records_follows_the_one_renamed(self):
+		target = page()
+		kind = {"label": "Pages", "resolve": link_types.same, "doctype": "Builder Page", "separator": "|"}
+		with patch.object(link_types, "kinds", return_value={"pages": kind}):
+			entry = self.entry("pages", f"another|{target}")
+
+			frappe.rename_doc("Builder Page", target, f"{target}-renamed", force=True)
+
+		self.assertEqual(frappe.db.get_value("Site Menu", entry, "link_value"), f"another|{target}-renamed")
