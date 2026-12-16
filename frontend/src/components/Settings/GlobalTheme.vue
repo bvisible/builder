@@ -260,34 +260,12 @@
 					aria-hidden="true" />
 				{{ __("Menu") }}
 			</button>
+			<!-- //// Neoffice — the menus are a tree edited in the site editor (Site Menu): a flat list written here
+			     //// would flatten it, so this window only leads there -->
 			<template v-if="open.menu">
-				<div
-					v-for="(item, index) in state.menu_items"
-					:key="index"
-					class="flex items-center gap-2">
-					<FormControl
-						size="sm"
-						:placeholder="__('Label')"
-						:modelValue="item.label"
-						@update:modelValue="(v: string) => (item.label = v)"
-						class="flex-1" />
-					<FormControl
-						size="sm"
-						placeholder="/route"
-						:modelValue="item.url"
-						@update:modelValue="(v: string) => (item.url = v)"
-						class="flex-1" />
-					<Button
-						variant="ghost"
-						icon="lucide-trash-2"
-						@click="state.menu_items.splice(index, 1)" />
-				</div>
-				<Button
-					variant="subtle"
-					class="w-fit"
-					icon-left="lucide-plus"
-					@click="state.menu_items.push({ label: '', url: '', open_in_new_tab: 0 })">
-					{{ __("Add menu item") }}
+				<p class="text-xs text-ink-gray-5">{{ __("Menus and their sub-menus are edited in the site editor.") }}</p>
+				<Button variant="subtle" class="w-fit" icon-left="lucide-external-link" @click="openSiteEditor('menus')">
+					{{ __("Edit the menus") }}
 				</Button>
 			</template>
 		</div>
@@ -355,64 +333,15 @@
 					:modelValue="state.footer_menu_source"
 					@update:modelValue="(v: string) => (state.footer_menu_source = v)" />
 
-				<template v-if="state.footer_menu_source === 'Custom links'">
-					<!-- Grouped by column heading: one group is one column in the
-					     rendered footer. Extended shows them side by side; the other
-					     templates flatten them into a single row. -->
-					<div
-						v-for="(column, columnIndex) in footerColumns"
-						:key="columnIndex"
-						class="flex flex-col gap-2 rounded border border-outline-gray-1 p-3">
-						<div class="flex items-center gap-2">
-							<FormControl
-								size="sm"
-								:placeholder="__('Column heading')"
-								:modelValue="column.name"
-								@update:modelValue="(v: string) => renameColumn(column.name, v)"
-								class="flex-1" />
-							<Button
-								variant="ghost"
-								icon="lucide-trash-2"
-								:title="__('Remove this column')"
-								@click="removeColumn(column.name)" />
-						</div>
-						<div
-							v-for="link in column.links"
-							:key="link._key"
-							class="flex items-center gap-2 pl-2">
-							<FormControl
-								size="sm"
-								:placeholder="__('Label')"
-								:modelValue="link.label"
-								@update:modelValue="(v: string) => (link.label = v)"
-								class="flex-1" />
-							<FormControl
-								size="sm"
-								placeholder="/route"
-								:modelValue="link.url"
-								@update:modelValue="(v: string) => (link.url = v)"
-								class="flex-1" />
-							<Button
-								variant="ghost"
-								icon="lucide-trash-2"
-								@click="removeLink(link)" />
-						</div>
-						<Button
-							variant="ghost"
-							class="w-fit"
-							icon-left="lucide-plus"
-							@click="addLink(column.name)">
-							{{ __("Add link") }}
-						</Button>
-					</div>
-					<Button
-						variant="subtle"
-						class="w-fit"
-						icon-left="lucide-plus"
-						@click="addColumn()">
-						{{ __("Add column") }}
-					</Button>
-				</template>
+				<!-- //// Neoffice — the columns are a menu, edited in the site editor like the header's -->
+				<Button
+					v-if="state.footer_menu_source === 'Custom links'"
+					variant="subtle"
+					class="w-fit"
+					icon-left="lucide-external-link"
+					@click="openSiteEditor('footer')">
+					{{ __("Edit the columns") }}
+				</Button>
 
 				<!-- The accounts themselves live in Settings; here we only decide
 				     whether the footer shows them. -->
@@ -647,6 +576,7 @@ import { watchDebounced } from "@vueuse/core";
 import { Button, createResource, FileUploadHandler, FormControl, Switch, toast } from "frappe-ui";
 import ThemeColorField from "@/components/Settings/ThemeColorField.vue";
 import { computed, reactive, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import usePageStore from "@/stores/pageStore";
 //// Neoffice — the top page component is opened in the canvas the way the Components panel opens one
 import useBuilderStore from "@/stores/builderStore";
@@ -701,61 +631,10 @@ const themeColors = [
 	{ field: "text_color", label: __("Text") },
 ];
 
-// The footer links are stored flat, each row carrying the heading of the column
-// it belongs to. The editor groups them; the renderer groups them again. A row
-// needs an identity that survives regrouping, hence `_key` — it is stripped
-// before the payload goes out.
-type FooterLink = { _key: number; column_name: string; label: string; url: string };
-let linkKey = 0;
-
-const footerColumns = computed(() => {
-	const groups: { name: string; links: FooterLink[] }[] = [];
-	for (const link of (state.footer_links || []) as FooterLink[]) {
-		const name = link.column_name || "";
-		let group = groups.find((g) => g.name === name);
-		if (!group) {
-			group = { name, links: [] };
-			groups.push(group);
-		}
-		group.links.push(link);
-	}
-	return groups;
-});
-
-const newLink = (columnName: string): FooterLink => ({
-	_key: ++linkKey,
-	column_name: columnName,
-	label: "",
-	url: "",
-});
-
-function addColumn() {
-	// A column exists because rows point at it, so a new one starts with a row.
-	let name = __("Links");
-	let n = 2;
-	while (footerColumns.value.some((g) => g.name === name)) name = `${__("Links")} ${n++}`;
-	state.footer_links.push(newLink(name));
-}
-
-function addLink(columnName: string) {
-	state.footer_links.push(newLink(columnName));
-}
-
-function removeLink(link: FooterLink) {
-	const index = state.footer_links.indexOf(link);
-	if (index >= 0) state.footer_links.splice(index, 1);
-}
-
-function removeColumn(name: string) {
-	state.footer_links = (state.footer_links as FooterLink[]).filter(
-		(link) => (link.column_name || "") !== name,
-	);
-}
-
-function renameColumn(oldName: string, newName: string) {
-	for (const link of state.footer_links as FooterLink[]) {
-		if ((link.column_name || "") === oldName) link.column_name = newName;
-	}
+//// Neoffice — menus and footer columns are edited in the site editor, in its own tab so the page stays open
+const router = useRouter();
+function openSiteEditor(tab: "menus" | "footer") {
+	window.open(router.resolve(`/dashboard/site/${tab}`).href, "_blank", "noopener");
 }
 
 // Kept in step with builder.branding.LOGO_PATH — the one address the
@@ -816,19 +695,13 @@ createResource({
 	},
 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const state = reactive<Record<string, any>>({ menu_items: [], footer_links: [] });
+const state = reactive<Record<string, any>>({});
 let snapshot = "";
 
 const payload = () => {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const { _options, ...rest } = state;
-	const clone = JSON.parse(JSON.stringify(rest));
-	// `_key` only exists to keep the editor's v-for stable
-	clone.footer_links = (clone.footer_links || []).map(
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		({ _key, ...link }: Record<string, unknown>) => link,
-	);
-	return clone;
+	return JSON.parse(JSON.stringify(rest));
 };
 
 createResource({
@@ -876,12 +749,9 @@ createResource({
 	params: { profile: siteProfile() },
 	auto: true,
 	onSuccess(data: Record<string, unknown>) {
-		Object.assign(state, data);
-		state.menu_items = data.menu_items || [];
-		state.footer_links = ((data.footer_links || []) as Record<string, unknown>[]).map((link) => ({
-			...link,
-			_key: ++linkKey,
-		}));
+		//// Neoffice — a list the save does not carry is left as it is (chrome_api.update_chrome_settings)
+		const { menu_items: _menu, footer_links: _footer, ...settings } = data;
+		Object.assign(state, settings);
 		snapshot = JSON.stringify(payload());
 		loaded.value = true;
 	},

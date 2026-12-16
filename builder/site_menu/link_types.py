@@ -2,18 +2,33 @@
 # //// through the site_menu_link_types hook: the shop brings categories and products, without the site editor knowing it.
 """The kinds of link of a menu entry, and the addresses they lead to."""
 
+from urllib.parse import urlsplit
+
 import frappe
 from frappe import _
 
 HOOK = "site_menu_link_types"
 # the one kind whose value is the address itself, kept in its own field
 URL = "url"
+# what a link may open: a page of the site, or a web, mail or phone address
+SCHEMES = ("", "http", "https", "mailto", "tel")
+
+
+def safe_address(address: str | None) -> bool:
+	"""Whether an address may be written in a link: never one that runs code (``javascript:``, ``data:``)."""
+	# a browser ignores the blanks inside a scheme, so they are ignored here too
+	cleaned = "".join(character for character in address or "" if character > " ")
+	try:
+		return urlsplit(cleaned).scheme.lower() in SCHEMES
+	except ValueError:
+		return False
 
 
 def kinds() -> dict:
-	"""``{kind: {"label", "resolve", "search"?}}``; a later app replaces the kind of an earlier one.
+	"""``{kind: {"label", "resolve", "names"?, "search"?}}``; a later app replaces the kind of an earlier one.
 
-	``resolve(values)`` gives ``{value: address}`` for the values that still lead somewhere.
+	``resolve(values)`` gives ``{value: address}`` for the values that still lead somewhere, ``names(values)``
+	``{value: what a person calls it}``, ``search(text, website_profile)`` the records to offer in the editor.
 	"""
 	found = {}
 	for path in frappe.get_hooks(HOOK):
@@ -23,12 +38,21 @@ def kinds() -> dict:
 
 def builder_kinds() -> dict:
 	found = {
-		"page": {"label": _("Page"), "resolve": page_addresses},
-		URL: {"label": _("External address"), "resolve": lambda values: {value: value for value in values}},
+		"page": {"label": _("Page"), "resolve": page_addresses, "names": page_names, "search": search_pages},
+		URL: {"label": _("External address"), "resolve": same, "names": same},
 	}
 	if frappe.db.exists("DocType", "Blog Post"):
-		found["article"] = {"label": _("Article"), "resolve": article_addresses}
+		found["article"] = {
+			"label": _("Article"),
+			"resolve": article_addresses,
+			"names": article_names,
+			"search": search_articles,
+		}
 	return found
+
+
+def same(values: list) -> dict:
+	return {value: value for value in values}
 
 
 def page_addresses(values: list) -> dict:
@@ -45,12 +69,64 @@ def article_addresses(values: list) -> dict:
 	return {post.name: "/" + (post.route or "").lstrip("/") for post in posts}
 
 
+def page_names(values: list) -> dict:
+	pages = frappe.get_all(
+		"Builder Page", filters={"name": ("in", values)}, fields=["name", "page_title", "route"]
+	)
+	return {page.name: page.page_title or page.route for page in pages}
+
+
+def article_names(values: list) -> dict:
+	posts = frappe.get_all("Blog Post", filters={"name": ("in", values)}, fields=["name", "title"])
+	return {post.name: post.title for post in posts}
+
+
+def search_pages(text: str, website_profile: str | None = None) -> list:
+	"""The published pages matching ``text``; for another site than the main one, its own and the shared ones."""
+	fields = ["name", "page_title", "route"]
+	by_site = website_profile and frappe.db.has_column("Builder Page", "neo_website_profile")
+	if by_site:
+		fields.append("neo_website_profile")
+	like = f"%{text}%"
+	pages = frappe.get_all(
+		"Builder Page",
+		filters={"published": 1},
+		or_filters={"page_title": ("like", like), "route": ("like", like)},
+		fields=fields,
+		order_by="page_title",
+		limit=200,
+	)
+	if by_site:
+		pages = [page for page in pages if page.neo_website_profile in (None, "", website_profile)]
+	return [{"value": page.name, "label": page.page_title or page.route} for page in pages[:8]]
+
+
+def search_articles(text: str, website_profile: str | None = None) -> list:
+	posts = frappe.get_all(
+		"Blog Post",
+		filters={"published": 1, "title": ("like", f"%{text}%")},
+		fields=["name", "title"],
+		order_by="published_on desc",
+		limit=8,
+	)
+	return [{"value": post.name, "label": post.title} for post in posts]
+
+
 def value_of(row) -> str | None:
 	return row.link_url if row.link_type == URL else row.link_value
 
 
 def addresses(rows: list) -> dict:
 	"""``{entry name: address}`` for the entries that have a link leading somewhere; one query per kind."""
+	return asked(rows, "resolve")
+
+
+def names(rows: list) -> dict:
+	"""``{entry name: what it opens, in words}``: the page's title, the product's name, the address itself."""
+	return asked(rows, "names")
+
+
+def asked(rows: list, question: str) -> dict:
 	wanted: dict = {}
 	for row in rows:
 		if row.link_type and value_of(row):
@@ -61,10 +137,11 @@ def addresses(rows: list) -> dict:
 	known = kinds()
 	found = {}
 	for kind, group in wanted.items():
-		if kind not in known:
+		answer = known.get(kind, {}).get(question)
+		if not answer:
 			continue
-		by_value = known[kind]["resolve"]([value_of(row) for row in group])
+		by_value = answer([value_of(row) for row in group])
 		for row in group:
-			if address := by_value.get(value_of(row)):
-				found[row.name] = address
+			if told := by_value.get(value_of(row)):
+				found[row.name] = told
 	return found

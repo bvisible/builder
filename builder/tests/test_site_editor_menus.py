@@ -1,0 +1,161 @@
+# //// Neoffice — added file (no upstream equivalent): what the site editor's Menus screen asks and does.
+"""The menus of a site, read and changed from the editor: who may, what is kept, what is refused."""
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from builder.site_editor import menus
+from builder.site_menu import tree
+
+CONFIG = "Website Header Footer Config"
+PAGE_ROUTE = "essai-editor-menus-about"
+EDITOR = "essais+site-editor@neoemail.ch"
+VISITOR = "essais+site-visitor@neoemail.ch"
+
+
+def account(email: str, roles: tuple, user_type: str) -> str:
+	if not frappe.db.exists("User", email):
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "Essai", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+	user = frappe.get_doc("User", email)
+	user.set("roles", [{"role": role} for role in roles])
+	user.user_type = user_type
+	user.save(ignore_permissions=True)
+	return email
+
+
+def about_page() -> str:
+	name = frappe.db.get_value("Builder Page", {"route": PAGE_ROUTE})
+	if name:
+		return name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Builder Page",
+				"page_title": "Essai editor about",
+				"route": PAGE_ROUTE,
+				"published": 1,
+				"blocks": "[]",
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
+class TestSiteEditorMenus(FrappeTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.page = about_page()
+		config = frappe.get_single(CONFIG)
+		config.header_menu = config.footer_menu = None
+		config.set("menu_items", [])
+		config.append("menu_items", {"label": "Home", "url": "/"})
+		config.append("menu_items", {"label": "About", "url": f"/{PAGE_ROUTE}"})
+		config.save()
+		self.editor = account(EDITOR, ("Website Manager",), "System User")
+		self.visitor = account(VISITOR, (), "Website User")
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(self.editor)
+
+	def test_opening_the_editor_shows_the_menus_the_site_already_has(self):
+		found = menus.overview()
+
+		self.assertTrue(found["header_menu"])
+		self.assertEqual(
+			[menu["shown"] for menu in found["menus"] if menu["name"] == found["header_menu"]], ["header"]
+		)
+		entries = menus.read(found["header_menu"])["entries"]
+		self.assertEqual([entry["title"] for entry in entries], ["Home", "About"])
+		# what the entry opens, in words a person reads
+		self.assertEqual(entries[1]["link_label"], "Essai editor about")
+		self.assertEqual(entries[1]["url"], f"/{PAGE_ROUTE}")
+
+	def test_an_entry_is_added_changed_and_shown(self):
+		menu = menus.overview()["header_menu"]
+
+		made = menus.save_entry(menu, menu, {"title": "Visits", "link_type": "url", "link_url": "/visits"})
+		menus.save_entry(
+			menu, menu, {"title": "Our visits", "link_type": "url", "link_url": "/visits"}, name=made
+		)
+
+		self.assertEqual([node.label for node in tree.tree(menu)], ["Home", "About", "Our visits"])
+
+	def test_an_entry_switched_off_stays_in_the_editor_and_leaves_the_site(self):
+		menu = menus.overview()["header_menu"]
+		home = menus.read(menu)["entries"][0]
+
+		menus.save_entry(menu, menu, {**home, "enabled": 0}, name=home["name"])
+
+		self.assertEqual([entry["title"] for entry in menus.read(menu)["entries"]], ["Home", "About"])
+		self.assertEqual([node.label for node in tree.tree(menu)], ["About"])
+
+	def test_a_fourth_level_is_refused(self):
+		menu = menus.overview()["header_menu"]
+		parent = menu
+		for level in (1, 2, 3):
+			parent = menus.save_entry(menu, parent, {"title": f"Level {level}"})
+
+		self.assertRaises(frappe.ValidationError, menus.save_entry, menu, parent, {"title": "Level 4"})
+
+	def test_an_entry_cannot_be_put_in_another_menu(self):
+		menu = menus.overview()["header_menu"]
+		other = menus.create_menu("Essai other menu")
+
+		self.assertRaises(frappe.ValidationError, menus.save_entry, menu, other, {"title": "Stray"})
+
+	def test_an_address_that_would_run_code_is_refused(self):
+		menu = menus.overview()["header_menu"]
+		for address in ("javascript:alert(1)", " Java\tScript:alert(1)", "data:text/html,x"):
+			values = {"title": "Trap", "link_type": "url", "link_url": address}
+			self.assertRaises(frappe.ValidationError, menus.save_entry, menu, menu, values)
+		for address in ("/contact", "https://example.org", "mailto:essais@neoemail.ch", "tel:+41000000000"):
+			menus.save_entry(menu, menu, {"title": "Fine", "link_type": "url", "link_url": address})
+
+	def test_an_entry_is_moved_among_and_under_others(self):
+		menu = menus.overview()["header_menu"]
+		home, about = [entry["name"] for entry in menus.read(menu)["entries"]]
+
+		menus.move_entry(menu, about, menu, 0)
+		self.assertEqual([entry["name"] for entry in menus.read(menu)["entries"]], [about, home])
+
+		menus.move_entry(menu, home, about, 0)
+		entries = menus.read(menu)["entries"]
+		self.assertEqual([entry["name"] for entry in entries], [about])
+		self.assertEqual([entry["name"] for entry in entries[0]["children"]], [home])
+
+	def test_removing_an_entry_takes_what_stands_under_it(self):
+		menu = menus.overview()["header_menu"]
+		heading = menus.save_entry(menu, menu, {"title": "Heading"})
+		below = menus.save_entry(menu, heading, {"title": "Below", "link_type": "url", "link_url": "/below"})
+
+		menus.delete_entry(menu, heading)
+
+		self.assertFalse(frappe.db.exists("Site Menu", heading))
+		self.assertFalse(frappe.db.exists("Site Menu", below))
+
+	def test_a_menu_the_site_shows_is_not_removed(self):
+		found = menus.overview()
+
+		self.assertRaises(frappe.ValidationError, menus.delete_menu, found["header_menu"])
+
+	def test_the_pages_of_the_site_are_offered_by_their_title(self):
+		menus.overview()
+
+		offered = {group["kind"]: group["items"] for group in menus.link_choices("editor about")}
+
+		self.assertIn({"value": self.page, "label": "Essai editor about"}, offered["page"])
+
+	def test_an_account_of_the_portal_and_a_visitor_are_refused(self):
+		menu = menus.overview()["header_menu"]
+		for who in (self.visitor, "Guest"):
+			frappe.set_user(who)
+			for call, arguments in (
+				(menus.overview, ()),
+				(menus.read, (menu,)),
+				(menus.save_entry, (menu, menu, {"title": "Intruder"})),
+				(menus.delete_menu, (menu,)),
+				(menus.link_choices, ("about",)),
+			):
+				self.assertRaises(frappe.PermissionError, call, *arguments)

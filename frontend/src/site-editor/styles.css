@@ -71,10 +71,704 @@
 .nse-tab[aria-current="page"] {
 	color: var(--ink-gray-9, #141414);
 	font-weight: 700;
-	border-bottom-color: var(--ink-gray-9, #141414);
+	border-bottom-color: var(--signal-500, #f55d1a);
 }
 
 .nse-tab:focus-visible {
 	outline: 2px solid var(--ink-gray-8, #141414);
 	outline-offset: 2px;
+}
+
+/* //// Neoffice — the pieces shared by the screens: buttons, fields, icons */
+.nse-icon {
+	width: 18px;
+	height: 18px;
+	flex: none;
+}
+
+.nse button,
+.nse input,
+.nse select,
+.nse a {
+	font: inherit;
+}
+
+.nse-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 36px;
+	padding: 6px 14px;
+	color: var(--ink-gray-8, #141414);
+	text-decoration: none;
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-3, #d9d3c8);
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.nse-button-ink {
+	font-weight: 700;
+	color: var(--ink-white, #fff);
+	background: var(--surface-gray-7, #141414);
+	border-color: var(--surface-gray-7, #141414);
+}
+
+.nse-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.nse-button kbd {
+	padding: 0 6px;
+	font-size: 12px;
+	font-weight: 400;
+	border: 1px solid currentColor;
+	border-radius: 6px;
+	opacity: 0.6;
+}
+
+.nse-iconbutton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	flex: none;
+	color: var(--ink-gray-6, #524b41);
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.nse-iconbutton:hover {
+	background: var(--surface-gray-2, #f2eee7);
+}
+
+.nse-textbutton {
+	padding: 4px 0;
+	color: var(--ink-gray-7, #3a352f);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.nse-remove:hover {
+	color: var(--ink-red-4, #b52a2a);
+}
+
+.nse-input {
+	width: 100%;
+	min-height: 38px;
+	padding: 7px 12px;
+	color: var(--ink-gray-9, #141414);
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-3, #d9d3c8);
+	border-radius: 10px;
+}
+
+.nse button:focus-visible,
+.nse input:focus-visible,
+.nse select:focus-visible,
+.nse a:focus-visible {
+	outline: 2px solid var(--ink-gray-8, #141414);
+	outline-offset: 2px;
+}
+
+.nse-problem {
+	margin: 12px 0;
+	padding: 10px 14px;
+	color: var(--ink-red-4, #b52a2a);
+	background: var(--surface-red-1, #fdf0ee);
+	border-radius: 10px;
+}
+
+.nse-wait {
+	color: var(--ink-gray-5, #6f665a);
+}
+
+/* //// Neoffice — the Menus screen */
+.nse-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+.nse-site {
+	width: auto;
+}
+
+.nse-columns {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 18px;
+	margin-top: 16px;
+}
+
+.nse-list {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 200px;
+	max-width: 240px;
+	gap: 8px;
+}
+
+.nse-card {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 14px 16px;
+	text-align: left;
+	color: var(--ink-gray-9, #141414);
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 12px;
+	cursor: pointer;
+}
+
+.nse-card span {
+	font-size: 13px;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-card[aria-current="true"] {
+	border-color: var(--outline-gray-4, #b8b0a3);
+	box-shadow: 0 2px 10px rgb(20 20 20 / 8%);
+}
+
+.nse-panel {
+	flex: 4 1 440px;
+	min-width: 0;
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 14px;
+}
+
+.nse-panel-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--outline-gray-2, #ece7de);
+}
+
+.nse-panel-head h2 {
+	margin: 0;
+	font-family: Forum, "Times New Roman", serif;
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.nse-badge {
+	padding: 1px 10px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--ink-green-3, #1d7a46);
+	background: var(--surface-green-2, #e3f4ea);
+	border-radius: 999px;
+}
+
+.nse-levels {
+	margin-left: auto;
+	font-size: 13px;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-tree {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nse-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 48px;
+	padding-right: 8px;
+	border-bottom: 1px solid var(--outline-gray-1, #f2eee7);
+}
+
+.nse-row.is-off .nse-row-title,
+.nse-row.is-off .nse-pill {
+	opacity: 0.45;
+}
+
+.nse-row.is-before {
+	box-shadow: inset 0 2px 0 var(--signal-500, #f55d1a);
+}
+
+.nse-row.is-after {
+	box-shadow: inset 0 -2px 0 var(--signal-500, #f55d1a);
+}
+
+.nse-row.is-inside {
+	background: var(--signal-50, #fff1ea);
+}
+
+.nse-grip {
+	color: var(--ink-gray-4, #9a9186);
+	cursor: grab;
+}
+
+.nse-row-title {
+	flex: 1;
+	min-width: 0;
+	padding: 6px 4px;
+	overflow: hidden;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ink-gray-9, #141414);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.nse-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 46%;
+	padding: 3px 12px;
+	overflow: hidden;
+	font-size: 13px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--ink-gray-6, #524b41);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 999px;
+}
+
+.nse-pill.is-broken {
+	color: var(--ink-amber-3, #9a5b00);
+	background: var(--surface-amber-1, #fdf3dd);
+}
+
+.nse-actions {
+	position: absolute;
+	top: 40px;
+	right: 8px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	min-width: 210px;
+	padding: 6px;
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgb(20 20 20 / 14%);
+}
+
+.nse-actions button {
+	padding: 8px 10px;
+	text-align: left;
+	color: var(--ink-gray-8, #141414);
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.nse-actions button:hover {
+	background: var(--surface-gray-2, #f2eee7);
+}
+
+.nse-add {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 14px 16px;
+	font-weight: 700;
+	color: var(--ink-gray-7, #3a352f);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.nse-side {
+	flex: 1 1 260px;
+	max-width: 340px;
+}
+
+/* //// Neoffice — preview and direct link */
+.nse-preview-head,
+.nse-group,
+.nse-eyebrow {
+	margin: 0 0 8px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-window {
+	margin-bottom: 18px;
+	overflow: hidden;
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 14px;
+}
+
+.nse-window-bar {
+	display: flex;
+	gap: 6px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--outline-gray-1, #f2eee7);
+}
+
+.nse-window-bar span {
+	width: 9px;
+	height: 9px;
+	background: var(--outline-gray-2, #ece7de);
+	border-radius: 50%;
+}
+
+.nse-window-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	padding: 12px 14px;
+}
+
+.nse-window-link {
+	padding: 2px 0;
+	font-size: 14px;
+	color: var(--ink-gray-8, #141414);
+	background: none;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	cursor: pointer;
+}
+
+.nse-window-link[aria-current="true"] {
+	font-weight: 700;
+	border-bottom-color: var(--ink-gray-8, #141414);
+}
+
+.nse-window-sub {
+	margin: 0;
+	padding: 6px 14px 14px;
+	font-size: 14px;
+	list-style: none;
+	border-top: 1px solid var(--outline-gray-1, #f2eee7);
+}
+
+.nse-window-sub li {
+	padding: 4px 0;
+}
+
+.nse-window-sub ul {
+	margin: 0;
+	padding-left: 16px;
+	list-style: none;
+}
+
+.nse-linkbox {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 6px 6px 12px;
+	border: 1px dashed var(--outline-gray-3, #d9d3c8);
+	border-radius: 10px;
+}
+
+.nse-linkbox-path {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* //// Neoffice — the drawer of an entry */
+.nse-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 40;
+	display: flex;
+	justify-content: flex-end;
+	background: rgb(20 20 20 / 34%);
+}
+
+.nse-drawer {
+	display: flex;
+	flex-wrap: wrap;
+	width: min(820px, 100%);
+	height: 100%;
+	overflow: auto;
+	background: var(--surface-white, #fffdf9);
+	border-radius: 18px 0 0 18px;
+}
+
+.nse-drawer-main {
+	display: flex;
+	flex-direction: column;
+	flex: 3 1 360px;
+	gap: 18px;
+	padding: 28px 30px;
+}
+
+.nse-drawer-title {
+	margin: -12px 0 0;
+	font-family: Forum, "Times New Roman", serif;
+	font-size: 28px;
+	font-weight: 400;
+}
+
+.nse-drawer-side {
+	display: flex;
+	flex-direction: column;
+	flex: 2 1 250px;
+	gap: 16px;
+	margin: 12px;
+	padding: 18px;
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 14px;
+}
+
+.nse-drawer-close {
+	align-self: flex-end;
+}
+
+.nse-drawer-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: auto;
+}
+
+.nse-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.nse-label {
+	font-weight: 700;
+}
+
+.nse-switch {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	cursor: pointer;
+}
+
+.nse-switch input {
+	position: relative;
+	width: 40px;
+	height: 22px;
+	margin: 0;
+	appearance: none;
+	background: var(--outline-gray-3, #d9d3c8);
+	border-radius: 999px;
+	cursor: pointer;
+}
+
+.nse-switch input::after {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	content: "";
+	background: #fff;
+	border-radius: 50%;
+	transition: transform 0.15s;
+}
+
+.nse-switch input:checked {
+	background: var(--signal-500, #f55d1a);
+}
+
+.nse-switch input:checked::after {
+	transform: translateX(18px);
+}
+
+.nse-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.nse-picked {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 8px 12px;
+	text-align: left;
+	background: var(--surface-white, #fffdf9);
+	border: 1px solid var(--outline-gray-3, #d9d3c8);
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.nse-picked-kind {
+	font-weight: 700;
+}
+
+.nse-picked-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--ink-gray-6, #524b41);
+}
+
+.nse-picked-change {
+	font-size: 13px;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px;
+	border: 1px solid var(--outline-gray-3, #d9d3c8);
+	border-radius: 10px;
+}
+
+.nse-search input {
+	flex: 1;
+	min-height: 38px;
+	background: none;
+	border: 0;
+}
+
+.nse-choices {
+	max-height: 320px;
+	overflow: auto;
+	padding: 8px;
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 12px;
+}
+
+.nse-group {
+	margin: 8px 8px 4px;
+}
+
+.nse-choice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 8px;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.nse-choice:hover,
+.nse-choice[aria-selected="true"] {
+	background: var(--signal-50, #fff1ea);
+}
+
+/* //// Neoffice — the Footer screen */
+.nse-footer-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+	margin-top: 16px;
+	padding: 24px;
+	color: var(--ink-gray-7, #3a352f);
+	background: var(--surface-gray-1, #f7f4ee);
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 14px;
+}
+
+.nse-footer-brand {
+	flex: 2 1 220px;
+}
+
+.nse-footer-brand strong {
+	font-family: Forum, "Times New Roman", serif;
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.nse-footer-column {
+	display: flex;
+	flex: 1 1 140px;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 14px;
+}
+
+.nse-footer-column p {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.nse-footer-bottom {
+	flex-basis: 100%;
+	margin: 0;
+	padding-top: 14px;
+	font-size: 13px;
+	border-top: 1px solid var(--outline-gray-2, #ece7de);
+}
+
+.nse-footer-columns {
+	padding-bottom: 6px;
+}
+
+.nse-column-cards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding: 16px 16px 4px;
+}
+
+.nse-column-card {
+	flex: 1 1 190px;
+	max-width: 300px;
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 12px;
+}
+
+.nse-column-card .nse-row {
+	padding-left: 10px;
+}
+
+.nse-broken {
+	color: var(--ink-amber-3, #9a5b00);
+}
+
+.nse-footer-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 16px;
+}
+
+.nse-footer-content {
+	min-width: 260px;
+}
+
+.nse-legal {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0;
 }

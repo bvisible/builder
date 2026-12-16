@@ -20,17 +20,24 @@
 				{{ tab.label }}
 			</button>
 		</nav>
-		<div class="nse-body" :data-tab="place.tab" :data-element="place.element" />
+		<div class="nse-body" :data-tab="place.tab" :data-element="place.element">
+			<MenusTab v-if="place.tab === 'menus'" :element="place.element" :call="call" :navigate="navigate" />
+			<FooterTab v-else-if="place.tab === 'footer'" :call="call" />
+		</div>
 	</section>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import type { Call } from "./api";
+import FooterTab from "./FooterTab.vue";
+import MenusTab from "./MenusTab.vue";
 import { parsePath, pathFor, type Tab } from "./paths";
 import { __ } from "./translate";
 
 const props = defineProps<{
 	state: { path: string[] };
+	call: Call;
 	navigate: (path: string[], options?: { replace?: boolean }) => void;
 }>();
 

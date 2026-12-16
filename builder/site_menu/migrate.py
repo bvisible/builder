@@ -6,7 +6,7 @@ Replayable: a configuration that already names a menu keeps it. Nothing is delet
 
 import frappe
 
-from builder.site_menu import tree
+from builder.site_menu import link_types, tree
 
 CONFIGS = ("Website Header Footer Config", "Website Header Footer Variant")
 # the menu a configuration names, the flat list it mirrors, the field of the list that names a heading
@@ -106,7 +106,7 @@ def fill(menu: str, config, listed: str, rows: list) -> None:
 			}
 			if page := pages.get(row.url):
 				fields |= {"link_type": "page", "link_value": page}
-			elif row.url:
+			elif row.url and link_types.safe_address(row.url):
 				fields |= {"link_type": "url", "link_url": row.url}
 			name, new = place(parent, order, fields)
 			if new:

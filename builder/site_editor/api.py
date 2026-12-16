@@ -37,4 +37,10 @@ def editor_messages(lang: str) -> dict:
 def boot() -> dict:
 	only_for_editors()
 	lang = frappe.local.lang
-	return {"lang": lang, "messages": editor_messages(lang), "asset_url": asset_url()}
+	return {
+		"lang": lang,
+		"messages": editor_messages(lang),
+		"asset_url": asset_url(),
+		# the editor posts its changes itself: it takes the token from here, in either host
+		"csrf_token": frappe.sessions.get_csrf_token(),
+	}

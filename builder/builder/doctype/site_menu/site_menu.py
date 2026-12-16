@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils.nestedset import NestedSet, get_ancestors_of
 
-from builder.site_menu import MAX_DEPTH, changed
+from builder.site_menu import MAX_DEPTH, changed, link_types
 
 
 class SiteMenu(NestedSet):
@@ -47,6 +47,8 @@ class SiteMenu(NestedSet):
 			self.link_type = self.link_value = self.link_url = None
 			return
 		self.website_profile = None
+		if self.link_url and not link_types.safe_address(self.link_url):
+			frappe.throw(_("This address cannot be used for a link."))
 		self.check_depth()
 
 	def check_depth(self):
