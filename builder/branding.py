@@ -9,12 +9,15 @@
 # their site keeps showing someone else's.
 #
 # STABLE PATH. The file is always written to /files/logo-default.png, whatever
-# the uploaded file was called. A managed fleet references that one path across
+# the uploaded file was called. //// Neoffice — a second site of the instance
+# keeps its own file (site_logo_path): it used to overwrite the business's logo,
+# which the ERP and the main site wear. A managed fleet references that one path across
 # every instance (provisioning drops a per-client file there), so a new upload
 # has to REPLACE the bytes, never mint a new URL. The rendered <img> carries a
 # ?v= token derived from the content so browsers still see the change.
 import hashlib
 import os
+import re
 
 import frappe
 from frappe import _
@@ -27,30 +30,44 @@ def _public_files_dir() -> str:
     return frappe.get_site_path("public", "files")
 
 
-def logo_disk_path() -> str:
-    return os.path.join(_public_files_dir(), os.path.basename(LOGO_PATH))
+def site_logo_path(config_name: str | None = None) -> str:
+    """Where a site's logo is written: the business's own path for the main site, one per other site."""
+    doctype, name = _chrome_target(config_name)
+    if doctype == "Website Header Footer Config":
+        return LOGO_PATH
+    # a profile's name may hold blanks or accents: the file is named after its hash
+    return f"/files/logo-site-{hashlib.md5(name.encode(), usedforsecurity=False).hexdigest()[:10]}.png"
 
 
-def logo_version() -> str:
+def is_site_logo(url: str | None) -> bool:
+    """Whether an address is one of the logo files written here, whose content changes under the same name."""
+    return url == LOGO_PATH or bool(re.fullmatch(r"/files/logo-site-[0-9a-f]{10}\.png", url or ""))
+
+
+def logo_disk_path(path: str = LOGO_PATH) -> str:
+    return os.path.join(_public_files_dir(), os.path.basename(path))
+
+
+def logo_version(path: str = LOGO_PATH) -> str:
     """Short content hash, or '' when no logo has been uploaded.
 
     Used as a cache-buster in the rendered URL so the stable path can change
     content without every visitor keeping the old image.
     """
-    path = logo_disk_path()
-    if not os.path.isfile(path):
+    disk = logo_disk_path(path)
+    if not os.path.isfile(disk):
         return ""
     try:
-        with open(path, "rb") as f:
+        with open(disk, "rb") as f:
             return hashlib.md5(f.read()).hexdigest()[:8]
     except OSError:
         return ""
 
 
-def logo_url() -> str:
+def logo_url(path: str = LOGO_PATH) -> str:
     """The stable path, with a version token when a logo exists."""
-    version = logo_version()
-    return f"{LOGO_PATH}?v={version}" if version else LOGO_PATH
+    version = logo_version(path)
+    return f"{path}?v={version}" if version else path
 
 
 def _read_uploaded(file_url: str) -> bytes:
@@ -71,18 +88,19 @@ def apply_logo(file_url: str, config_name: str | None = None) -> dict:
     if not content:
         frappe.throw(_("That file is empty."))
 
+    path = site_logo_path(config_name)
     os.makedirs(_public_files_dir(), exist_ok=True)
-    with open(logo_disk_path(), "wb") as f:
+    with open(logo_disk_path(path), "wb") as f:
         f.write(content)
 
     # Point the chrome at the stable path — never at the uploaded file's own
     # URL, which would defeat the whole purpose.
     doctype, name = _chrome_target(config_name)
-    frappe.db.set_value(doctype, name, "logo_image", LOGO_PATH)
+    frappe.db.set_value(doctype, name, "logo_image", path)
     frappe.db.set_value(doctype, name, "logo_type", "Image")
     frappe.clear_cache()
 
-    return {"success": True, "url": logo_url(), "version": logo_version()}
+    return {"success": True, "url": logo_url(path), "version": logo_version(path)}
 
 
 def _chrome_target(config_name: str | None) -> tuple[str, str]:
@@ -108,7 +126,8 @@ def get_logo(profile: str | None = None) -> dict:
     frappe.only_for(LOGO_ROLES)
     doctype, name = _chrome_target(profile)
     configured = frappe.db.get_value(doctype, name, "logo_image")
-    if configured and configured != LOGO_PATH:
+    if configured and not is_site_logo(configured):
         # someone set an explicit URL by hand — respect it
         return {"url": configured, "custom": True}
-    return {"url": logo_url() if logo_version() else "", "custom": False}
+    shown = configured or LOGO_PATH
+    return {"url": logo_url(shown) if logo_version(shown) else "", "custom": False}

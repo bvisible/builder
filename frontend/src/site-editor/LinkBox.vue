@@ -18,11 +18,8 @@ import { __ } from "./translate";
 const props = defineProps<{ tab: Tab; element: string }>();
 const copied = ref(false);
 
-// the host's address up to /site/ (/builder/dashboard or /commera/storefront), then the place
-const path = computed(() => {
-	const [base] = window.location.pathname.split("/site/");
-	return `${base}/site/${pathFor(props.tab, props.element).join("/")}`;
-});
+// the address that works for whoever follows it, in Builder or in the shop (builder/site_editor/address.py)
+const path = computed(() => `/site-editor/${pathFor(props.tab, props.element).join("/")}`);
 
 async function copy() {
 	await navigator.clipboard.writeText(window.location.origin + path.value);

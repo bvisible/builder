@@ -16,10 +16,12 @@
 					<option v-for="site in overview.sites" :key="site.name" :value="site.name">{{ site.label }}</option>
 				</select>
 				<a class="nse-button" href="/" target="_blank" rel="noopener">
-					{{ __("See the site") }} <Icon name="external" />
+					{{ __("See the site") }}
+					<Icon name="external" />
 				</a>
 				<button type="button" class="nse-button nse-button-ink" @click="naming = true">
-					<Icon name="plus" /> {{ __("Create a menu") }}
+					<Icon name="plus" />
+					{{ __("Create a menu") }}
 				</button>
 			</div>
 
@@ -51,11 +53,7 @@
 						<h2>{{ menu.title }}</h2>
 						<span v-if="shownWhere" class="nse-badge">{{ __("Online") }}</span>
 						<span class="nse-levels">{{ __("{0} levels at most", [menu.levels]) }}</span>
-						<button
-							v-if="!shownWhere"
-							type="button"
-							class="nse-textbutton nse-remove"
-							@click="removeMenu">
+						<button v-if="!shownWhere" type="button" class="nse-textbutton nse-remove" @click="removeMenu">
 							{{ sureMenu ? __("Really remove this menu?") : __("Remove this menu") }}
 						</button>
 					</header>
@@ -99,21 +97,32 @@
 								<Icon name="more" />
 							</button>
 							<div v-if="acting === row.entry.name" class="nse-actions" role="menu">
-								<button type="button" role="menuitem" @click="edit(row.entry, row.parent)">{{ __("Edit") }}</button>
-								<button v-if="row.level < menu.levels" type="button" role="menuitem" @click="add(row.entry.name)">
+								<button type="button" role="menuitem" @click="edit(row.entry, row.parent)">
+									{{ __("Edit") }}
+								</button>
+								<button
+									v-if="row.level < menu.levels"
+									type="button"
+									role="menuitem"
+									@click="add(row.entry.name)">
 									{{ __("Add an entry under it") }}
 								</button>
 								<button v-if="row.index > 0" type="button" role="menuitem" @click="move(row, -1)">
 									{{ __("Move up") }}
 								</button>
-								<button v-if="row.index < siblings(row) - 1" type="button" role="menuitem" @click="move(row, 1)">
+								<button
+									v-if="row.index < siblings(row) - 1"
+									type="button"
+									role="menuitem"
+									@click="move(row, 1)">
 									{{ __("Move down") }}
 								</button>
 							</div>
 						</li>
 					</ul>
 					<button type="button" class="nse-add" @click="add(menu.name)">
-						<Icon name="plus" /> {{ __("Add an entry") }}
+						<Icon name="plus" />
+						{{ __("Add an entry") }}
 					</button>
 				</section>
 
@@ -179,7 +188,9 @@ const dragged = ref<string | null>(null);
 const drop = ref<{ over: string; side: Side } | null>(null);
 
 const rows = computed(() => (menu.value ? flatten(menu.value.entries, menu.value.name, folded.value) : []));
-const shownWhere = computed(() => overview.value?.menus.find((item) => item.name === menu.value?.name)?.shown);
+const shownWhere = computed(
+	() => overview.value?.menus.find((item) => item.name === menu.value?.name)?.shown,
+);
 // /site/menus/<menu>/<entry>
 const wanted = computed(() => {
 	const [name, entry] = props.element.split("/");
@@ -187,7 +198,11 @@ const wanted = computed(() => {
 });
 
 const placeOf = (shown: string | null) =>
-	shown === "header" ? __("Header of the site") : shown === "footer" ? __("Bottom of every page") : __("Not shown");
+	shown === "header"
+		? __("Header of the site")
+		: shown === "footer"
+			? __("Bottom of every page")
+			: __("Not shown");
 const target = (entry: Entry) => {
 	if (!entry.link_type) return __("Heading");
 	if (!entry.url) return __("{0} no longer online", [entry.kind_label]);
@@ -218,7 +233,9 @@ async function open() {
 	const found = overview.value;
 	if (!found) return;
 	const name =
-		found.menus.find((item) => item.name === wanted.value.name)?.name ?? found.header_menu ?? found.menus[0]?.name;
+		found.menus.find((item) => item.name === wanted.value.name)?.name ??
+		found.header_menu ??
+		found.menus[0]?.name;
 	sureMenu.value = false;
 	menu.value = name ? await ask<Menu>("read", { menu: name }) : undefined;
 	const row = rows.value.find((item) => item.entry.name === wanted.value.entry);
@@ -274,7 +291,8 @@ function over(event: DragEvent, name: string) {
 	const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
 	const ratio = (event.clientY - box.top) / box.height;
 	const side: Side = ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
-	const possible = dragged.value && dropTarget(rows.value, dragged.value, name, side, menu.value?.levels ?? 3);
+	const possible =
+		dragged.value && dropTarget(rows.value, dragged.value, name, side, menu.value?.levels ?? 3);
 	drop.value = possible ? { over: name, side } : null;
 	if (possible) event.preventDefault();
 }
@@ -291,7 +309,10 @@ function dropped() {
 async function create() {
 	if (!newName.value.trim()) return;
 	await attempt(async () => {
-		const name = await ask<string>("create_menu", { title: newName.value, profile: overview.value?.site || null });
+		const name = await ask<string>("create_menu", {
+			title: newName.value,
+			profile: overview.value?.site || null,
+		});
 		naming.value = false;
 		newName.value = "";
 		await load();

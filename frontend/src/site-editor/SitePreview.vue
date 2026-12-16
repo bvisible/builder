@@ -4,7 +4,11 @@
 	<div class="nse-preview">
 		<p class="nse-preview-head">{{ __("Preview") }}</p>
 		<div class="nse-window">
-			<div class="nse-window-bar"><span /><span /><span /></div>
+			<div class="nse-window-bar">
+				<span />
+				<span />
+				<span />
+			</div>
 			<div class="nse-window-nav">
 				<button
 					v-for="entry in top"

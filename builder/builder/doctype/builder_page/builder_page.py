@@ -2349,6 +2349,9 @@ def resolve_editor_path(path):
 	rules = [
 		Rule(f"/{builder_path}", endpoint="_builder"),
 		Rule(f"/{builder_path}/<path:app_path>", endpoint="_builder"),
+		# //// Neoffice — the one address of the site editor, builder/www/site_editor.py
+		Rule("/site-editor", endpoint="site_editor"),
+		Rule("/site-editor/<path:app_path>", endpoint="site_editor"),
 	]
 	return evaluate_dynamic_routes(rules, path)
 

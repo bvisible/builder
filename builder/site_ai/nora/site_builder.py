@@ -27,6 +27,7 @@ from builder.site_ai.nora import (
 )
 from builder.site_ai.nora.contrast import palette_roles
 from builder.site_ai.nora.page_form import ensure_form, wants_form  # //// Neoffice — see page_form.py
+from builder.site_editor.sales_terms import shop_terms  # //// Neoffice — see write_page, the terms page
 
 PLACEHOLDER = "https://placehold.co/{w}x{h}/e5e7eb/9ca3af/png?text={text}"
 
@@ -2175,6 +2176,15 @@ def _page_model(ctx) -> str:
     return ctx.model
 
 
+# //// Neoffice — the site editor lists a site's legal pages, and its footer links them, from these two fields
+def _name_nature(doc, page: dict) -> None:
+    legal_page = page.get("type") == "legal"
+    doc.page_nature = "Legal" if legal_page else "Designed"
+    route = str(page.get("route") or "").strip("/").lower()
+    kinds = {"terms": "Terms of sale", "privacy": "Privacy policy", "legal": "Legal notice"}
+    doc.legal_type = next((kinds[kind] for kind, routes in LEGAL_ROUTES.items() if route in routes), "") if legal_page else ""
+
+
 def _write_page(page: dict, blocks: list, data_script: str, profile: str | None, host_page: str | None, description: str) -> tuple[str, str]:
     """Create (or refill the host page as) a published Builder Page. Returns (name, route)."""
     # compact_json lives in builder.utils (page_writer only re-exported it until upstream 1.38.0)
@@ -2201,6 +2211,7 @@ def _write_page(page: dict, blocks: list, data_script: str, profile: str | None,
             doc.neo_website_profile = profile
         if language:
             doc.language = language
+        _name_nature(doc, page)
         doc.save(ignore_permissions=True)
     else:
         doc = frappe.new_doc("Builder Page")
@@ -2214,6 +2225,7 @@ def _write_page(page: dict, blocks: list, data_script: str, profile: str | None,
             doc.neo_website_profile = profile
         if language:
             doc.language = language
+        _name_nature(doc, page)
         doc.insert(ignore_permissions=True)
         name = doc.name
     route = page["route"]
@@ -3360,6 +3372,13 @@ def build_site(ctx, spec: dict) -> str:
         """One page through the writer and the mechanical passes: (blocks, data_script, error)."""
         # //// Neoffice — the privacy policy and the legal notice are not written by a model (2026-10-22, legal.py): a fixed
         # //// document filled with what the business gave and what the site holds, the same on every revision
+        # //// Neoffice — the terms of a shop, which its ERP holds, are not written by a model: the page shows the record the
+        # //// checkout makes a buyer accept (a written one could say something else)
+        route = str(page.get("route") or "").strip("/").lower()
+        if page.get("type") == "legal" and route in LEGAL_ROUTES["terms"] and shop_terms():
+            made, made_script = expand_page_yaml(legal.terms_page_yaml(handles, palette))
+            page["description"] = page["title"]
+            return (made, made_script, None) if made else ([], "", "the legal page could not be expanded")
         if legal.is_mechanical(page):
             import datetime
 

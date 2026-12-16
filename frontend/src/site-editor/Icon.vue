@@ -33,6 +33,11 @@ const PATHS = {
 	tag: "M12.6 2.6 21 11a2 2 0 0 1 0 2.8L13.8 21a2 2 0 0 1-2.8 0l-8.4-8.4V4a1.4 1.4 0 0 1 1.4-1.4zM7.5 7.5h.01",
 	box: "m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 	folder: "M20 10H12l-2-2H4v12h16zM4 8V4h6l2 2",
+	upload: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+	heading: "M6 12h12M6 20V4M18 20V4",
+	bold: "M14 12a4 4 0 0 0 0-8H6v8M15 20a4 4 0 0 0 0-8H6v8Z",
+	italic: "M19 4h-9M14 20H5M15 4 9 20",
+	list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;

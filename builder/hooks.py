@@ -69,6 +69,8 @@ jinja = {
 		"builder.hf_utils.header_footer.render_footer",
 		"builder.hf_utils.header_footer.get_header_footer_config",
 		"builder.hf_utils.header_footer.render_site_header",
+		# //// Neoffice — the block of a sales terms page written by the site editor shows the ERP's record.
+		"builder.site_editor.sales_terms.neo_sales_terms_html",
 		"builder.hf_utils.header_footer.render_site_footer",
 		"builder.page_header.render_page_header",
 		"builder.page_header.render_builder_page_header",

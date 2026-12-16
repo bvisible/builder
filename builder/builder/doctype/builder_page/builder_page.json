@@ -23,6 +23,8 @@
   "template_group",
   "ai_generated_at",
   "ai_blocks_hash",
+  "page_nature",
+  "legal_type",
   "app",
   "section_break_ujsp",
   "blocks",
@@ -213,6 +215,20 @@
    "description": "bvisible: hash of the blocks at generation time — differs when a user edited the page since"
   },
   {
+   "default": "Designed",
+   "fieldname": "page_nature",
+   "fieldtype": "Select",
+   "label": "Page Nature",
+   "options": "Designed\nInformation\nLegal"
+  },
+  {
+   "depends_on": "eval:doc.page_nature == 'Legal'",
+   "fieldname": "legal_type",
+   "fieldtype": "Select",
+   "label": "Legal Type",
+   "options": "\nLegal notice\nPrivacy policy\nTerms of sale\nReturns and refunds\nDelivery"
+  },
+  {
    "fieldname": "section_break_shab",
    "fieldtype": "Section Break"
   },
@@ -292,7 +308,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-17 15:20:00.000000",
+ "modified": "2026-12-16 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "Builder",
  "name": "Builder Page",

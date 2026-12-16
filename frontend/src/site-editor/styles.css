@@ -275,6 +275,17 @@
 	border-radius: 999px;
 }
 
+.nse-badge[data-off] {
+	color: var(--ink-gray-6, #52493f);
+	background: var(--surface-gray-3, #ece7de);
+}
+
+.nse-note {
+	margin: 0;
+	font-size: 14px;
+	color: var(--ink-gray-5, #6f665a);
+}
+
 .nse-levels {
 	margin-left: auto;
 	font-size: 13px;
@@ -771,4 +782,400 @@
 	flex-wrap: wrap;
 	gap: 6px;
 	margin: 0;
+}
+
+/* //// Neoffice — the Appearance screen */
+.nse-look {
+	display: flex;
+	flex: 1 1 340px;
+	flex-direction: column;
+	gap: 14px;
+	max-width: 460px;
+	padding: 20px 22px 24px;
+}
+
+.nse-look-title {
+	margin: 8px 0 0;
+	font-family: Forum, "Times New Roman", serif;
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.nse-logo-box {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px dashed var(--outline-gray-3, #d9d3c8);
+	border-radius: 12px;
+}
+
+.nse-logo-box img {
+	max-width: 180px;
+	max-height: 56px;
+}
+
+.nse-file {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	opacity: 0;
+}
+
+.nse-logo-box .nse-button:focus-within {
+	outline: 2px solid var(--ink-gray-8, #141414);
+	outline-offset: 2px;
+}
+
+.nse-swatches {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 10px;
+}
+
+.nse-swatch {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--outline-gray-2, #ece7de);
+	border-radius: 12px;
+	cursor: pointer;
+}
+
+.nse-swatch input {
+	width: 34px;
+	height: 34px;
+	flex: none;
+	padding: 0;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.nse-swatch span {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.nse-swatch small {
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-look-preview {
+	display: flex;
+	flex: 2 1 360px;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.nse-look-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 18px;
+	font-family: var(--look-body);
+	font-size: 14px;
+	color: var(--look-header-text);
+	background: var(--look-header-bg);
+}
+
+.nse-look-header img {
+	max-width: 140px;
+	max-height: 34px;
+	margin-right: auto;
+}
+
+.nse-look-header strong {
+	margin-right: auto;
+	font-family: var(--look-heading);
+	font-size: 20px;
+}
+
+.nse-look-hero {
+	padding: 26px 18px;
+	font-family: var(--look-body);
+	color: var(--look-text);
+	background: var(--look-background);
+}
+
+.nse-look-hero h3 {
+	margin: 0 0 8px;
+	font-family: var(--look-heading);
+	font-size: 28px;
+	font-weight: 500;
+}
+
+.nse-look-button {
+	display: inline-block;
+	margin-right: 16px;
+	padding: 9px 18px;
+	font-weight: 700;
+	color: #fff;
+	background: var(--look-primary);
+	border-radius: var(--look-radius);
+}
+
+.nse-look-link {
+	color: var(--look-secondary);
+	text-decoration: underline;
+}
+
+.nse-look-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+	padding: 20px 18px;
+	font-family: var(--look-body);
+	font-size: 13px;
+	color: var(--look-footer-text);
+	background: var(--look-footer-bg);
+}
+
+.nse-look-footer strong {
+	flex: 1 1 120px;
+	font-family: var(--look-heading);
+	font-size: 18px;
+}
+
+.nse-look-footer div {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+/* //// Neoffice — the Information pages screen */
+.nse-split {
+	position: relative;
+	display: flex;
+	gap: 1px;
+}
+
+.nse-split > .nse-button:first-child {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.nse-split > .nse-button:nth-child(2) {
+	padding-inline: 10px;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.nse-split .nse-actions {
+	top: calc(100% + 4px);
+	right: 0;
+}
+
+.nse-pages > .nse-toolbar {
+	margin-bottom: 16px;
+}
+
+.nse-pages > .nse-note {
+	margin: 14px 0;
+}
+
+.nse-pages > .nse-linkbox {
+	max-width: 420px;
+}
+
+.nse-warning {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+	padding: 12px 18px;
+	background: #ffeae0;
+	border: 1px solid #ffd3bf;
+	border-radius: 14px;
+}
+
+.nse-warning p {
+	margin: 0;
+}
+
+.nse-new {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	margin-bottom: 16px;
+	padding: 16px 18px;
+}
+
+.nse-new .nse-field {
+	flex: 1 1 260px;
+}
+
+.nse-filters {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.nse-filter {
+	padding: 7px 14px;
+	font: inherit;
+	color: var(--ink-gray-5, #6f665a);
+	background: none;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.nse-filter[aria-pressed="true"] {
+	font-weight: 700;
+	color: var(--ink-gray-8, #141414);
+	border-color: var(--outline-gray-3, #d9d3c8);
+}
+
+.nse-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.nse-table th,
+.nse-table td {
+	padding: 13px 14px;
+	text-align: left;
+	border-bottom: 1px solid var(--outline-gray-2, #ece7de);
+}
+
+.nse-table th {
+	font-size: 13px;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-open {
+	font-weight: 700;
+	color: var(--ink-gray-8, #141414);
+}
+
+.nse-muted {
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-page {
+	display: flex;
+	flex: 3 1 420px;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 14px;
+	min-width: 0;
+}
+
+.nse-back {
+	align-self: flex-start;
+}
+
+.nse-input-title {
+	font-size: 18px;
+}
+
+.nse-side {
+	display: flex;
+	flex: 1 1 260px;
+	flex-direction: column;
+	gap: 12px;
+	max-width: 360px;
+}
+
+.nse-side-card {
+	display: flex;
+	/* a card of the side column is as tall as what it says, whatever the panel's own flex */
+	flex: none;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 14px 16px;
+}
+
+.nse-side-card h3 {
+	margin: 0;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-gray-5, #6f665a);
+}
+
+.nse-side-card .nse-input {
+	width: 100%;
+}
+
+.nse-where {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	margin: 0;
+}
+
+.nse-rich {
+	border: 1px solid var(--outline-gray-3, #d9d3c8);
+	border-radius: 14px;
+}
+
+.nse-rich[data-readonly] {
+	opacity: 0.75;
+}
+
+.nse-rich-bar,
+.nse-rich-link {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--outline-gray-2, #ece7de);
+}
+
+.nse-rich-link .nse-input {
+	flex: 1 1 220px;
+}
+
+.nse-rich-bar .nse-iconbutton[aria-pressed="true"] {
+	background: var(--surface-gray-3, #ece7de);
+}
+
+.nse-rich-body .ProseMirror {
+	min-height: 320px;
+	max-height: 62vh;
+	overflow-y: auto;
+	padding: 18px 26px;
+	line-height: 1.65;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	outline: none;
+}
+
+.nse-rich-body .ProseMirror :is(h2, h3) {
+	margin: 22px 0 8px;
+	font-family: Forum, "Times New Roman", serif;
+	font-weight: 400;
+}
+
+.nse-rich-body .ProseMirror h2 {
+	font-size: 24px;
+}
+
+.nse-rich-body .ProseMirror h3 {
+	font-size: 20px;
+}
+
+.nse-rich-body .ProseMirror :is(p, ul, ol) {
+	margin: 0 0 12px;
+}
+
+.nse-rich-body .ProseMirror a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.nse-rich-body .ProseMirror > :first-child {
+	margin-top: 0;
 }

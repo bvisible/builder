@@ -12,6 +12,7 @@ from unittest.mock import patch
 from builder.ai.page_writer import expand_page_yaml
 from builder.site_ai.nora import legal
 from builder.site_ai.nora import recipes as R
+from builder.site_editor.pages import text_block
 
 HANDLES = {
 	"primary": "var(--t-primary)",
@@ -279,9 +280,22 @@ class TestThePageIsAPageLikeThoseTheModelWrites(unittest.TestCase):
 		self.assertIn('Café "Chez: Paul" {1}', legal.plain_text("privacy", facts, "fr", TODAY))
 
 	def test_the_headings_are_h2_and_the_page_has_no_h1(self):
-		_, _, yaml_text = self.blocks("privacy")
-		self.assertIn("el: h2", yaml_text)
-		self.assertNotIn("el: h1", yaml_text)
+		blocks, _, _ = self.blocks("privacy")
+		html = text_block(blocks)["innerHTML"]
+		self.assertIn("<h2>", html)
+		self.assertNotIn("<h1", html)
+
+	def test_the_document_is_one_text_the_site_editor_writes(self):
+		for kind in ("privacy", "notice"):
+			blocks, _, _ = self.blocks(kind)
+			self.assertIsNotNone(text_block(blocks), kind)
+
+	def test_a_name_that_looks_like_template_code_never_runs(self):
+		facts = legal.Facts(name="Essai {{ 7*7 }} <b>", address="Rue de l'Essai 1", email="a@b.example")
+		blocks, _, _ = self.blocks("notice", facts)
+		html = text_block(blocks)["innerHTML"]
+		self.assertNotIn("{{", html)
+		self.assertNotIn("<b>", html)
 
 
 class TestWhichPagesAreWrittenHere(unittest.TestCase):

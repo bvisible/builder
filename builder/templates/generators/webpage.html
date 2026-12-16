@@ -88,6 +88,18 @@
 		    //// The rule must stay HERE, after _head_html: it is the only place that runs
 		    //// after website.bundle.css. -#}
 		blockquote, dd, dl, figure, h1, h2, h3, h4, h5, h6, hr, p, pre { margin: 0; }
+		/* //// Neoffice — the text of an information page (site editor): one block of plain HTML, spaced and set in the
+		   //// site's own faces, which the rule above and reset.css would leave flat. */
+		.neo-text { font-family: var(--body-font, inherit); font-size: 1.0625rem; line-height: 1.7; color: var(--text-color, inherit); }
+		.neo-text h2, .neo-text h3 { font-family: var(--heading-font, inherit); font-weight: 700; line-height: 1.25; }
+		.neo-text h2 { margin: 2.5rem 0 0.75rem; font-size: 1.5rem; }
+		.neo-text h3 { margin: 1.5rem 0 0.5rem; font-size: 1.2rem; }
+		.neo-text p, .neo-text ul, .neo-text ol, .neo-text table { margin: 0 0 1rem; }
+		.neo-text ul, .neo-text ol { padding-left: 1.4rem; }
+		.neo-text ul { list-style: disc; }
+		.neo-text ol { list-style: decimal; }
+		.neo-text a { color: var(--link-color, var(--primary-color, inherit)); text-decoration: underline; }
+		.neo-text > :first-child { margin-top: 0; }
 		/* Ensure proper page layout with header/footer */
 		html, body {
 			min-height: 100%;

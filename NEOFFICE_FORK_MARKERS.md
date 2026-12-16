@@ -85,6 +85,7 @@ full path.
 | `builder/builder/doctype/builder_page/builder_page.json` | `ai_generated_at` (Datetime, hidden, read_only, no_copy) | written by the site-generation worker when it creates the page | **yes** — pure Neoffice state on an upstream doctype |
 | | `ai_blocks_hash` (Data, hidden, read_only, no_copy) | hash of the blocks at generation time, so we can tell an untouched generated page from one the client edited | **yes** |
 | | both added to `field_order` after `template_group` | | |
+| | `page_nature` (Select: Designed / Information / Legal, default Designed), `legal_type` (Select, shown when Legal), both after `ai_blocks_hash` | the site editor writes information and legal pages without the canvas, and the footer links the legal ones | no (they are part of the page) |
 | | trailing newline removed at EOF | accident, not intent — take upstream's EOF at the merge | — |
 | `builder/builder/doctype/block_template/block_template.json` | `description` (Small Text) + its `field_order` entry | the AI generator picks a template by its description | **yes** |
 | | `category.options` rewritten: `Shop\|Hero\|Features\|Steps\|Stats\|Testimonials\|Pricing\|Team\|FAQ\|Gallery\|Call to action\|Contact\|Navbar\|Content\|Footer\|Form\|Card\|Structure\|Basic\|Typography\|Media\|Advanced` (the ten between `Hero` and `Navbar` are the sections of the hub's library, added 2026-10-31) | upstream's options describe markup (`Basic Forms`, `Form parts`); ours describe page sections, which is what a generator has to choose by. **Upstream's `Basic Forms` and `Form parts` are dropped** — a site that used them keeps the stored value, which no longer validates | no (it is the same field, re-optioned) — but the merge must re-merge the two option lists, not pick a side |
@@ -102,6 +103,7 @@ marker that says what the doctype is for.
 - `builder/builder/doctype/builder_chat_session/builder_chat_session.json`
 - `builder/builder/doctype/builder_content_asset/builder_content_asset.json`
 - `builder/builder/doctype/builder_shortcode/builder_shortcode.json`
+- `builder/builder/doctype/site_menu/site_menu.json` (the menus of a site, a tree)
 - `builder/builder/doctype/builder_site_inspiration/builder_site_inspiration.json`
 - `builder/builder/doctype/website_footer_link/website_footer_link.json`
 - `builder/builder/doctype/website_header_footer_config/website_header_footer_config.json`

@@ -25,7 +25,11 @@
 			</div>
 
 			<aside class="nse-drawer-side">
-				<button type="button" class="nse-iconbutton nse-drawer-close" :aria-label="__('Close')" @click="emit('close')">
+				<button
+					type="button"
+					class="nse-iconbutton nse-drawer-close"
+					:aria-label="__('Close')"
+					@click="emit('close')">
 					<Icon name="close" />
 				</button>
 				<label class="nse-switch">
@@ -42,9 +46,13 @@
 				</div>
 				<div class="nse-drawer-actions">
 					<button type="submit" class="nse-button nse-button-ink" :disabled="busy">
-						{{ __("Save the entry") }}<kbd>↵</kbd>
+						{{ __("Save the entry") }}
+						<kbd>↵</kbd>
 					</button>
-					<button type="button" class="nse-button" @click="emit('close')">{{ __("Cancel") }}<kbd>Esc</kbd></button>
+					<button type="button" class="nse-button" @click="emit('close')">
+						{{ __("Cancel") }}
+						<kbd>Esc</kbd>
+					</button>
 				</div>
 			</aside>
 		</form>

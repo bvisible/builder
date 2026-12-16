@@ -16,10 +16,12 @@
 					<option v-for="item in sites" :key="item.name" :value="item.name">{{ item.label }}</option>
 				</select>
 				<a class="nse-button" href="/" target="_blank" rel="noopener">
-					{{ __("See the site") }} <Icon name="external" />
+					{{ __("See the site") }}
+					<Icon name="external" />
 				</a>
 				<button type="button" class="nse-button nse-button-ink" :disabled="!changed || busy" @click="save">
-					<Icon v-if="!changed" name="check" />{{ changed ? __("Save") : __("Saved") }}
+					<Icon v-if="!changed" name="check" />
+					{{ changed ? __("Save") : __("Saved") }}
 				</button>
 			</div>
 
@@ -33,7 +35,8 @@
 					<span v-for="link in column.links" :key="link.name">{{ link.title }}</span>
 				</div>
 				<p class="nse-footer-bottom">
-					{{ copyrightShown }}<template v-for="page in footer.legal" :key="page.url"> · {{ page.label }}</template>
+					{{ copyrightShown }}
+					<template v-for="page in footer.legal" :key="page.url">· {{ page.label }}</template>
 				</p>
 			</div>
 
@@ -41,7 +44,9 @@
 				<section class="nse-panel nse-footer-columns">
 					<header class="nse-panel-head">
 						<h2>{{ __("Columns") }}</h2>
-						<span class="nse-levels">{{ __("The menu of the footer: the same editor as the other menus.") }}</span>
+						<span class="nse-levels">
+							{{ __("The menu of the footer: the same editor as the other menus.") }}
+						</span>
 					</header>
 					<div class="nse-column-cards">
 						<div
@@ -70,19 +75,27 @@
 								@dragover.prevent
 								@drop.prevent.stop="dropBefore(link, column.name)">
 								<span class="nse-grip"><Icon name="grip" /></span>
-								<button type="button" class="nse-row-title" @click="edit(link, column.name)">{{ link.title }}</button>
+								<button type="button" class="nse-row-title" @click="edit(link, column.name)">
+									{{ link.title }}
+								</button>
 								<Icon v-if="link.link_type && !link.url" name="link" class="nse-broken" />
 							</div>
 							<button type="button" class="nse-add" @click="add(column.name)">
-								<Icon name="plus" /> {{ __("Link") }}
+								<Icon name="plus" />
+								{{ __("Link") }}
 							</button>
 						</div>
 					</div>
-					<button type="button" class="nse-add" @click="add(menu)"><Icon name="plus" /> {{ __("Add a column") }}</button>
+					<button type="button" class="nse-add" @click="add(menu)">
+						<Icon name="plus" />
+						{{ __("Add a column") }}
+					</button>
 				</section>
 
 				<section class="nse-panel nse-side nse-footer-content">
-					<header class="nse-panel-head"><h2>{{ __("Content") }}</h2></header>
+					<header class="nse-panel-head">
+						<h2>{{ __("Content") }}</h2>
+					</header>
 					<div class="nse-footer-fields">
 						<label class="nse-field">
 							<span class="nse-label">{{ __("Layout") }}</span>
@@ -192,9 +205,17 @@ const busy = ref(false);
 const problem = ref("");
 
 const menu = computed(() => footer.value?.menu ?? "");
-const changed = computed(() => !!footer.value && FIELDS.some((field) => values[field] !== footer.value?.[field]));
-const social = computed({ get: () => !!values.show_social_links, set: (on) => (values.show_social_links = on ? 1 : 0) });
-const hours = computed({ get: () => !!values.show_opening_hours, set: (on) => (values.show_opening_hours = on ? 1 : 0) });
+const changed = computed(
+	() => !!footer.value && FIELDS.some((field) => values[field] !== footer.value?.[field]),
+);
+const social = computed({
+	get: () => !!values.show_social_links,
+	set: (on) => (values.show_social_links = on ? 1 : 0),
+});
+const hours = computed({
+	get: () => !!values.show_opening_hours,
+	set: (on) => (values.show_opening_hours = on ? 1 : 0),
+});
 const shownColumns = computed(() =>
 	entries.value
 		.filter((column) => column.enabled)
@@ -223,7 +244,9 @@ async function attempt(work: () => Promise<void>) {
 }
 
 async function readColumns() {
-	const found = await props.call<{ entries: Entry[] }>("builder.site_editor.menus.read", { menu: menu.value });
+	const found = await props.call<{ entries: Entry[] }>("builder.site_editor.menus.read", {
+		menu: menu.value,
+	});
 	entries.value = found.entries;
 }
 
@@ -234,7 +257,9 @@ async function load() {
 			{ profile: site.value || null },
 		);
 		sites.value = overview.sites;
-		footer.value = await props.call<Footer>("builder.site_editor.footer.read", { profile: site.value || null });
+		footer.value = await props.call<Footer>("builder.site_editor.footer.read", {
+			profile: site.value || null,
+		});
 		for (const field of FIELDS) (values as Record<string, unknown>)[field] = footer.value[field];
 		await readColumns();
 	});
@@ -248,7 +273,10 @@ function choose(name: string) {
 
 async function save() {
 	await attempt(async () => {
-		await props.call("builder.site_editor.footer.save", { values: { ...values }, profile: site.value || null });
+		await props.call("builder.site_editor.footer.save", {
+			values: { ...values },
+			profile: site.value || null,
+		});
 		footer.value = { ...(footer.value as Footer), ...values };
 	});
 }
@@ -270,7 +298,10 @@ async function move(name: string, parent: string, index: number) {
 
 /** The siblings of the drop, without the entry being moved. */
 const around = (parent: string) =>
-	(parent === menu.value ? entries.value : (entries.value.find((column) => column.name === parent)?.children ?? []))
+	(parent === menu.value
+		? entries.value
+		: (entries.value.find((column) => column.name === parent)?.children ?? [])
+	)
 		.map((entry) => entry.name)
 		.filter((name) => name !== dragged.value);
 

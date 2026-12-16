@@ -23,6 +23,8 @@ from dataclasses import dataclass
 import frappe
 
 from builder.site_ai.nora import recipes as R
+from builder.site_editor.sales_terms import SALES_TERMS_CALL
+from builder.site_editor.rich_text import words
 
 PRIVACY_ROUTE = "privacy-policy"
 NOTICE_ROUTE = "legal-notice"
@@ -463,92 +465,48 @@ def notice_sections(facts: Facts, lang: str, today) -> list[tuple[str, list]]:
 # ---------------------------------------------------------------- the page
 
 
-def _nodes(sections: list, look: "R.Look") -> list:
-	g = R.ground_of(look, "plain")
+def page_html(sections: list) -> str:
+	"""The document as the HTML of one block of text, the form the site editor writes and reads (builder/site_editor)."""
 	out = []
 	for heading, parts in sections:
 		if heading:
-			out.append(
-				R.el(
-					"h2",
-					name="heading",
-					style=R.flow(
-						fontFamily=look.font_heading,
-						fontSize="1.5rem",
-						fontWeight="700",
-						lineHeight="1.25",
-						color=g.ink,
-						margin="2.5rem 0 0.75rem",
-					),
-					m_style=R.flow(fontSize="1.25rem", margin="2rem 0 0.5rem"),
-					text=heading,
-				)
-			)
+			out.append(f"<h2>{words(heading)}</h2>")
 		for part in parts:
 			if isinstance(part, list):
-				out.append(
-					R.el(
-						"ul",
-						name="lines",
-						style=R.flow(
-							fontFamily=look.font_body,
-							fontSize="1.0625rem",
-							lineHeight="1.7",
-							color=g.ink,
-							margin="0 0 1rem",
-							paddingLeft="1.25rem",
-						),
-						c=[R.el("li", name="line", text=line) for line in part],
-					)
-				)
+				out.append("<ul>" + "".join(f"<li>{words(line)}</li>" for line in part) + "</ul>")
 			elif isinstance(part, tuple):
 				_, href, label = part
-				out.append(
-					R.el(
-						"a",
-						name="link",
-						attrs=R.flow(href=href),
-						style=R.flow(
-							fontFamily=look.font_body,
-							fontSize="1.0625rem",
-							fontWeight="600",
-							color=g.accent if g.accent else look.primary,
-							textDecoration="underline",
-						),
-						text=label,
-					)
-				)
+				out.append(f'<p><a href="{href}">{words(label)}</a></p>')
 			else:
-				out.append(
-					R.el(
-						"p",
-						name="paragraph",
-						style=R.flow(
-							fontFamily=look.font_body,
-							fontSize="1.0625rem",
-							lineHeight="1.7",
-							color=g.ink,
-							margin="0 0 1rem",
-						),
-						text=part,
-					)
-				)
-	return out
+				out.append(f"<p>{words(part)}</p>")
+	return "".join(out)
+
+
+def _page(text: str, handles: dict, palette: dict | None) -> dict:
+	"""One section, one column of reading across the page's width, one block of text."""
+	look = R.Look(handles, palette)
+	ctx = R.Ctx(look, R.ground_of(look, "plain"), [], "", "")
+	body_text = R.el(
+		"div",
+		name="text",
+		classes=["neo-text"],
+		attrs=R.flow(**{"data-neo-text": "body"}),
+		style=R.flow(width="100%", fontFamily=look.font_body, color=ctx.ground.ink),
+		text=text,
+	)
+	column = R.el("div", name="reading", style=R.flow(width="100%", maxWidth="48rem"), c=[body_text])
+	body = R.section(ctx, "legal-text", [R.container(ctx, [column])], pad="3rem 0 5rem", m_pad="2rem 0 3.5rem")
+	return R.el("div", name="body", c=[body])
 
 
 def page_root(kind: str, facts: Facts, lang: str, handles: dict, palette: dict | None, today) -> dict:
-	"""The page: one section, one column of reading across the page's width, headings and paragraphs, no ornament."""
-	look = R.Look(handles, palette)
-	ctx = R.Ctx(look, R.ground_of(look, "plain"), [], "", "")
 	sections = privacy_sections(facts, lang, today) if kind == "privacy" else notice_sections(facts, lang, today)
-	column = R.el(
-		"div",
-		name="reading",
-		style=R.flow(width="100%", maxWidth="48rem"),
-		c=_nodes(sections, look),
-	)
-	body = R.section(ctx, "legal-text", [R.container(ctx, [column])], pad="3rem 0 5rem", m_pad="2rem 0 3.5rem")
-	return R.el("div", name="body", c=[body])
+	return _page(page_html(sections), handles, palette)
+
+
+def terms_page_yaml(handles: dict, palette: dict | None) -> str:
+	"""The sales terms page of a shop whose ERP holds them: it shows the record the buyer accepts, never a text of its own."""
+	return R.to_yaml(_page(SALES_TERMS_CALL, handles, palette))
 
 
 def page_yaml(kind: str, facts: Facts, lang: str, handles: dict, palette: dict | None, today) -> str:

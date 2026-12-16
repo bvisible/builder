@@ -13,6 +13,26 @@ export function serverMessage(body: { _server_messages?: string; exception?: str
 	return "";
 }
 
+export type Upload = (file: File) => Promise<string>;
+
+/** Send a picture to the server as a public file, and give back its address. */
+export function uploader(csrfToken: string | undefined, failed: string): Upload {
+	return async (file: File) => {
+		const form = new FormData();
+		form.append("file", file, file.name);
+		form.append("is_private", "0");
+		form.append("folder", "Home/Attachments");
+		const response = await fetch("/api/method/upload_file", {
+			method: "POST",
+			headers: { Accept: "application/json", ...(csrfToken ? { "X-Frappe-CSRF-Token": csrfToken } : {}) },
+			body: form,
+		});
+		const body = await response.json().catch(() => null);
+		if (!response.ok) throw new Error(serverMessage(body) || failed);
+		return String(body?.message?.file_url || "");
+	};
+}
+
 export function caller(csrfToken: string | undefined, failed: string): Call {
 	return async <T>(method: string, args: Record<string, unknown> = {}) => {
 		const response = await fetch(`/api/method/${method}`, {

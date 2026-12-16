@@ -23,21 +23,26 @@
 		<div class="nse-body" :data-tab="place.tab" :data-element="place.element">
 			<MenusTab v-if="place.tab === 'menus'" :element="place.element" :call="call" :navigate="navigate" />
 			<FooterTab v-else-if="place.tab === 'footer'" :call="call" />
+			<AppearanceTab v-else-if="place.tab === 'appearance'" :call="call" :upload="upload" />
+			<PagesTab v-else :element="place.element" :call="call" :navigate="navigate" />
 		</div>
 	</section>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Call } from "./api";
+import type { Call, Upload } from "./api";
+import AppearanceTab from "./AppearanceTab.vue";
 import FooterTab from "./FooterTab.vue";
 import MenusTab from "./MenusTab.vue";
+import PagesTab from "./PagesTab.vue";
 import { parsePath, pathFor, type Tab } from "./paths";
 import { __ } from "./translate";
 
 const props = defineProps<{
 	state: { path: string[] };
 	call: Call;
+	upload: Upload;
 	navigate: (path: string[], options?: { replace?: boolean }) => void;
 }>();
 

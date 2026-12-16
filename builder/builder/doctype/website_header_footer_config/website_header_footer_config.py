@@ -508,9 +508,10 @@ def _versioned(url: str | None) -> str | None:
 	The path never changes so a fleet can reference it everywhere; without a
 	token every visitor would keep the previous logo out of their cache.
 	"""
-	from builder.branding import LOGO_PATH, logo_version
+	from builder.branding import is_site_logo, logo_version
 
-	if url != LOGO_PATH:
+	# //// Neoffice — a second site's logo file changes under its own name too (builder.branding.site_logo_path)
+	if not is_site_logo(url):
 		return url
-	version = logo_version()
-	return f"{LOGO_PATH}?v={version}" if version else url
+	version = logo_version(url)
+	return f"{url}?v={version}" if version else url

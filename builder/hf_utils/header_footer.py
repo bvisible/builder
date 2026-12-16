@@ -178,6 +178,7 @@ LEGAL_FOOTER_ROUTES = (
 def _legal_pages_of_site(profile: str | None) -> list[dict]:
 	"""The site's published legal pages, as {label, url}, in the order the routes are listed."""
 	found: dict[str, str] = {}
+	extra: dict[str, str] = {}
 	# a Builder Page belongs to one site of the instance; a Web Page is instance-wide, so on a
 	# multi-site instance the host's own terms would otherwise be linked at the foot of every
 	# client site — a different company's document under their name
@@ -188,16 +189,28 @@ def _legal_pages_of_site(profile: str | None) -> list[dict]:
 		filters = {"published": 1}
 		if profile and doctype == "Builder Page":
 			filters["neo_website_profile"] = profile
+		# //// Neoffice — the pages the site editor writes as legal ones are linked too, whatever their address
+		fields = ["name", "route", title_field]
+		if doctype == "Builder Page" and frappe.db.has_column(doctype, "page_nature"):
+			fields.append("page_nature")
+			if not profile and frappe.db.has_column(doctype, "neo_website_profile"):
+				fields.append("neo_website_profile")
 		try:
-			rows = frappe.get_all(doctype, filters=filters, fields=["name", "route", title_field])
+			rows = frappe.get_all(doctype, filters=filters, fields=fields)
 		except Exception:
 			continue
 		for row in rows:
 			route = str(row.get("route") or "").strip("/").lower()
-			if route in LEGAL_FOOTER_ROUTES and route not in found:
-				# //// Neoffice — the legal pages' titles in the language of the request (builder/translation.py)
-				found[route] = page_label(doctype, row.get("name"), row.get(title_field)) or route
-	return [{"label": found[route], "url": f"/{route}"} for route in LEGAL_FOOTER_ROUTES if route in found]
+			if route in LEGAL_FOOTER_ROUTES:
+				if route not in found:
+					# //// Neoffice — the legal pages' titles in the language of the request (builder/translation.py)
+					found[route] = page_label(doctype, row.get("name"), row.get(title_field)) or route
+			# //// Neoffice — read on the main site, another site's legal page stays on that site
+			elif route and row.get("page_nature") == "Legal" and not row.get("neo_website_profile"):
+				extra[route] = page_label(doctype, row.get("name"), row.get(title_field)) or route
+	listed = [{"label": found[route], "url": f"/{route}"} for route in LEGAL_FOOTER_ROUTES if route in found]
+	others = sorted(extra.items(), key=lambda item: item[1])
+	return listed + [{"label": label, "url": f"/{route}"} for route, label in others]
 
 
 def _legal_links(config, footer_columns: dict) -> list[dict]:
