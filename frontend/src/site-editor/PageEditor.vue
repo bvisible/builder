@@ -49,7 +49,7 @@
 					<div class="nse-panel nse-side-card">
 						<h3>{{ __("Status") }}</h3>
 						<span class="nse-badge" :data-off="!page.published || undefined">
-							{{ page.published ? __("Published") : __("Draft") }}
+							{{ page.published ? __("Published", [], "Page status") : __("Draft") }}
 						</span>
 						<p v-if="page.has_draft" class="nse-note">{{ __("Changes not yet published.") }}</p>
 					</div>
@@ -80,7 +80,7 @@
 						</p>
 						<p v-if="page.shown_in.includes('checkout')" class="nse-where">
 							<span>{{ __("Online checkout") }}</span>
-							<span class="nse-badge">{{ __("By itself") }}</span>
+							<span class="nse-badge">{{ __("By itself", [], "Site editor") }}</span>
 						</p>
 						<button type="button" class="nse-textbutton" @click="navigate(pathFor('menus'))">
 							<Icon name="plus" />
@@ -164,7 +164,7 @@ const dirty = computed(() => {
 // a published legal page is linked by the footer without anybody adding it
 const footerState = computed(() => {
 	if (!page.value?.shown_in.includes("footer")) return __("No");
-	return page.value.legal_type ? __("By itself") : __("Yes");
+	return page.value.legal_type ? __("By itself", [], "Site editor") : __("Yes");
 });
 const upToDate = computed(() => !!page.value?.published && !page.value.has_draft && !dirty.value);
 

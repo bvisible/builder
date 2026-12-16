@@ -14368,3 +14368,27 @@ msgstr ""
 msgid "© {year} {site_name}. All rights reserved."
 msgstr ""
 
+#: frontend/src/site-editor/PageEditor.vue:83
+msgctxt "Site editor"
+msgid "By itself"
+msgstr ""
+
+#: frontend/src/site-editor/MenusTab.vue:205
+msgctxt "Site editor"
+msgid "Not shown"
+msgstr ""
+
+#: frontend/src/site-editor/PagesTab.vue:175
+msgctxt "Site editor"
+msgid "All ({0})"
+msgstr ""
+
+#: frontend/src/site-editor/PageEditor.vue:52
+msgctxt "Page status"
+msgid "Published"
+msgstr ""
+
+#: frontend/src/site-editor/PagesTab.vue:176
+msgctxt "Pages filter"
+msgid "Published"
+msgstr ""

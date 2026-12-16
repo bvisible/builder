@@ -202,7 +202,7 @@ const placeOf = (shown: string | null) =>
 		? __("Header of the site")
 		: shown === "footer"
 			? __("Bottom of every page")
-			: __("Not shown");
+			: __("Not shown", [], "Site editor");
 const target = (entry: Entry) => {
 	if (!entry.link_type) return __("Heading");
 	if (!entry.url) return __("{0} no longer online", [entry.kind_label]);

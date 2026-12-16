@@ -109,7 +109,7 @@
 						<td class="nse-muted">{{ placesOf(page.shown_in) }}</td>
 						<td>
 							<span class="nse-badge" :data-off="!page.published || undefined">
-								{{ page.published ? __("Published") : __("Draft") }}
+								{{ page.published ? __("Published", [], "Page status") : __("Draft") }}
 							</span>
 						</td>
 					</tr>
@@ -172,8 +172,8 @@ const placesOf = (places: string[]) =>
 	places.map((place) => (place === "checkout" ? __("Online checkout") : __("Footer"))).join(", ");
 
 const filters = computed(() => [
-	{ name: "all", label: __("All ({0})", [overview.value?.pages.length ?? 0]) },
-	{ name: "published", label: __("Published") },
+	{ name: "all", label: __("All ({0})", [overview.value?.pages.length ?? 0], "Site editor") },
+	{ name: "published", label: __("Published", [], "Pages filter") },
 	{ name: "drafts", label: __("Drafts") },
 ]);
 const listed = computed(() =>

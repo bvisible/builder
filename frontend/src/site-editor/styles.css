@@ -1,6 +1,7 @@
 /* //// Neoffice — added file (no upstream equivalent): the site editor's only stylesheet, injected in its shadow root.
    The colours are the host's frappe-ui variables (they cross the shadow boundary and follow the dark theme), with the
-   design system's values when a host has none. */
+   design system's values when a host has none. Both hosts run frappe-ui 1: `surface-base` and `ink-base` replace the
+   old white pair, and a coloured text takes step 8, the light steps being backgrounds there. */
 :host {
 	display: block;
 	min-height: 100%;
@@ -102,7 +103,7 @@
 	padding: 6px 14px;
 	color: var(--ink-gray-8, #141414);
 	text-decoration: none;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-3, #d9d3c8);
 	border-radius: 10px;
 	cursor: pointer;
@@ -110,9 +111,9 @@
 
 .nse-button-ink {
 	font-weight: 700;
-	color: var(--ink-white, #fff);
-	background: var(--surface-gray-7, #141414);
-	border-color: var(--surface-gray-7, #141414);
+	color: var(--ink-base, #fff);
+	background: var(--ink-gray-9, #141414);
+	border-color: var(--ink-gray-9, #141414);
 }
 
 .nse-button:disabled {
@@ -157,7 +158,7 @@
 }
 
 .nse-remove:hover {
-	color: var(--ink-red-4, #b52a2a);
+	color: var(--ink-red-8, #b52a2a);
 }
 
 .nse-input {
@@ -165,7 +166,7 @@
 	min-height: 38px;
 	padding: 7px 12px;
 	color: var(--ink-gray-9, #141414);
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-3, #d9d3c8);
 	border-radius: 10px;
 }
@@ -181,7 +182,7 @@
 .nse-problem {
 	margin: 12px 0;
 	padding: 10px 14px;
-	color: var(--ink-red-4, #b52a2a);
+	color: var(--ink-red-8, #b52a2a);
 	background: var(--surface-red-1, #fdf0ee);
 	border-radius: 10px;
 }
@@ -226,7 +227,7 @@
 	padding: 14px 16px;
 	text-align: left;
 	color: var(--ink-gray-9, #141414);
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-2, #ece7de);
 	border-radius: 12px;
 	cursor: pointer;
@@ -245,7 +246,7 @@
 .nse-panel {
 	flex: 4 1 440px;
 	min-width: 0;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-2, #ece7de);
 	border-radius: 14px;
 }
@@ -270,7 +271,7 @@
 	padding: 1px 10px;
 	font-size: 13px;
 	font-weight: 700;
-	color: var(--ink-green-3, #1d7a46);
+	color: var(--ink-green-8, #1d7a46);
 	background: var(--surface-green-2, #e3f4ea);
 	border-radius: 999px;
 }
@@ -322,7 +323,7 @@
 }
 
 .nse-row.is-inside {
-	background: var(--signal-50, #fff1ea);
+	background: color-mix(in srgb, var(--signal-500, #f55d1a) 10%, transparent);
 }
 
 .nse-grip {
@@ -360,7 +361,7 @@
 }
 
 .nse-pill.is-broken {
-	color: var(--ink-amber-3, #9a5b00);
+	color: var(--ink-amber-8, #9a5b00);
 	background: var(--surface-amber-1, #fdf3dd);
 }
 
@@ -373,7 +374,7 @@
 	flex-direction: column;
 	min-width: 210px;
 	padding: 6px;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-2, #ece7de);
 	border-radius: 12px;
 	box-shadow: 0 10px 30px rgb(20 20 20 / 14%);
@@ -426,7 +427,7 @@
 .nse-window {
 	margin-bottom: 18px;
 	overflow: hidden;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-2, #ece7de);
 	border-radius: 14px;
 }
@@ -520,7 +521,7 @@
 	width: min(820px, 100%);
 	height: 100%;
 	overflow: auto;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border-radius: 18px 0 0 18px;
 }
 
@@ -623,7 +624,7 @@
 	min-height: 40px;
 	padding: 8px 12px;
 	text-align: left;
-	background: var(--surface-white, #fffdf9);
+	background: var(--surface-base, var(--surface-white, #fffdf9));
 	border: 1px solid var(--outline-gray-3, #d9d3c8);
 	border-radius: 10px;
 	cursor: pointer;
@@ -690,7 +691,7 @@
 
 .nse-choice:hover,
 .nse-choice[aria-selected="true"] {
-	background: var(--signal-50, #fff1ea);
+	background: color-mix(in srgb, var(--signal-500, #f55d1a) 10%, transparent);
 }
 
 /* //// Neoffice — the Footer screen */
@@ -763,7 +764,7 @@
 }
 
 .nse-broken {
-	color: var(--ink-amber-3, #9a5b00);
+	color: var(--ink-amber-8, #9a5b00);
 }
 
 .nse-footer-fields {
@@ -992,8 +993,8 @@
 	gap: 12px;
 	margin-bottom: 16px;
 	padding: 12px 18px;
-	background: #ffeae0;
-	border: 1px solid #ffd3bf;
+	background: color-mix(in srgb, var(--signal-500, #f55d1a) 12%, transparent);
+	border: 1px solid color-mix(in srgb, var(--signal-500, #f55d1a) 30%, transparent);
 	border-radius: 14px;
 }
 

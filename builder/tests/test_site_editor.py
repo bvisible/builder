@@ -68,6 +68,20 @@ class TestSiteEditorBoot(FrappeTestCase):
 		with patch.object(permissions.frappe, "get_hooks", with_the_app):
 			self.assertIn("messages", api.boot())
 
+	def test_the_editor_says_the_words_builders_catalog_leaves_to_the_desk(self):
+		"""Builder's catalog leaves a word empty when frappe or the theme already translates it: the editor loads the
+		same catalogs as /builder, or « See the site » stays English."""
+		catalogs = {"frappe": {"See the site": "Voir le site"}, "builder": {"Menus": "Menus"}}
+
+		def from_apps(lang, apps=None):
+			return {key: word for app in apps or catalogs for key, word in catalogs.get(app, {}).items()}
+
+		with (
+			patch.object(api, "get_translations_from_apps", side_effect=from_apps),
+			patch.object(api, "desk_words", return_value={}),
+		):
+			self.assertEqual(api.editor_messages("fr").get("See the site"), "Voir le site")
+
 	def test_the_editor_is_addressed_by_its_content(self):
 		with tempfile.TemporaryDirectory() as folder:
 			bundle = Path(folder) / "site-editor.js"

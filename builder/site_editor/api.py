@@ -8,7 +8,7 @@ import frappe
 from frappe.translate import get_translations_from_apps, get_user_translations
 
 from builder.site_editor.permissions import only_for_editors
-from builder.www._builder import desk_words
+from builder.www._builder import cockpit_catalogs, desk_words
 
 BUNDLE_URL = "/assets/builder/site_editor/site-editor.js"
 
@@ -26,9 +26,11 @@ def asset_url() -> str | None:
 
 
 def editor_messages(lang: str) -> dict:
-	"""The editor's strings: Builder's catalog, the desk's words for those it leaves to the desk, then the user's
-	own, in the order of /builder's boot."""
-	messages = {**desk_words(lang), **get_translations_from_apps(lang, ["builder"])}
+	"""The editor's strings, as /builder's boot builds them: the desk's words for what Builder leaves to the desk,
+	the catalogs /builder carries (frappe, the theme, Builder), then the user's own."""
+	# the same catalogs as /builder: with Builder's alone, a word frappe or the theme translates (« See the site »,
+	# « Online ») was in neither half, since `desk_words` leaves those to these catalogs
+	messages = {**desk_words(lang), **get_translations_from_apps(lang, cockpit_catalogs())}
 	messages.update(get_user_translations(lang) or {})
 	return messages
 
