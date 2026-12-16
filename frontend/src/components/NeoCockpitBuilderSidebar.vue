@@ -101,7 +101,8 @@ const contextNav = computed(() => {
 				// the views of the dashboard (dashboardItems), as upstream's sidebar lists them: ours, Media and
 				// Articles (components/neofficeEditorItems.ts), where Media's dialog sat, then those a plugin adds.
 				// The cockpit only draws lucide class names, so a component icon gets the plugin one
-				...dashboardItems.visible.value.map((item) => ({
+				//// Neoffice — a view reached by its address only (the site editor) is not listed
+				...dashboardItems.visible.value.filter((view) => view.listed !== false).map((item) => ({
 					label: item.label,
 					icon: typeof item.icon === "string" ? item.icon : "lucide-puzzle",
 					active: route.params.item === item.name,

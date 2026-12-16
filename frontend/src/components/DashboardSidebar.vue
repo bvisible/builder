@@ -10,8 +10,9 @@
 					@click="setFolderActive('')">
 					<template #prefix><FilesIcon class="size-4" /></template>
 				</SidebarItem>
+				<!-- //// Neoffice — a view reached by its address only (the site editor) is not listed -->
 				<SidebarItem
-					v-for="item in dashboardItems.visible.value"
+					v-for="item in dashboardItems.visible.value.filter((view) => view.listed !== false)"
 					:key="item.name"
 					:label="item.label"
 					:icon="item.icon"

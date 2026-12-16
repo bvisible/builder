@@ -13,6 +13,7 @@ import {
 	mediaView,
 	neofficeChatTab,
 	siteBlocksTab,
+	siteEditorView,
 	websiteOnlineItem,
 } from "@/components/neofficeEditorItems";
 import { settingsItems } from "@/components/Settings";
@@ -36,4 +37,6 @@ export function registerNeofficeItems() {
 	// Media and Articles, views of the dashboard beside All Pages (11.12, they were dialogs)
 	dashboardItems.register(mediaView);
 	dashboardItems.register(articlesView);
+	// the site editor, reached by its address (/dashboard/site/<tab>)
+	dashboardItems.register(siteEditorView);
 }

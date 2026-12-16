@@ -15,6 +15,8 @@ on:
       - '!**/node_modules/**'
       - '!builder/public/frontend/**'
       - '!builder/public/builder_plugins/**'
+      # //// Neoffice — the site editor's build, committed by this workflow
+      - '!builder/public/site_editor/**'
       - '!builder/www/_builder.html'
 
 permissions:
@@ -80,11 +82,19 @@ jobs:
           yarn --cwd builder/neoffice_editor build
           test -f builder/public/builder_plugins/neoffice_editor/main.js
 
+      # //// Neoffice — the site editor (frontend/src/site-editor), one bundle that Builder and the shop mount: tested
+      # //// and built here, committed with the editor, never built on a server.
+      - name: Build the site editor
+        run: |
+          yarn --cwd frontend vitest --run src/site-editor
+          yarn --cwd frontend vite build -c vite.site-editor.config.mjs
+          test -f builder/public/site_editor/site-editor.js
+
       - name: Commit artifacts
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add builder/public/frontend builder/www/_builder.html builder/public/builder_plugins
+          git add builder/public/frontend builder/www/_builder.html builder/public/builder_plugins builder/public/site_editor
           if git diff --cached --quiet; then
             echo "No artifact changes to commit"
             exit 0

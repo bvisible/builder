@@ -90,3 +90,15 @@ export const articlesView: DashboardItem = {
 	component: defineAsyncComponent(() => import("@/components/BlogManager.vue")),
 	condition: () => blogOn.value,
 };
+
+/**
+ * The site editor (menus, footer, appearance, information pages): one bundle that Builder and the shop both mount,
+ * opened at /dashboard/site/<tab>. Not listed as a view of its own.
+ */
+export const siteEditorView: DashboardItem = {
+	name: "site",
+	label: __("Site"),
+	icon: "lucide-globe",
+	component: defineAsyncComponent(() => import("@/components/SiteEditorHost.vue")),
+	listed: false,
+};
