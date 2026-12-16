@@ -1,0 +1,1 @@
+var e={page:`page`,url:`globe`,article:`page`,category:`folder`,collection:`folder`,product:`box`,brand:`tag`},t=t=>t?e[t]||`tag`:`title`;export{t as iconOf};

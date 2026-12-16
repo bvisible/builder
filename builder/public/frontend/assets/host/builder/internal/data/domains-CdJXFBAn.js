@@ -1,1 +1,0 @@
-import{n as e}from"../../../../GlobalDomains~32-CW_BBQWx.js";export{e as useDomains};
