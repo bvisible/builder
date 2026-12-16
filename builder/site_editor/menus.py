@@ -11,6 +11,8 @@ CONFIG = "Website Header Footer Config"
 VARIANT = "Website Header Footer Variant"
 SHOWN = (("header_menu", "header"), ("footer_menu", "footer"))
 WRITABLE = ("title", "enabled", "link_type", "link_value", "link_url", "open_in_new_tab", "with_branch")
+# an app that shows a menu of the site elsewhere says where: {menu: the name of that place}
+PLACES_HOOK = "site_menu_places"
 
 
 @frappe.whitelist(methods=["POST"])
@@ -24,22 +26,47 @@ def overview(profile: str | None = None) -> dict:
 	migrate.move_chrome(site_config(profile))
 	config = site_config(profile)
 	shown = {config.get(fieldname): place for fieldname, place in SHOWN if config.get(fieldname)}
-	menus = frappe.get_all(
-		"Site Menu",
-		filters={
-			"parent_site_menu": ("is", "not set"),
-			"website_profile": ("is", "not set") if config.meta.issingle else config.name,
-		},
-		fields=["name", "title"],
-		order_by="lft",
-	)
+	placed = places()
+	own = "" if config.meta.issingle else config.name
+	# where the main header and footer are seen nowhere (sites()), the menus of no site are the default site's too
+	with_loose = bool(own) and own == default_site()
+	menus = [
+		menu
+		for menu in frappe.get_all(
+			"Site Menu",
+			filters={"parent_site_menu": ("is", "not set")},
+			fields=["name", "title", "website_profile"],
+			order_by="lft",
+		)
+		if (menu.website_profile or "") == own
+		or menu.name in placed
+		or (with_loose and not menu.website_profile)
+	]
 	return {
 		"sites": sites(),
-		"site": "" if config.meta.issingle else config.name,
+		"site": own,
 		"header_menu": config.get("header_menu"),
 		"footer_menu": config.get("footer_menu"),
-		"menus": [{**menu, "shown": shown.get(menu.name)} for menu in menus],
+		"menus": [
+			{
+				"name": menu.name,
+				"title": menu.title,
+				"shown": shown.get(menu.name),
+				"place": placed.get(menu.name, ""),
+			}
+			for menu in menus
+		],
 	}
+
+
+def places() -> dict:
+	"""{menu: where the site shows it beside its header and footer}, as the apps that do say it."""
+	found = {}
+	for method in frappe.get_hooks(PLACES_HOOK):
+		for menu, label in (frappe.get_attr(method)() or {}).items():
+			if menu:
+				found[menu] = f"{found[menu]} · {label}" if menu in found else label
+	return found
 
 
 @frappe.whitelist()
@@ -158,7 +185,7 @@ def create_menu(title: str, profile: str | None = None) -> str:
 def delete_menu(menu: str) -> None:
 	only_for_editors()
 	own_menu(menu)
-	if menu in shown_menus():
+	if menu in shown_menus() or menu in places():
 		frappe.throw(_("The site shows this menu. Choose another one first."))
 	remove(menu)
 

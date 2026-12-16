@@ -35,7 +35,7 @@
 						:aria-current="item.name === menu?.name ? 'true' : undefined"
 						@click="navigate(pathFor('menus', item.name))">
 						<strong>{{ item.title }}</strong>
-						<span>{{ placeOf(item.shown) }}</span>
+						<span>{{ placeOf(item) }}</span>
 					</button>
 					<form v-if="naming" class="nse-card" @submit.prevent="create">
 						<input
@@ -175,7 +175,7 @@ type Overview = {
 	site: string;
 	header_menu: string | null;
 	footer_menu: string | null;
-	menus: { name: string; title: string; shown: "header" | "footer" | null }[];
+	menus: { name: string; title: string; shown: "header" | "footer" | null; place?: string }[];
 };
 type Menu = { name: string; title: string; levels: number; entries: Entry[] };
 
@@ -198,21 +198,26 @@ const dragged = ref<string | null>(null);
 const drop = ref<{ over: string; side: Side } | null>(null);
 
 const rows = computed(() => (menu.value ? flatten(menu.value.entries, menu.value.name, folded.value) : []));
-const shownWhere = computed(
-	() => overview.value?.menus.find((item) => item.name === menu.value?.name)?.shown,
-);
+const shownWhere = computed(() => {
+	const item = overview.value?.menus.find((found) => found.name === menu.value?.name);
+	return item?.shown || item?.place;
+});
 // /site/menus/<menu>/<entry>
 const wanted = computed(() => {
 	const [name, entry] = props.element.split("/");
 	return { name: name || "", entry: entry || "" };
 });
 
-const placeOf = (shown: string | null) =>
-	shown === "header"
-		? __("Header of the site")
-		: shown === "footer"
-			? __("Bottom of every page")
-			: __("Not shown", [], "Site editor");
+// where the site's header and footer show it, then where another part of the site does (the shop)
+const placeOf = (item: Overview["menus"][number]) => {
+	const own =
+		item.shown === "header"
+			? __("Header of the site")
+			: item.shown === "footer"
+				? __("Bottom of every page")
+				: "";
+	return [own, item.place].filter(Boolean).join(" · ") || __("Not shown", [], "Site editor");
+};
 const target = (entry: Entry) => {
 	if (!entry.link_type) return __("Heading");
 	if (!entry.url) return __("{0} no longer online", [entry.kind_label]);

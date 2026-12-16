@@ -1,8 +1,10 @@
 # //// Neoffice — added file (no upstream equivalent): what the site editor's Menus screen asks and does.
 """The menus of a site, read and changed from the editor: who may, what is kept, what is refused."""
 
+from unittest.mock import patch
+
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests.utils import FrappeTestCase, patch_hooks
 
 from builder.site_editor import menus
 from builder.site_menu import tree
@@ -12,6 +14,12 @@ PAGE_ROUTE = "essai-editor-menus-about"
 EDITOR = "essais+site-editor@neoemail.ch"
 VISITOR = "essais+site-visitor@neoemail.ch"
 SITE = "Essai shown site"
+# what the essay's app says it shows: {menu: where}
+PLACED: dict = {}
+
+
+def places_of_the_essay() -> dict:
+	return PLACED
 
 
 def account(email: str, roles: tuple, user_type: str) -> str:
@@ -172,6 +180,48 @@ class TestSiteEditorMenus(FrappeTestCase):
 
 		self.assertEqual(menus.overview()["site"], SITE)
 		self.assertEqual(menus.overview(profile="")["site"], "")
+
+	def test_a_menu_another_part_of_the_site_shows_is_listed_named_and_kept(self):
+		# whatever site it was made for: the shop's pages are every site's
+		elsewhere = self.loose_menu("Essai shop bottom", website_profile="Essai another site")
+		PLACED[elsewhere] = "Bottom of the shop"
+		self.addCleanup(PLACED.clear)
+
+		with patch_hooks({"site_menu_places": [f"{__name__}.places_of_the_essay"]}):
+			found = {menu["name"]: menu for menu in menus.overview(profile="")["menus"]}
+
+			self.assertEqual(found[elsewhere]["place"], "Bottom of the shop")
+			self.assertEqual(found[menus.overview(profile="")["header_menu"]]["place"], "")
+			self.assertRaises(frappe.ValidationError, menus.delete_menu, elsewhere)
+
+	def test_the_menus_of_no_site_are_edited_with_the_default_one_where_it_keeps_its_own(self):
+		if not frappe.db.exists("DocType", menus.VARIANT):
+			self.skipTest("one site only")
+		self.own_header(SITE)
+		loose = self.loose_menu("Essai loose")
+
+		with patch.object(menus, "default_site", return_value=SITE):
+			listed = [menu["name"] for menu in menus.overview(profile=SITE)["menus"]]
+
+		self.assertIn(loose, listed)
+
+	def loose_menu(self, title: str, **fields) -> str:
+		menu = frappe.get_doc({"doctype": "Site Menu", "title": title, **fields})
+		return menu.insert(ignore_permissions=True, ignore_links=True).name
+
+	def own_header(self, site: str) -> None:
+		"""``site`` keeps a header and a footer of its own, until the test ends."""
+		frappe.set_user("Administrator")
+		if not frappe.db.exists(menus.VARIANT, site):
+			frappe.get_doc(
+				{
+					"doctype": menus.VARIANT,
+					"website_profile": site,
+					"header_layout": "Logo | Menu Right | Icons",
+				}
+			).insert(ignore_permissions=True, ignore_links=True)
+		self.addCleanup(frappe.delete_doc, menus.VARIANT, site, force=True, ignore_permissions=True)
+		frappe.set_user(self.editor)
 
 	def test_removing_an_entry_takes_what_stands_under_it(self):
 		menu = menus.overview()["header_menu"]
