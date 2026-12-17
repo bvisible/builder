@@ -151,7 +151,9 @@ class TestSiteEditorPages(FrappeTestCase):
 		).insert(ignore_permissions=True, ignore_links=True)
 		self.addCleanup(frappe.delete_doc, menus.VARIANT, SITE, force=True, ignore_permissions=True)
 
-		asked = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
+		# with no default site, the pages of no site are the main site's, not this site's
+		with patch.object(pages, "default_site", return_value=None):
+			asked = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
 		with patch.object(pages, "default_site", return_value=SITE):
 			listed = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
 			main = [page["name"] for page in pages.overview(profile="")["pages"]]
