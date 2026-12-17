@@ -83,6 +83,7 @@
   "instagram_url",
   "linkedin_url",
   "youtube_url",
+  "pinterest_url",
   "newsletter_section",
   "show_newsletter",
   "newsletter_email_group",
@@ -103,6 +104,11 @@
   "opening_hours_section",
   "show_opening_hours",
   "opening_hours_display",
+  "footer_details_section",
+  "show_footer_contact",
+  "footer_hours_text",
+  "footer_payment_image",
+  "vat_number",
   "footer_links_section",
   "footer_links",
   "footer_menu",
@@ -667,6 +673,12 @@
    "label": "YouTube URL"
   },
   {
+   "depends_on": "show_social_links",
+   "fieldname": "pinterest_url",
+   "fieldtype": "Data",
+   "label": "Pinterest URL"
+  },
+  {
    "fieldname": "newsletter_section",
    "fieldtype": "Section Break",
    "label": "Newsletter"
@@ -798,6 +810,34 @@
    "default": "Compact",
    "depends_on": "eval:doc.show_opening_hours",
    "description": "//// Neoffice — Compact: the state, today's hours and a link to the full week, which is what a footer column has room for. Full week: the seven days."
+  },
+  {
+   "fieldname": "footer_details_section",
+   "fieldtype": "Section Break",
+   "label": "Footer Details"
+  },
+  {
+   "default": "0",
+   "description": "Shows the phone, the e-mail and the address of the business under the footer's columns. Off by default: a site that has them on file keeps the footer it had.",
+   "fieldname": "show_footer_contact",
+   "fieldtype": "Check",
+   "label": "Show the Contact Block"
+  },
+  {
+   "description": "Free text, one line per day or range, shown as typed.",
+   "fieldname": "footer_hours_text",
+   "fieldtype": "Small Text",
+   "label": "Opening Hours (free text)"
+  },
+  {
+   "fieldname": "footer_payment_image",
+   "fieldtype": "Attach Image",
+   "label": "Payment Methods Image"
+  },
+  {
+   "fieldname": "vat_number",
+   "fieldtype": "Data",
+   "label": "VAT Number"
   },
   {
    "fieldname": "footer_links_section",
@@ -1199,7 +1239,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 18:00:00.000000",
+ "modified": "2026-12-17 08:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder",
  "name": "Website Header Footer Config",

@@ -312,6 +312,63 @@
 	justify-content: center;
 }
 
+/* //// Neoffice — the details a shop's footer carried (footer.html): contact and free hours in a row of their own under
+   //// the columns, the payment methods and the VAT number on the line above the legal row. */
+.site-footer__details {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px 64px;
+	padding-top: 32px;
+}
+
+.site-footer__contact .site-footer__links,
+.site-footer__hours-lines {
+	gap: 8px;
+}
+
+.site-footer__hours-lines {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	font-size: 0.9375rem;
+	color: var(--footer-text-muted);
+}
+
+.site-footer__facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 32px;
+	padding-top: 24px;
+}
+
+.site-footer__payments {
+	height: 24px;
+	width: auto;
+	max-width: 100%;
+	object-fit: contain;
+}
+
+.site-footer__vat {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--footer-text-muted);
+}
+
+.site-footer--centered .site-footer__details,
+.site-footer--centered .site-footer__facts {
+	justify-content: center;
+	text-align: center;
+}
+
+@media (max-width: 767px) {
+	.site-footer__facts {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
+
 /* //// Neoffice — the legal row (2026-09-15): under the footer's content, above the copyright
    //// bar, quiet but legible. A shop's terms and privacy policy live here (see footer.html). */
 .site-footer__legal {

@@ -17,6 +17,7 @@ import json
 
 import frappe
 
+from builder.hf_utils.footer_details import OWN_TO_THE_SITE
 from builder.site_menu.chrome import own_menus
 
 CHROME_ROLES = ("System Manager", "Website Manager")
@@ -91,6 +92,7 @@ SIMPLE_FIELDS = (
 	"instagram_url",
 	"linkedin_url",
 	"youtube_url",
+	"pinterest_url",
 	"show_newsletter",
 	"newsletter_title",
 	# //// Neoffice — the newsletter window (footer.html, 2026-09-29)
@@ -187,6 +189,9 @@ def _write_doc(profile: str | None = None):
 				):
 					continue
 				if f.fieldname == "website_profile":
+					continue
+				# //// Neoffice — another business's VAT number, hours and payment methods on a new site are worse than none
+				if f.fieldname in OWN_TO_THE_SITE:
 					continue
 				try:
 					variant.set(f.fieldname, single.get(f.fieldname))

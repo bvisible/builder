@@ -22,7 +22,12 @@
 		</nav>
 		<div class="nse-body" :data-tab="place.tab" :data-element="place.element">
 			<MenusTab v-if="place.tab === 'menus'" :element="place.element" :call="call" :navigate="navigate" />
-			<FooterTab v-else-if="place.tab === 'footer'" :call="call" />
+			<FooterTab
+				v-else-if="place.tab === 'footer'"
+				:element="place.element"
+				:call="call"
+				:upload="upload"
+				:navigate="navigate" />
 			<AppearanceTab v-else-if="place.tab === 'appearance'" :call="call" :upload="upload" />
 			<PagesTab v-else :element="place.element" :call="call" :navigate="navigate" />
 		</div>

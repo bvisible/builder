@@ -14,7 +14,14 @@
 # physical store with its hours.
 import frappe
 
-SOCIAL_FIELDS = ("facebook_url", "instagram_url", "linkedin_url", "youtube_url", "twitter_url")
+SOCIAL_FIELDS = (
+	"facebook_url",
+	"instagram_url",
+	"linkedin_url",
+	"youtube_url",
+	"twitter_url",
+	"pinterest_url",
+)
 
 
 def site_base() -> str:

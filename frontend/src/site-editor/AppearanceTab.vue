@@ -140,6 +140,7 @@ const NETWORKS = [
 	{ field: "linkedin_url", label: "LinkedIn" },
 	{ field: "youtube_url", label: "YouTube" },
 	{ field: "twitter_url", label: "X" },
+	{ field: "pinterest_url", label: "Pinterest" },
 ];
 const colourGroups = [
 	{

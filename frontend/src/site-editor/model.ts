@@ -84,6 +84,16 @@ export function dropTarget(
 	return { parent: target.parent, index: target.index - shift + (side === "after" ? 1 : 0) };
 }
 
+/** The blocks of the footer besides its columns, each with an address of its own: /site-editor/footer/<block>. */
+export const FOOTER_BLOCKS = ["contact", "hours", "payment", "vat", "social"] as const;
+
+export type FooterBlock = (typeof FOOTER_BLOCKS)[number];
+
+/** The block an address names, or none: an address that names nothing opens the footer as it is. */
+export function footerBlock(element: string): FooterBlock | "" {
+	return (FOOTER_BLOCKS as readonly string[]).includes(element) ? (element as FooterBlock) : "";
+}
+
 export type Column = { name: string; title: string; links: Entry[] };
 
 /** The footer as the site draws it (builder.site_menu.chrome.footer_rows): an entry with links under it heads a column,

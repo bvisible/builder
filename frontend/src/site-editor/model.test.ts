@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). Where an entry of a menu may be dropped, and how the tree is drawn.
 import { describe, expect, it } from "vitest";
-import { branchOffered, dropTarget, flatten, footerColumns, type Entry } from "./model";
+import { branchOffered, dropTarget, flatten, footerBlock, footerColumns, type Entry } from "./model";
 
 const entry = (name: string, children: Entry[] = []): Entry => ({
 	name,
@@ -106,5 +106,17 @@ describe("footerColumns", () => {
 		const gone = { ...link("gone"), hidden: true };
 
 		expect(read([off, gone, entry("empty")])).toEqual([]);
+	});
+});
+
+describe("footerBlock", () => {
+	it("knows the five blocks the footer screen opens on", () => {
+		for (const name of ["contact", "hours", "payment", "vat", "social"]) expect(footerBlock(name)).toBe(name);
+	});
+
+	it("opens on none for an address that names nothing", () => {
+		expect(footerBlock("")).toBe("");
+		expect(footerBlock("invented")).toBe("");
+		expect(footerBlock("contact/extra")).toBe("");
 	});
 });

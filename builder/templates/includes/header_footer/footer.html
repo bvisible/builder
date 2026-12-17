@@ -179,6 +179,59 @@
 		</div>
 		{%- endif -%}
 
+		{#- //// Neoffice — what a shop's own footer showed and this one did not (hf_utils/footer_details.py): the contact,
+		    //// free opening hours, the payment methods and the VAT number. Each is drawn when it is filled, the contact when it
+		    //// is also switched on; one place, so the four footer layouts all get it. What is typed is text: escaped here,
+		    //// the environment has no autoescape. -#}
+		{#- a template rendered with a small context (tests, a preview) has no details: none are drawn -#}
+		{%- set details = details or {} -%}
+		{%- if details.contact or details.hours_lines -%}
+		<div class="site-footer__details">
+			{%- if details.contact -%}
+			<div class="site-footer__contact">
+				<h2 class="site-footer__column-title">{{ _("Contact") }}</h2>
+				<ul class="site-footer__links">
+					{%- if details.contact.phone -%}
+					<li>
+						{%- if details.contact.phone_href -%}
+						<a href="{{ details.contact.phone_href | e }}" class="site-footer__link">{{ details.contact.phone | e }}</a>
+						{%- else -%}
+						<span class="site-footer__link">{{ details.contact.phone | e }}</span>
+						{%- endif -%}
+					</li>
+					{%- endif -%}
+					{%- if details.contact.email -%}
+					<li><a href="mailto:{{ details.contact.email | e }}" class="site-footer__link">{{ details.contact.email | e }}</a></li>
+					{%- endif -%}
+					{%- if details.contact.address -%}
+					<li><span class="site-footer__link">{{ details.contact.address | e }}</span></li>
+					{%- endif -%}
+				</ul>
+			</div>
+			{%- endif -%}
+			{%- if details.hours_lines -%}
+			<div class="site-footer__hours-text">
+				<h2 class="site-footer__column-title">{{ _("Opening hours") }}</h2>
+				<p class="site-footer__hours-lines">
+					{%- for line in details.hours_lines -%}
+					<span class="site-footer__hours-line">{{ line | e }}</span>
+					{%- endfor -%}
+				</p>
+			</div>
+			{%- endif -%}
+		</div>
+		{%- endif -%}
+		{%- if details.payment_image or details.vat_number -%}
+		<div class="site-footer__facts">
+			{%- if details.payment_image -%}
+			<img class="site-footer__payments" src="{{ details.payment_image | e }}" alt="{{ _('Payment methods') }}" loading="lazy">
+			{%- endif -%}
+			{%- if details.vat_number -%}
+			<p class="site-footer__vat">{{ _("VAT number: {0}").format(details.vat_number | e) }}</p>
+			{%- endif -%}
+		</div>
+		{%- endif -%}
+
 		{# Copyright bar #}
 		{%- if footer_html -%}
 		{# The client's own embed, above the copyright line.

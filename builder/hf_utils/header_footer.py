@@ -18,6 +18,7 @@ from frappe import _
 from frappe.utils import cstr
 
 # //// Neoffice — the guard the two editor endpoints below carry.
+from builder.hf_utils.footer_details import footer_details
 from builder.shop_bridge import get_shop_bridge
 from builder.site_ai.config import get_powered_by
 from builder.site_menu.chrome import with_menus
@@ -272,6 +273,8 @@ def render_footer(config=None) -> str:
 		"builder/templates/includes/header_footer/footer.html",
 		{
 			"config": config,
+			# //// Neoffice — contact, free hours, payment methods and VAT number (hf_utils/footer_details.py)
+			"details": footer_details(config),
 			"contact_form_script": contact_form_script,
 			"template": config.footer_template,
 			"logo": logo,

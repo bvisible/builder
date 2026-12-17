@@ -14406,3 +14406,147 @@ msgstr ""
 #: frontend/src/site-editor/MenusTab.vue:1
 msgid "Not shown on the site"
 msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:47
+#: builder/templates/includes/header_footer/footer.html:227
+msgid "Payment methods"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:48
+#: builder/templates/includes/header_footer/footer.html:230
+#, python-brace-format
+msgid "VAT number: {0}"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:151
+msgid "Under the columns"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:153
+msgid "What a shop's footer shows besides its links. Each block appears on the site when it has something to say."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:161
+msgid "Show the contact"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:177
+msgid "These are also the details your site gives about your business."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:188
+msgid "In your own words"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:193
+msgid "Mon–Fri: 8:00–17:00"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:194
+msgid "One line per day or range; shown as you write it."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:197
+msgid "Weekly hours of your shop"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:214
+msgid "No picture yet."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:218
+msgid "Upload a picture"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:230
+msgid "A picture of the logos of the cards and wallets you accept."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:48
+msgid "VAT number"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:253
+msgid "Show the social networks"
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:258
+msgid "Facebook, Instagram, LinkedIn, YouTube, X and Pinterest: their addresses are set in Appearance."
+msgstr ""
+
+#: frontend/src/site-editor/FooterTab.vue:261
+msgid "Open Appearance"
+msgstr ""
+
+#: builder/site_editor/footer.py:67
+msgid "Upload the picture as a public file."
+msgstr ""
+
+#: builder/site_editor/footer.py:86
+#, python-brace-format
+msgid "This text is too long: {0} characters at most."
+msgstr ""
+
+#: builder/site_editor/footer.py:88
+msgid "This e-mail address is not valid."
+msgstr ""
+
+#: builder/site_editor/footer.py:90
+msgid "This phone number is not valid."
+msgstr ""
+
+#. Label of the pinterest_url (Data) field in DocType 'Website Header Footer Config'
+#. Label of the pinterest_url (Data) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:679
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:691
+msgid "Pinterest URL"
+msgstr ""
+
+#. Label of the footer_details_section (Section Break) field in DocType 'Website Header Footer Config'
+#. Label of the footer_details_section (Section Break) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:817
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:829
+msgid "Footer Details"
+msgstr ""
+
+#. Label of the show_footer_contact (Check) field in DocType 'Website Header Footer Config'
+#. Label of the show_footer_contact (Check) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:824
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:836
+msgid "Show the Contact Block"
+msgstr ""
+
+#. Description of the show_footer_contact (Check) field in DocType 'Website Header Footer Config'
+#. Description of the show_footer_contact (Check) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:821
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:833
+msgid "Shows the phone, the e-mail and the address of the business under the footer's columns. Off by default: a site that has them on file keeps the footer it had."
+msgstr ""
+
+#. Label of the footer_hours_text (Small Text) field in DocType 'Website Header Footer Config'
+#. Label of the footer_hours_text (Small Text) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:830
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:842
+msgid "Opening Hours (free text)"
+msgstr ""
+
+#. Description of the footer_hours_text (Small Text) field in DocType 'Website Header Footer Config'
+#. Description of the footer_hours_text (Small Text) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:827
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:839
+msgid "Free text, one line per day or range, shown as typed."
+msgstr ""
+
+#. Label of the footer_payment_image (Attach Image) field in DocType 'Website Header Footer Config'
+#. Label of the footer_payment_image (Attach Image) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:835
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:847
+msgid "Payment Methods Image"
+msgstr ""
+
+#. Label of the vat_number (Data) field in DocType 'Website Header Footer Config'
+#. Label of the vat_number (Data) field in DocType 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:840
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:852
+msgid "VAT Number"
+msgstr ""

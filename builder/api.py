@@ -29,6 +29,9 @@ from werkzeug.wrappers import Response
 from builder import builder_analytics
 from builder.builder.doctype.builder_page.builder_page import BuilderPageRenderer
 from builder.builder.doctype.builder_snapshot import builder_snapshot
+# //// Neoffice — the footer fields a site started from another site's settings does not inherit (its VAT number,
+# //// hours and payment methods are its own business); read where the site chrome is bootstrapped below.
+from builder.hf_utils.footer_details import OWN_TO_THE_SITE
 # //// Neoffice — builder_role_required: the guard the AI/chat/site-chrome endpoints below
 # //// carry. Upstream needs none — it ships no endpoint that an untrusted caller can reach.
 from builder.public_fetch import public_session
@@ -1612,6 +1615,9 @@ def _get_site_chrome_config(website_profile=None):
 				if f.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML"):
 					continue
 				if f.fieldname == "website_profile":
+					continue
+				# //// Neoffice — another business's VAT number, hours and payment methods on a new site are worse than none
+				if f.fieldname in OWN_TO_THE_SITE:
 					continue
 				# //// Neoffice — the child tables are copied too, row by row (2026-09-18). Skipping
 				# //// them dropped the MENU and the footer links: the bootstrap kept every colour,

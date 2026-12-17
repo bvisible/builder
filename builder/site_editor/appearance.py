@@ -25,7 +25,7 @@ COLOURS = (
 	"footer_text_color",
 )
 CHOICES = ("heading_font", "body_font", "radius_style")
-SOCIALS = ("facebook_url", "instagram_url", "linkedin_url", "youtube_url", "twitter_url")
+SOCIALS = ("facebook_url", "instagram_url", "linkedin_url", "youtube_url", "twitter_url", "pinterest_url")
 # a colour is printed inside a page's <style> block: nothing but a colour may be kept
 COLOUR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 

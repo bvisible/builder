@@ -74,10 +74,12 @@ class WebsiteHeaderFooterConfig(Document):
 		header_bg_color: DF.Color | None
 		header_text_color: DF.Color | None
 		footer_description: DF.SmallText | None
+		footer_hours_text: DF.SmallText | None
 		footer_links: DF.Table[WebsiteFooterLink]
 		footer_logo_image: DF.AttachImage | None
 		footer_logo_text: DF.Data | None
 		footer_logo_type: DF.Literal["Text", "Image", "Same as Header"]
+		footer_payment_image: DF.AttachImage | None
 		footer_template: DF.Literal["Minimal", "Standard", "Extended"]
 		header_layout: DF.Literal[
 			"Logo | Menu Center | Icons", "Logo | Menu Right | Icons", "Menu Left | Logo Center | Icons"
@@ -90,12 +92,14 @@ class WebsiteHeaderFooterConfig(Document):
 		menu_items: DF.Table[WebsiteMenuItem]
 		newsletter_placeholder: DF.Data | None
 		newsletter_title: DF.Data | None
+		pinterest_url: DF.Data | None
 		search_band_color: DF.Color | None
 		search_type: DF.Literal[
 			"None", "Icon (overlay)", "Search Bar (inline)", "Search Bar (full width bottom)"
 		]
 		show_cart: DF.Check
 		show_cta: DF.Check
+		show_footer_contact: DF.Check
 		show_footer_logo: DF.Check
 		show_newsletter: DF.Check
 		show_social_links: DF.Check
@@ -103,6 +107,7 @@ class WebsiteHeaderFooterConfig(Document):
 		show_wishlist: DF.Check
 		sticky_header: DF.Check
 		twitter_url: DF.Data | None
+		vat_number: DF.Data | None
 		youtube_url: DF.Data | None
 	# end: auto-generated types
 
@@ -386,6 +391,8 @@ class WebsiteHeaderFooterConfig(Document):
 			("instagram", self.instagram_url, "Instagram"),
 			("linkedin", self.linkedin_url, "LinkedIn"),
 			("youtube", self.youtube_url, "YouTube"),
+			# //// Neoffice — the shop's footer showed a Pinterest page; the site footer has to as well
+			("pinterest", self.pinterest_url, "Pinterest"),
 		]
 
 		for platform, url, label in social_platforms:

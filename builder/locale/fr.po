@@ -15158,3 +15158,170 @@ msgstr "Changer"
 #: frontend/src/site-editor/MenusTab.vue:1
 msgid "Not shown on the site"
 msgstr "Non affiché sur le site"
+
+#: frontend/src/site-editor/FooterTab.vue:230
+msgid "A picture of the logos of the cards and wallets you accept."
+msgstr "Une image des logos des cartes et portefeuilles électroniques que vous acceptez."
+
+#: frontend/src/site-editor/LinkPicker.vue:55
+#: frontend/src/site-editor/PageEditor.vue:69
+#: frontend/src/site-editor/PageEditor.vue:70
+#: frontend/src/site-editor/PagesTab.vue:92
+msgid "Address"
+msgstr "Adresse"
+
+#: frontend/src/site-editor/FooterTab.vue:258
+msgid "Facebook, Instagram, LinkedIn, YouTube, X and Pinterest: their addresses are set in Appearance."
+msgstr "Facebook, Instagram, LinkedIn, YouTube, X et Pinterest : leurs adresses se règlent dans Apparence."
+
+#. Label of the footer_details_section (Section Break) field in DocType
+#. 'Website Header Footer Config'
+#. Label of the footer_details_section (Section Break) field in DocType
+#. 'Website Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:817
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:829
+msgid "Footer Details"
+msgstr "Détails du pied de page"
+
+#. Description of the footer_hours_text (Small Text) field in DocType 'Website
+#. Header Footer Config'
+#. Description of the footer_hours_text (Small Text) field in DocType 'Website
+#. Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:827
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:839
+msgid "Free text, one line per day or range, shown as typed."
+msgstr "Texte libre, une ligne par jour ou par plage, affiché tel que vous l’avez saisi."
+
+#: frontend/src/site-editor/FooterTab.vue:188
+msgid "In your own words"
+msgstr "Avec vos propres mots"
+
+#: frontend/src/site-editor/FooterTab.vue:193
+msgid "Mon–Fri: 8:00–17:00"
+msgstr "Lun–Ven : 8 h–17 h"
+
+#: frontend/src/site-editor/FooterTab.vue:214
+msgid "No picture yet."
+msgstr "Aucune image pour l’instant."
+
+#: frontend/src/site-editor/FooterTab.vue:194
+msgid "One line per day or range; shown as you write it."
+msgstr "Une ligne par jour ou par plage ; affiché tel que vous l’écrivez."
+
+#: frontend/src/site-editor/FooterTab.vue:261
+msgid "Open Appearance"
+msgstr "Ouvrir Apparence"
+
+#. Label of the footer_hours_text (Small Text) field in DocType 'Website Header
+#. Footer Config'
+#. Label of the footer_hours_text (Small Text) field in DocType 'Website Header
+#. Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:830
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:842
+msgid "Opening Hours (free text)"
+msgstr "Horaires d’ouverture (texte libre)"
+
+#: builder/templates/includes/header_footer/footer.html:227
+#: frontend/src/site-editor/FooterTab.vue:47
+msgid "Payment methods"
+msgstr "Moyens de paiement"
+
+#. Label of the footer_payment_image (Attach Image) field in DocType 'Website
+#. Header Footer Config'
+#. Label of the footer_payment_image (Attach Image) field in DocType 'Website
+#. Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:835
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:847
+msgid "Payment Methods Image"
+msgstr "Image des moyens de paiement"
+
+#. Label of the pinterest_url (Data) field in DocType 'Website Header Footer
+#. Config'
+#. Label of the pinterest_url (Data) field in DocType 'Website Header Footer
+#. Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:679
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:691
+msgid "Pinterest URL"
+msgstr "URL Pinterest"
+
+#: frontend/src/site-editor/FooterTab.vue:161
+msgid "Show the contact"
+msgstr "Afficher les coordonnées"
+
+#. Label of the show_footer_contact (Check) field in DocType 'Website Header
+#. Footer Config'
+#. Label of the show_footer_contact (Check) field in DocType 'Website Header
+#. Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:824
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:836
+msgid "Show the Contact Block"
+msgstr "Afficher le bloc Coordonnées"
+
+#: frontend/src/site-editor/FooterTab.vue:253
+msgid "Show the social networks"
+msgstr "Afficher les réseaux sociaux"
+
+#. Description of the show_footer_contact (Check) field in DocType 'Website
+#. Header Footer Config'
+#. Description of the show_footer_contact (Check) field in DocType 'Website
+#. Header Footer Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:821
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:833
+msgid "Shows the phone, the e-mail and the address of the business under the footer's columns. Off by default: a site that has them on file keeps the footer it had."
+msgstr "Affiche le téléphone, l’e-mail et l’adresse de l’entreprise sous les colonnes du pied de page. Désactivé par défaut : un site qui les a déjà conserve le pied de page qu’il avait."
+
+#: frontend/src/site-editor/FooterTab.vue:177
+msgid "These are also the details your site gives about your business."
+msgstr "Ce sont aussi les informations que votre site donne sur votre entreprise."
+
+#: builder/site_editor/footer.py:88
+msgid "This e-mail address is not valid."
+msgstr "Cette adresse e-mail n’est pas valide."
+
+#: builder/site_editor/footer.py:90
+msgid "This phone number is not valid."
+msgstr "Ce numéro de téléphone n’est pas valide."
+
+#: builder/site_editor/footer.py:86
+#, python-brace-format
+msgid "This text is too long: {0} characters at most."
+msgstr "Ce texte est trop long : {0} caractères au maximum."
+
+#: frontend/src/site-editor/FooterTab.vue:151
+msgid "Under the columns"
+msgstr "Sous les colonnes"
+
+#: frontend/src/site-editor/FooterTab.vue:218
+msgid "Upload a picture"
+msgstr "Téléverser une image"
+
+#: builder/site_editor/footer.py:67
+msgid "Upload the picture as a public file."
+msgstr "Téléversez l’image comme fichier public."
+
+#. Label of the vat_number (Data) field in DocType 'Website Header Footer
+#. Config'
+#. Label of the vat_number (Data) field in DocType 'Website Header Footer
+#. Variant'
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:840
+#: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:852
+msgid "VAT Number"
+msgstr "Numéro de TVA"
+
+#: frontend/src/site-editor/FooterTab.vue:48
+msgid "VAT number"
+msgstr "Numéro de TVA"
+
+#: builder/templates/includes/header_footer/footer.html:230
+#: frontend/src/site-editor/FooterTab.vue:48
+#, python-brace-format
+msgid "VAT number: {0}"
+msgstr "Numéro de TVA : {0}"
+
+#: frontend/src/site-editor/FooterTab.vue:197
+msgid "Weekly hours of your shop"
+msgstr "Horaires hebdomadaires de votre boutique"
+
+#: frontend/src/site-editor/FooterTab.vue:153
+msgid "What a shop's footer shows besides its links. Each block appears on the site when it has something to say."
+msgstr "Ce qu’affiche le pied de page d’une boutique en plus de ses liens. Chaque bloc apparaît sur le site lorsqu’il a quelque chose à dire."

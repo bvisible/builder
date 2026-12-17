@@ -2453,7 +2453,7 @@ def footer_blurb(text: str) -> str:
     return " ".join(line for line in lines if line)
 
 
-SOCIAL_LINK_FIELDS = ("facebook_url", "twitter_url", "instagram_url", "linkedin_url", "youtube_url")
+SOCIAL_LINK_FIELDS = ("facebook_url", "twitter_url", "instagram_url", "linkedin_url", "youtube_url", "pinterest_url")
 
 
 def _host_social_links() -> dict[str, str]:
