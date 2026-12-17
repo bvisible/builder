@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 
 from builder.site_editor.permissions import only_for_editors
-from builder.site_menu import MAX_DEPTH, changed, link_types, migrate, tree
+from builder.site_menu import MAX_DEPTH, changed, link_types, tree
 
 CONFIG = "Website Header Footer Config"
 VARIANT = "Website Header Footer Variant"
@@ -17,13 +17,12 @@ PLACES_HOOK = "site_menu_places"
 
 @frappe.whitelist(methods=["POST"])
 def overview(profile: str | None = None) -> dict:
-	"""The sites, the menus of the one asked for and the two it shows. A site that still keeps flat lists gets its
-	menus from them the first time it is opened here: the header and the footer stay what they were."""
+	"""The sites, the menus of the one asked for and the two it shows. It only reads: a site's flat lists become its
+	menus when the app is updated (a patch) and whenever the site is saved (``migrate.follow_flat_lists``)."""
 	only_for_editors()
 	# no site asked for: the one the editor's own visitor is looking at
 	if profile is None:
 		profile = shown_site()
-	migrate.move_chrome(site_config(profile))
 	config = site_config(profile)
 	shown = {config.get(fieldname): place for fieldname, place in SHOWN if config.get(fieldname)}
 	placed = places()
@@ -203,7 +202,7 @@ def link_choices(text: str = "", profile: str | None = None) -> list:
 				"kind": kind,
 				"label": declared["label"],
 				"branch_label": declared.get("branch_label", ""),
-				"items": search((text or "").strip(), profile or None) if search else [],
+				"items": search(link_types.route_text(text), profile or None) if search else [],
 			}
 		)
 	return found

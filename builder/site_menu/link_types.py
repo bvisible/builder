@@ -24,6 +24,21 @@ def safe_address(address: str | None) -> bool:
 		return False
 
 
+def route_text(text: str | None) -> str:
+	"""What was typed in the link search, with an address of this site reduced to the route it names: ``/about``,
+	``about/`` and ``https://this-site.ch/about?x=1`` all look for what answers at ``about``."""
+	text = (text or "").strip()
+	try:
+		parts = urlsplit(text)
+	except ValueError:
+		return text
+	own = urlsplit(frappe.utils.get_url()).netloc
+	of_this_site = parts.scheme in ("http", "https") and parts.netloc == own
+	if of_this_site or (text.startswith("/") and not text.startswith("//")):
+		return parts.path.strip("/")
+	return text
+
+
 def kinds() -> dict:
 	"""``{kind: {"label", "resolve", "names"?, "search"?}}``; a later app replaces the kind of an earlier one.
 

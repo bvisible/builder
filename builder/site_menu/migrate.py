@@ -54,7 +54,8 @@ def follow_flat_lists(config, before) -> None:
 	"""Make each menu what the flat list beside it now says, when a save changed that list.
 
 	The site generator, the chat and the theme window still write ``menu_items`` and ``footer_links``. A save that
-	leaves a list alone leaves its menu alone, whatever the editor has since made of it.
+	leaves a list alone leaves its menu alone, whatever the editor has since made of it. A site that has a list and
+	no menu is given one.
 	"""
 	for fieldname, listed, column in LISTS:
 		menu = config.get(fieldname)
@@ -64,6 +65,9 @@ def follow_flat_lists(config, before) -> None:
 			continue
 		rows = [(row.get(column) if column else None, row) for row in config.get(listed) or []]
 		fill(menu, config, listed, rows)
+	# a site that has lists and no menu yet (a new one, or one the generator just wrote) gets its menus now, so that
+	# opening the editor never has to write them
+	move_chrome(config)
 
 
 def written(config, listed: str) -> list:

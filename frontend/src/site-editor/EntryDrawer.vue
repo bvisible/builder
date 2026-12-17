@@ -19,9 +19,18 @@
 
 				<p v-if="problem" class="nse-problem" role="alert">{{ problem }}</p>
 
-				<button v-if="entry" type="button" class="nse-textbutton nse-remove" @click="remove">
-					{{ sure ? __("Remove it and what is under it?") : __("Remove this entry") }}
+				<button v-if="entry && !sure" type="button" class="nse-textbutton nse-remove" @click="sure = true">
+					{{ __("Remove this entry") }}
 				</button>
+				<div v-if="entry && sure" class="nse-confirm" role="group" :aria-label="__('Remove this entry')">
+					<p class="nse-confirm-text">{{ __("Remove it and what is under it?") }}</p>
+					<div class="nse-confirm-actions">
+						<button type="button" class="nse-button nse-button-ink" :disabled="busy" @click="remove">
+							{{ __("Remove") }}
+						</button>
+						<button type="button" class="nse-button" @click="sure = false">{{ __("Cancel") }}</button>
+					</div>
+				</div>
 			</div>
 
 			<aside class="nse-drawer-side">
@@ -129,12 +138,8 @@ function save() {
 	});
 }
 
-// one click asks, the second removes: an entry may carry others with it
+// the question is asked once, with its two answers: an entry may carry others with it
 function remove() {
-	if (!sure.value) {
-		sure.value = true;
-		return;
-	}
 	run("delete_entry", { menu: props.menu, name: props.entry?.name });
 }
 

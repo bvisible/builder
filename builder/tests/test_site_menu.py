@@ -3,6 +3,7 @@
 """A menu is a tree, its links follow what they point at, and moving the old flat lists into it changes nothing."""
 
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
@@ -132,9 +133,11 @@ class TestSiteMenu(FrappeTestCase):
 			patch.object(
 				link_types.frappe,
 				"get_hooks",
-				lambda hook=None, *a, **kw: [*original(hook, *a, **kw), "shop.types"]
-				if hook == link_types.HOOK
-				else original(hook, *a, **kw),
+				lambda hook=None, *a, **kw: (
+					[*original(hook, *a, **kw), "shop.types"]
+					if hook == link_types.HOOK
+					else original(hook, *a, **kw)
+				),
 			),
 			patch.object(
 				link_types.frappe,
@@ -178,6 +181,8 @@ class TestSiteMenuInTheChrome(FrappeTestCase):
 		):
 			config.append("footer_links", {"column_name": column, "label": label, "url": url})
 		config.save()
+		# //// Neoffice — a save now gives a site its menus; these tests move the lists themselves, from a site that has none
+		frappe.db.set_single_value(CONFIG, {"header_menu": None, "footer_menu": None})
 
 	def chrome(self) -> tuple:
 		return render_header(get_header_footer_config()), render_footer(get_header_footer_config())
@@ -190,6 +195,43 @@ class TestSiteMenuInTheChrome(FrappeTestCase):
 		moved = frappe.get_single(CONFIG)
 		self.assertTrue(moved.header_menu and moved.footer_menu)
 		self.assertEqual(self.chrome(), before)
+
+	def test_a_save_gives_a_site_that_has_lists_and_no_menu_its_menus(self):
+		self.assertFalse(frappe.get_single(CONFIG).header_menu)
+
+		frappe.get_single(CONFIG).save()
+
+		moved = frappe.get_single(CONFIG)
+		self.assertTrue(moved.header_menu and moved.footer_menu)
+		self.assertEqual(
+			[node.label for node in tree.tree(moved.header_menu)], ["Home", "About", "Elsewhere"]
+		)
+
+	def test_a_site_made_with_flat_lists_and_no_menu_gets_its_menus_when_it_is_made(self):
+		config = frappe.get_single(CONFIG)
+		self.assertFalse(config.header_menu)
+
+		# a document just inserted has no state before its save
+		with patch.object(type(config), "get_doc_before_save", return_value=None):
+			config.follow_flat_lists()
+
+		moved = frappe.get_single(CONFIG)
+		self.assertTrue(moved.header_menu and moved.footer_menu)
+
+	def test_the_update_patch_gives_every_site_its_menus(self):
+		from builder.builder.patches import move_flat_menus_into_site_menus
+
+		before = self.chrome()
+		move_flat_menus_into_site_menus.execute()
+
+		moved = frappe.get_single(CONFIG)
+		self.assertTrue(moved.header_menu and moved.footer_menu)
+		self.assertEqual(self.chrome(), before)
+
+	def test_the_patch_is_listed_with_its_module(self):
+		listed = Path(frappe.get_app_path("builder", "patches.txt")).read_text()
+
+		self.assertIn("builder.builder.patches.move_flat_menus_into_site_menus", listed)
 
 	def test_a_link_to_a_page_of_the_site_is_moved_as_a_page(self):
 		migrate.move_chrome(frappe.get_single(CONFIG))

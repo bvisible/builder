@@ -53,9 +53,24 @@
 						<h2>{{ menu.title }}</h2>
 						<span v-if="shownWhere" class="nse-badge">{{ __("Online") }}</span>
 						<span class="nse-levels">{{ __("{0} levels at most", [menu.levels]) }}</span>
-						<button v-if="!shownWhere" type="button" class="nse-textbutton nse-remove" @click="removeMenu">
-							{{ sureMenu ? __("Really remove this menu?") : __("Remove this menu") }}
-						</button>
+						<template v-if="!shownWhere">
+							<button
+								v-if="!sureMenu"
+								type="button"
+								class="nse-textbutton nse-remove"
+								@click="sureMenu = true">
+								{{ __("Remove this menu") }}
+							</button>
+							<span v-else class="nse-confirm nse-confirm-inline" role="group">
+								<span class="nse-confirm-text">{{ __("Really remove this menu?") }}</span>
+								<button type="button" class="nse-button nse-button-ink" @click="removeMenu">
+									{{ __("Remove") }}
+								</button>
+								<button type="button" class="nse-button" @click="sureMenu = false">
+									{{ __("Cancel") }}
+								</button>
+							</span>
+						</template>
 					</header>
 
 					<ul class="nse-tree">
@@ -355,10 +370,6 @@ async function create() {
 }
 
 async function removeMenu() {
-	if (!sureMenu.value) {
-		sureMenu.value = true;
-		return;
-	}
 	await attempt(async () => {
 		await ask("delete_menu", { menu: menu.value?.name });
 		props.navigate(pathFor("menus"), { replace: true });

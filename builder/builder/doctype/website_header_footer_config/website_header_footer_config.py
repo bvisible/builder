@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from builder.site_menu.migrate import follow_flat_lists
+from builder.site_menu.migrate import follow_flat_lists, move_chrome
 from builder.site_menu.tree import tree
 
 
@@ -128,6 +128,9 @@ class WebsiteHeaderFooterConfig(Document):
 	def follow_flat_lists(self):
 		if before := self.get_doc_before_save():
 			follow_flat_lists(self, before)
+		else:
+			# a site made now, with flat lists and no menu: it gets its menus here, not when the editor opens
+			move_chrome(self)
 
 	def _sync_menu_to_website_settings(self):
 		"""Sync menu_items to Website Settings top_bar_items for client editing."""

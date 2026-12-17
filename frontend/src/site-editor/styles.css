@@ -161,6 +161,31 @@
 	color: var(--ink-red-8, #b52a2a);
 }
 
+/* one question with its two answers, where something is removed */
+.nse-confirm {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	text-align: center;
+}
+
+.nse-confirm-text {
+	margin: 0;
+	font-weight: 700;
+	color: var(--ink-red-8, #b52a2a);
+}
+
+.nse-confirm-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.nse-confirm-inline {
+	flex-direction: row;
+	margin-left: auto;
+}
+
 .nse-input {
 	width: 100%;
 	min-height: 38px;
@@ -533,12 +558,15 @@
 	display: flex;
 	flex-direction: column;
 	flex: 3 1 360px;
+	/* a title or an address made of one long word must not widen the column: the side card would wrap under it */
+	min-width: 0;
 	gap: 18px;
 	padding: 28px 30px;
 }
 
 .nse-drawer-title {
 	margin: -12px 0 0;
+	overflow-wrap: anywhere;
 	font-family: Forum, "Times New Roman", serif;
 	font-size: 28px;
 	font-weight: 400;

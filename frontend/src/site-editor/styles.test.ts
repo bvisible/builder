@@ -27,3 +27,15 @@ describe("the site editor's colours follow the host's theme", () => {
 		expect(rule).toContain("color: var(--ink-base");
 	});
 });
+
+describe("the drawer of an entry", () => {
+	const rule = (name: string) => new RegExp(`\\.${name}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
+
+	test("its fields column may shrink below its longest word, so a long title never sends the side card under it", () => {
+		expect(rule("nse-drawer-main")).toContain("min-width: 0");
+	});
+
+	test("a title made of one long word wraps", () => {
+		expect(rule("nse-drawer-title")).toContain("overflow-wrap: anywhere");
+	});
+});

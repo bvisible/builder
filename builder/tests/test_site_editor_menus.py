@@ -7,7 +7,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase, patch_hooks
 
 from builder.site_editor import menus
-from builder.site_menu import tree
+from builder.site_menu import migrate, tree
 
 CONFIG = "Website Header Footer Config"
 PAGE_ROUTE = "essai-editor-menus-about"
@@ -81,6 +81,16 @@ class TestSiteEditorMenus(FrappeTestCase):
 		self.assertEqual(entries[1]["link_label"], "Essai editor about")
 		self.assertEqual(entries[1]["url"], f"/{PAGE_ROUTE}")
 
+	def test_opening_the_editor_writes_nothing(self):
+		frappe.db.set_single_value(CONFIG, {"header_menu": None, "footer_menu": None})
+		before = frappe.db.count("Site Menu")
+
+		found = menus.overview()
+
+		self.assertEqual(frappe.db.count("Site Menu"), before)
+		self.assertFalse(found["header_menu"] or found["footer_menu"])
+		self.assertFalse(frappe.get_single(CONFIG).header_menu)
+
 	def test_an_entry_is_added_changed_and_shown(self):
 		menu = menus.overview()["header_menu"]
 
@@ -153,6 +163,9 @@ class TestSiteEditorMenus(FrappeTestCase):
 			self.skipTest("one site only")
 		frappe.db.set_value("Builder Page", self.page, "neo_website_profile", "Essai another site")
 		self.addCleanup(frappe.db.set_value, "Builder Page", self.page, "neo_website_profile", None)
+		# the menus the setUp made when it saved the lists are made again, now that the page is another site's
+		frappe.db.set_single_value(CONFIG, {"header_menu": None, "footer_menu": None})
+		migrate.move_chrome(frappe.get_single(CONFIG))
 
 		found = menus.overview()
 
@@ -244,6 +257,26 @@ class TestSiteEditorMenus(FrappeTestCase):
 		offered = {group["kind"]: group["items"] for group in menus.link_choices("editor about")}
 
 		self.assertIn({"value": self.page, "label": "Essai editor about"}, offered["page"])
+
+	def test_an_address_typed_in_the_search_finds_the_page_that_answers_it(self):
+		site = frappe.utils.get_url()
+		for typed in (
+			f"/{PAGE_ROUTE}",
+			f"/{PAGE_ROUTE}/",
+			f"{site}/{PAGE_ROUTE}",
+			f"{site}/{PAGE_ROUTE}?utm=1#top",
+		):
+			offered = {group["kind"]: group["items"] for group in menus.link_choices(typed)}
+
+			self.assertIn({"value": self.page, "label": "Essai editor about"}, offered["page"], typed)
+
+	def test_an_address_of_another_site_is_searched_as_it_was_typed(self):
+		offered = {
+			group["kind"]: group["items"]
+			for group in menus.link_choices(f"https://elsewhere.example/{PAGE_ROUTE}")
+		}
+
+		self.assertEqual(offered["page"], [])
 
 	def test_an_account_of_the_portal_and_a_visitor_are_refused(self):
 		menu = menus.overview()["header_menu"]
