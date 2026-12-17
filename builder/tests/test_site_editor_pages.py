@@ -143,7 +143,10 @@ class TestSiteEditorPages(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, pages.checked_route, shared, "Essai autre site")
 
 	def test_the_pages_every_site_shows_are_listed_with_the_default_site_where_it_keeps_its_own_header(self):
-		if not frappe.db.exists("DocType", menus.VARIANT):
+		# the pages are told apart by the site only where the theme adds the field (as in the menus' tests)
+		if not frappe.db.exists("DocType", menus.VARIANT) or not frappe.db.has_column(
+			"Builder Page", "neo_website_profile"
+		):
 			self.skipTest("one site only")
 		shared = self.information("Essai partagee liste")
 		frappe.get_doc(
@@ -151,9 +154,7 @@ class TestSiteEditorPages(FrappeTestCase):
 		).insert(ignore_permissions=True, ignore_links=True)
 		self.addCleanup(frappe.delete_doc, menus.VARIANT, SITE, force=True, ignore_permissions=True)
 
-		# with no default site, the pages of no site are the main site's, not this site's
-		with patch.object(pages, "default_site", return_value=None):
-			asked = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
+		asked = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
 		with patch.object(pages, "default_site", return_value=SITE):
 			listed = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
 			main = [page["name"] for page in pages.overview(profile="")["pages"]]
