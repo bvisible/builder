@@ -152,7 +152,7 @@
 			<p class="nse-note">
 				{{ __("What a shop's footer shows besides its links. Each block appears on the site when it has something to say.") }}
 			</p>
-			<div class="nse-blocks">
+			<div ref="blocksBox" class="nse-blocks">
 				<section id="nse-block-contact" class="nse-panel nse-block" :class="{ 'is-here': here === 'contact' }">
 					<header class="nse-panel-head">
 						<h2>{{ __("Contact") }}</h2>
@@ -358,6 +358,7 @@ const dragged = ref<string | null>(null);
 const busy = ref(false);
 const problem = ref("");
 const problemBox = ref<HTMLElement>();
+const blocksBox = ref<HTMLElement>();
 
 const menu = computed(() => footer.value?.menu ?? "");
 const changed = computed(
@@ -444,7 +445,8 @@ async function load() {
 async function showBlock() {
 	if (!here.value) return;
 	await nextTick();
-	const block = document.getElementById(`nse-block-${here.value}`);
+	// the editor lives in a shadow root: `document` cannot see inside it, so look under the cards' own box
+	const block = blocksBox.value?.querySelector<HTMLElement>(`#nse-block-${here.value}`);
 	if (!block) return;
 	block.scrollIntoView({ block: "center", behavior: "smooth" });
 	block.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
