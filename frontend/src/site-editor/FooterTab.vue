@@ -407,7 +407,7 @@ async function attempt(work: () => Promise<void>) {
 		problem.value = (error as Error).message;
 		// the fields are far under the sentence now that the screen has cards: bring it into view
 		await nextTick();
-		problemBox.value?.scrollIntoView({ block: "center", behavior: "smooth" });
+		problemBox.value?.scrollIntoView({ block: "center" });
 	} finally {
 		busy.value = false;
 	}
@@ -448,7 +448,8 @@ async function showBlock() {
 	// the editor lives in a shadow root: `document` cannot see inside it, so look under the cards' own box
 	const block = blocksBox.value?.querySelector<HTMLElement>(`#nse-block-${here.value}`);
 	if (!block) return;
-	block.scrollIntoView({ block: "center", behavior: "smooth" });
+	// at once, not smoothly: a smooth scroll inside the dashboard's own scroller stops half way and leaves the card cut
+	block.scrollIntoView({ block: "center" });
 	block.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
 }
 
