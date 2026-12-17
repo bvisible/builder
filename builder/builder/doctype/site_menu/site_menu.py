@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils.nestedset import NestedSet, get_ancestors_of
 
-from builder.site_menu import MAX_DEPTH, changed, link_types
+from builder.site_menu import MAX_DEPTH, changed, link_types, plain_text
 
 
 class SiteMenu(NestedSet):
@@ -45,6 +45,10 @@ class SiteMenu(NestedSet):
 	def validate(self):
 		# every record of a menu may hold others: the tree refuses to save a "leaf" that has entries under it
 		self.is_group = 1
+		# //// Neoffice — a title is plain text: the templates print it as stored, so no markup may be kept in it
+		self.title = plain_text(self.title)
+		if not self.title:
+			frappe.throw(_("Give this entry a name."))
 		if not self.parent_site_menu:
 			# a menu links nowhere by itself
 			self.link_type = self.link_value = self.link_url = None

@@ -93,12 +93,12 @@ export const articlesView: DashboardItem = {
 
 /**
  * The site editor (menus, footer, appearance, information pages): one bundle that Builder and the shop both mount,
- * opened at /dashboard/site/<tab>. Not listed as a view of its own.
+ * opened at /dashboard/site/<tab>. Listed in the sidebar as "Website", where a person finds it without knowing the
+ * address (it opens on its first tab, Menus).
  */
 export const siteEditorView: DashboardItem = {
 	name: "site",
-	label: __("Site"),
+	label: __("Website"),
 	icon: "lucide-globe",
 	component: defineAsyncComponent(() => import("@/components/SiteEditorHost.vue")),
-	listed: false,
 };
