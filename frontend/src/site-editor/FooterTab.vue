@@ -281,7 +281,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import type { Call, Upload } from "./api";
 import EntryDrawer from "./EntryDrawer.vue";
 import Icon from "./Icon.vue";
@@ -449,8 +449,37 @@ async function showBlock() {
 	const block = blocksBox.value?.querySelector<HTMLElement>(`#nse-block-${here.value}`);
 	if (!block) return;
 	// at once, not smoothly: a smooth scroll inside the dashboard's own scroller stops half way and leaves the card cut
-	block.scrollIntoView({ block: "center" });
+	const place = () => block.scrollIntoView({ block: "center" });
+	place();
 	block.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
+	keepInPlace(place);
+}
+
+/** What a person does with the screen: once they do it, the card is theirs to scroll. */
+const PERSON = ["wheel", "touchstart", "pointerdown", "keydown"];
+let letGo: (() => void) | undefined;
+
+/**
+ * The page goes on growing for a moment after it is drawn (fonts, the dashboard's own panels), and the card an address
+ * names, in the last row, slid out of view. Keep it where the address put it for two seconds, or until the person
+ * scrolls or types.
+ */
+function keepInPlace(place: () => void) {
+	letGo?.();
+	const frame = blocksBox.value?.closest(".nse-frame");
+	const root = blocksBox.value?.getRootNode();
+	if (!frame || !root) return;
+	const observer = new ResizeObserver(place);
+	observer.observe(frame);
+	const stop = () => {
+		observer.disconnect();
+		window.clearTimeout(timer);
+		for (const name of PERSON) root.removeEventListener(name, stop);
+		letGo = undefined;
+	};
+	const timer = window.setTimeout(stop, 2000);
+	for (const name of PERSON) root.addEventListener(name, stop, { passive: true });
+	letGo = stop;
 }
 
 async function replacePayments(event: Event) {
@@ -524,4 +553,5 @@ function dropInto(column: Entry) {
 
 watch(here, () => footer.value && showBlock());
 onMounted(load);
+onBeforeUnmount(() => letGo?.());
 </script>
