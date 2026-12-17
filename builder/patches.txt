@@ -52,3 +52,4 @@ builder.builder.patches.use_the_host_model_for_the_assistant # //// Neoffice —
 builder.builder.patches.connected_forms_speak_the_page_language # //// Neoffice — a connected form's button words in the page's language (2026-11-18)
 builder.builder.patches.turn_on_the_neoffice_editor_extension # //// Neoffice — our editor extension (builder_plugins) ships off, as upstream makes every app plugin: the update turns it on (2026-12-11)
 builder.builder.patches.move_flat_menus_into_site_menus # //// Neoffice — every site's flat header and footer lists become its menus now, not on the first open of the editor (2026-12-17)
+builder.builder.patches.align_pages_to_the_site_grid # //// Neoffice — the pages written before the site grid sit on it, so their text starts where the header's does (2026-12-17)
