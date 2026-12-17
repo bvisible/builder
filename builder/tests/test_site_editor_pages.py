@@ -8,10 +8,11 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from builder.site_editor import pages
+from builder.site_editor import menus, pages
 
 CONFIG = "Website Header Footer Config"
 VISITOR = "essais+site-pages-visitor@neoemail.ch"
+SITE = "Essai site des pages"
 TERMS = "_Test Site Editor Terms"
 # where the function that says which terms are the site's is read from: its own module, and the pages' screen
 SALES_TERMS = ("builder.site_editor.sales_terms.sales_terms", "builder.site_editor.pages.sales_terms")
@@ -140,6 +141,24 @@ class TestSiteEditorPages(FrappeTestCase):
 		shared = pages.read(self.information("Essai partagee"))["route"]
 
 		self.assertRaises(frappe.ValidationError, pages.checked_route, shared, "Essai autre site")
+
+	def test_the_pages_every_site_shows_are_listed_with_the_default_site_where_it_keeps_its_own_header(self):
+		if not frappe.db.exists("DocType", menus.VARIANT):
+			self.skipTest("one site only")
+		shared = self.information("Essai partagee liste")
+		frappe.get_doc(
+			{"doctype": menus.VARIANT, "website_profile": SITE, "header_layout": "Logo | Menu Right | Icons"}
+		).insert(ignore_permissions=True, ignore_links=True)
+		self.addCleanup(frappe.delete_doc, menus.VARIANT, SITE, force=True, ignore_permissions=True)
+
+		asked = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
+		with patch.object(pages, "default_site", return_value=SITE):
+			listed = [page["name"] for page in pages.overview(profile=SITE)["pages"]]
+			main = [page["name"] for page in pages.overview(profile="")["pages"]]
+
+		self.assertNotIn(shared, asked)
+		self.assertIn(shared, listed)
+		self.assertIn(shared, main)
 
 	def test_a_published_page_that_moves_leaves_a_redirect(self):
 		name = self.information("Essai ancienne adresse")

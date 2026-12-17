@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 
 from builder.site_editor import rich_text
-from builder.site_editor.menus import site_config, sites
+from builder.site_editor.menus import default_site, site_config, sites
 from builder.site_editor.permissions import only_for_editors
 from builder.site_editor.sales_terms import SALES_TERMS_CALL, sales_terms, shop_terms, terms_text
 
@@ -88,13 +88,14 @@ def overview(profile: str | None = None) -> dict:
 	only_for_editors()
 	config = site_config(profile)
 	site = None if config.meta.issingle else config.name
-	filters = {"page_nature": ("in", NATURES), "is_template": 0, **of_site(site)}
-	found = frappe.get_all(
-		"Builder Page",
-		filters=filters,
-		fields=["name", "page_title", "route", "page_nature", "legal_type", "published"],
-		order_by="page_title",
-	)
+	filters = {"page_nature": ("in", NATURES), "is_template": 0}
+	fields = ["name", "page_title", "route", "page_nature", "legal_type", "published"]
+	found = frappe.get_all("Builder Page", filters={**filters, **of_site(site)}, fields=fields)
+	# where the main site is seen nowhere (sites()), the pages of no site, which every site shows, are the default
+	# site's to edit: a shop's information pages, moved in, are of no site
+	if site and site == default_site() and of_site(None):
+		found += frappe.get_all("Builder Page", filters={**filters, **of_site(None)}, fields=fields)
+	found.sort(key=lambda page: (page.page_title or "").lower())
 	terms = sales_terms()
 	listed = [
 		{
