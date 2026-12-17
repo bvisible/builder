@@ -64,6 +64,17 @@ def clean(html: str | None) -> str:
 	return text
 
 
+def imported(html: str | None) -> str:
+	"""A text written elsewhere, kept as faithfully as it can be: what runs is dropped, what looks like template code is
+	broken apart, and a text the simple editor would lose a part of (a table) is kept as it is, cleaned of anything
+	unsafe, to be changed in the Builder."""
+	soup = BeautifulSoup(CODE.sub(lambda found: "{\u200b" + found.group()[1], html or ""), "html.parser")
+	for tag in soup.find_all(DROPPED):
+		tag.decompose()
+	text = str(soup)
+	return clean(text) if fits(text) else frappe.utils.sanitize_html(text, always_sanitize=True)
+
+
 def refuse_code(text: str | None) -> None:
 	if CODE.search(text or ""):
 		frappe.throw(

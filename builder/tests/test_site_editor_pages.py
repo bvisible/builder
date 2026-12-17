@@ -152,6 +152,65 @@ class TestSiteEditorPages(FrappeTestCase):
 		)
 		self.assertEqual(target, "/essai-nouvelle-adresse")
 
+	def move_in(self, route: str = "essai-moved-in", **values) -> str:
+		values = {
+			"nature": "Information",
+			"html": "<h2>Who</h2><p>We ship <strong>fast</strong>.</p>",
+			"published": 1,
+			**values,
+		}
+		name = pages.move_in("Essai moved in", route, **values)
+		self.addCleanup(frappe.delete_doc, "Builder Page", name, force=True, ignore_permissions=True)
+		return name
+
+	def test_a_page_written_elsewhere_becomes_a_published_page_of_the_site(self):
+		name = self.move_in(description="What it says", noindex=1)
+
+		doc = frappe.get_doc("Builder Page", name)
+
+		self.assertEqual(
+			(doc.route, doc.page_title, doc.page_nature), ("essai-moved-in", "Essai moved in", "Information")
+		)
+		self.assertEqual((doc.published, doc.meta_description, doc.disable_indexing), (1, "What it says", 1))
+		self.assertEqual(body_of(name, live=True), "<h2>Who</h2><p>We ship <strong>fast</strong>.</p>")
+		self.assertTrue(pages.read(name)["editable"])
+
+	def test_a_page_written_elsewhere_keeps_no_code_it_carried(self):
+		name = self.move_in(html="<p>Hello</p><script>alert(1)</script><p>{{ frappe.db.sql('x') }}</p>")
+
+		text = body_of(name, live=True)
+
+		self.assertNotIn("script", text)
+		self.assertNotIn("{{", text)
+
+	def test_a_page_written_elsewhere_that_was_not_published_stays_a_draft(self):
+		name = self.move_in("essai-moved-draft", published=0)
+
+		doc = frappe.get_doc("Builder Page", name)
+
+		self.assertEqual(doc.published, 0)
+		self.assertIn("Who", body_of(name))
+
+	def test_a_page_written_elsewhere_is_made_once(self):
+		first = self.move_in("essai-moved-once")
+
+		again = pages.move_in("Essai moved in", "essai-moved-once", html="<p>Other</p>")
+
+		self.assertEqual(again, first)
+		self.assertIn("Who", body_of(first, live=True))
+
+	def test_a_page_written_elsewhere_at_an_address_the_editor_refuses_takes_a_free_one(self):
+		name = self.move_in("Not A Valid Address!")
+
+		self.assertEqual(frappe.db.get_value("Builder Page", name, "route"), "essai-moved-in")
+
+	def test_a_legal_page_written_elsewhere_keeps_its_kind(self):
+		name = self.move_in("essai-moved-legal", nature="Legal", legal_type="Privacy policy")
+
+		found = pages.read(name)
+
+		self.assertEqual((found["nature"], found["legal_type"]), ("Legal", "Privacy policy"))
+
 	def test_the_sales_terms_page_shows_the_record_the_buyer_accepts(self):
 		self.sales_terms()
 

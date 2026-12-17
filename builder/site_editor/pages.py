@@ -173,6 +173,56 @@ def create(nature: str, title: str, legal_type: str = "", profile: str | None = 
 	return doc.name
 
 
+def move_in(
+	title: str,
+	route: str | None,
+	html: str | None,
+	nature: str = "Information",
+	legal_type: str = "",
+	published: int = 0,
+	description: str = "",
+	image: str = "",
+	noindex: int = 0,
+	profile: str | None = None,
+) -> str:
+	"""Make a page of this site from one written elsewhere (a shop's information page), at the address it answered at
+	when that is free, else at one made from its title. Played again, it returns the page already there instead of
+	making a second: an information or legal page at that address is the page moved."""
+	config = site_config(profile)
+	site = None if config.meta.issingle else config.name
+	title = clean_title(title)
+	route = (route or "").strip().strip("/").lower()
+	valid = bool(ROUTE.fullmatch(route)) and route.split("/")[0] not in RESERVED
+	if valid:
+		held = frappe.db.get_value(
+			"Builder Page",
+			{"route": route, "is_template": 0, **of_site(site)},
+			["name", "page_nature"],
+			as_dict=True,
+		)
+		if held and held.page_nature in NATURES:
+			return held.name
+	route = free_route(route if valid else title, site)
+	if nature not in NATURES or (nature == "Legal" and legal_type not in LEGAL_TYPES):
+		nature, legal_type = "Information", ""
+	doc = frappe.new_doc("Builder Page")
+	doc.page_title = title
+	doc.route = route
+	doc.page_nature = nature
+	doc.legal_type = legal_type if nature == "Legal" else ""
+	doc.draft_blocks = json.dumps(new_blocks(rich_text.imported(html)))
+	doc.meta_description = (description or "")[:300]
+	doc.meta_image = image or ""
+	doc.disable_indexing = 1 if frappe.utils.cint(noindex) else 0
+	if site:
+		doc.neo_website_profile = site
+	doc.insert(ignore_permissions=True)
+	if frappe.utils.cint(published):
+		doc.flags.ignore_permissions = True
+		doc.publish()
+	return doc.name
+
+
 @frappe.whitelist(methods=["POST"])
 def save(page: str, values: dict | str) -> None:
 	"""Keep what was written as the page's draft; `publish` puts it online. The sales terms are the exception: they are
