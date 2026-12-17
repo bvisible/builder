@@ -127,6 +127,7 @@ class TestSiteMenu(FrappeTestCase):
 			}
 
 		original = frappe.get_hooks
+		original_get_attr = frappe.get_attr
 		with (
 			patch.object(
 				link_types.frappe,
@@ -138,7 +139,7 @@ class TestSiteMenu(FrappeTestCase):
 			patch.object(
 				link_types.frappe,
 				"get_attr",
-				lambda path: shop_types if path == "shop.types" else frappe.utils.get_attr(path),
+				lambda path: shop_types if path == "shop.types" else original_get_attr(path),
 			),
 		):
 			name = menu(
