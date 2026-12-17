@@ -376,6 +376,23 @@ html:not(.is-signed-in) .site-header [data-audience="signed-in"] {
 	min-width: 0;
 }
 
+/* //// Neoffice — the room of a layout-B menu (2026-12-17). The menu zone and the logo zone each took half of what the
+   //// icons left: a site with seven entries showed two, then "more", while the logo zone sat mostly empty (a signed-in
+   //// visitor at 1440px). On a wide bar that still shows its menu, the logo keeps its own width, the icons keep theirs
+   //// (their content, never less) and the menu zone takes the rest. With room to spare the sides stay equal and the logo
+   //// stays centred. A phone and a bar the burger has taken keep the equal split above. */
+@media (min-width: 769px) {
+	.site-header[data-layout="B"]:not(.is-collapsed) .site-header__center {
+		flex: 0 0 auto;
+	}
+
+	.site-header[data-layout="B"]:not(.is-collapsed) .site-header__right {
+		flex: 1 1 0;
+		min-width: max-content;
+		justify-content: flex-end;
+	}
+}
+
 .site-nav {
 	min-width: 0;
 	max-width: 100%;
