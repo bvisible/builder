@@ -1,0 +1,1 @@
+import{a as e}from"../../../../ColorInput~18-MDdptaVC.js";export{e as getColorVariableOptions};

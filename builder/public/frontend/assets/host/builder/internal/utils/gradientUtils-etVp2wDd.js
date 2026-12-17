@@ -1,0 +1,1 @@
+import{C as e,S as t}from"../../../../BlockPropertySections~11-DEis2nly.js";export{t as parseGradient,e as stringifyGradient};

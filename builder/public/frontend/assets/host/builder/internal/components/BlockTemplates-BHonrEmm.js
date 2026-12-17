@@ -1,1 +1,0 @@
-import{I as e,L as t}from"../../../../LeftPanelTabs~46-B1toJyy2.js";export{e as blockTemplates,t as getBlockTemplateSections};
