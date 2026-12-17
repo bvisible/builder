@@ -2,7 +2,7 @@
 //// (the footer menu: a heading per column, its links under it) and its few words and switches. -->
 <template>
 	<div class="nse-footer">
-		<p v-if="problem" class="nse-problem" role="alert">{{ problem }}</p>
+		<p v-if="problem" ref="problemBox" class="nse-problem" role="alert">{{ problem }}</p>
 		<p v-if="!footer" class="nse-wait">{{ __("Loading…") }}</p>
 
 		<template v-else>
@@ -357,6 +357,7 @@ const drawer = ref<{ entry: Entry | null; parent: string } | null>(null);
 const dragged = ref<string | null>(null);
 const busy = ref(false);
 const problem = ref("");
+const problemBox = ref<HTMLElement>();
 
 const menu = computed(() => footer.value?.menu ?? "");
 const changed = computed(
@@ -403,6 +404,9 @@ async function attempt(work: () => Promise<void>) {
 		await work();
 	} catch (error) {
 		problem.value = (error as Error).message;
+		// the fields are far under the sentence now that the screen has cards: bring it into view
+		await nextTick();
+		problemBox.value?.scrollIntoView({ block: "center", behavior: "smooth" });
 	} finally {
 		busy.value = false;
 	}
