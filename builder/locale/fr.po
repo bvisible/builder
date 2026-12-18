@@ -15325,3 +15325,347 @@ msgstr "Horaires hebdomadaires de votre boutique"
 #: frontend/src/site-editor/FooterTab.vue:153
 msgid "What a shop's footer shows besides its links. Each block appears on the site when it has something to say."
 msgstr "Ce qu’affiche le pied de page d’une boutique en plus de ses liens. Chaque bloc apparaît sur le site lorsqu’il a quelque chose à dire."
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:119
+msgid "1 other page"
+msgstr "1 autre page"
+
+#: builder/ai/svg_sanitizer.py:52
+msgid "Attach an SVG of at most 1 MB."
+msgstr "Joignez un SVG d'au plus 1 Mo."
+
+#: builder/ai/documents.py:234
+#, python-brace-format
+msgid "Attach at most {0} documents to a message."
+msgstr "Joignez au plus {0} documents à un message."
+
+#: frontend/src/components/BuilderAIChatPanel.vue:711
+#, python-brace-format
+msgid "Attach documents ({0} can't read images)"
+msgstr "Joindre des documents ({0} ne peut pas lire les images)"
+
+#: builder/ai/documents.py:96
+msgid "Attach documents as PDF, Word (.docx), text, Markdown or CSV files, or 3D files as glTF, FBX, USD, or Blender, 3ds Max, Maya, Cinema 4D, SketchUp or ZBrush files."
+msgstr "Joignez des documents au format PDF, Word (.docx), texte, Markdown ou CSV, ou des fichiers 3D en glTF, FBX, USD, Blender, 3ds Max, Maya, Cinema 4D, SketchUp ou ZBrush."
+
+#: builder/ai/attachments.py:175
+msgid "Attach images as PNG, JPEG, WebP or GIF."
+msgstr "Joignez des images au format PNG, JPEG, WebP ou GIF."
+
+#: frontend/src/components/BuilderAIChatPanel.vue:522
+msgid "Attach images, a video or documents"
+msgstr "Joindre des images, une vidéo ou des documents"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:569
+msgid "Auto-publish off"
+msgstr "Publication automatique désactivée"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:569
+msgid "Auto-publish on"
+msgstr "Publication automatique activée"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:200
+msgid "Auto-publish put this edit live"
+msgstr "La publication automatique met cette modification en direct"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:199
+msgid "Auto-publish put this edit on staging"
+msgstr "La publication automatique met cette modification en pré-production"
+
+#: frontend/src/components/VersionHistory.vue:279
+msgid "Auto-saved"
+msgstr "Enregistrée automatiquement"
+
+#: builder/ai/agent/workspace.py:56
+#, python-brace-format
+msgid "Bob has no workspace for the chat home {0}"
+msgstr "L'assistant n'a pas d'espace de travail pour l'accueil de discussion {0}"
+
+#: frontend/src/components/ai/pageChanges.ts:158
+#, python-brace-format
+msgid "Changed and published the {0} page"
+msgstr "Page {0} modifiée et publiée"
+
+#: frontend/src/components/ai/pageChanges.ts:162
+#, python-brace-format
+msgid "Changed and published {0} pages"
+msgstr "{0} pages modifiées et publiées"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:13
+msgid "Changed since this version"
+msgstr "Modifié depuis cette version"
+
+#: frontend/src/components/ai/AIPageCard.vue:65
+#, python-brace-format
+msgid "Changed, but not published: {0}"
+msgstr "Modifié, mais non publié : {0}"
+
+#. Label of a Link field in DocType 'Builder Client Script'
+#. Label of a Link field in DocType 'Builder Token'
+#: builder/builder/doctype/builder_client_script/builder_client_script.json:48
+#: builder/builder/doctype/builder_token/builder_token.json:61
+msgid "Copy Of"
+msgstr "Copie de"
+
+#: builder/ai/documents.py:323
+#, python-brace-format
+msgid "Couldn't read {0}."
+msgstr "Impossible de lire {0}."
+
+#: builder/ai/document_text.py:141
+#, python-brace-format
+msgid "Couldn't read {0}. Is it a complete PDF?"
+msgstr "Impossible de lire {0}. Est-ce un PDF complet ?"
+
+#: builder/ai/document_text.py:162
+#, python-brace-format
+msgid "Couldn't read {0}. Is it a Word document (.docx)?"
+msgstr "Impossible de lire {0}. S'agit-il d'un document Word (.docx) ?"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:616
+msgid "Drop files to attach"
+msgstr "Déposez les fichiers à joindre"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:614
+msgid "Drop images, a video, documents or 3D files to attach"
+msgstr "Déposez des images, une vidéo, des documents ou des fichiers 3D à joindre"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:38
+msgid "Every page that uses these items changes, live pages too."
+msgstr "Toutes les pages qui utilisent ces éléments changent, y compris les pages en direct."
+
+#: builder/ai/agent/loop.py:1054
+msgid "I hit my edit-step limit for one turn before finishing"
+msgstr "J'ai atteint la limite d'étapes de modification de cet échange avant d'avoir terminé"
+
+#: builder/ai/agent/loop.py:1055
+msgid "I ran out of time for one turn before finishing"
+msgstr "Je n'ai pas eu assez de temps pour cet échange avant de terminer"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:541
+msgid "Model and thinking effort"
+msgstr "Modèle et effort de réflexion"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:205
+msgid "On staging"
+msgstr "En pré-production"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:118
+msgid "Only this page"
+msgstr "Cette page uniquement"
+
+#. Label of a Link field in DocType 'Builder Client Script'
+#: builder/builder/doctype/builder_client_script/builder_client_script.json:40
+msgid "Owner Page"
+msgstr "Page propriétaire"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:84
+msgid "Restore and publish"
+msgstr "Restaurer et publier"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:28
+msgid "Restore shared items for"
+msgstr "Restaurer les éléments partagés pour"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:85
+msgid "Restore to staging"
+msgstr "Restaurer en pré-production"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:5
+msgid "Restore version"
+msgstr "Restaurer la version"
+
+#: frontend/src/components/AIChatController.ts:1177
+msgid "Revert this edit?"
+msgstr "Annuler cette modification ?"
+
+#: builder/builder/doctype/builder_page/builder_page.py:653
+#, python-brace-format
+msgid "Script {0} was deleted, so the page no longer uses it"
+msgstr "Le script {0} a été supprimé : la page ne l'utilise donc plus"
+
+#. Description of the 'Owner Page' (Link) field in DocType 'Builder Client
+#. Script'
+#: builder/builder/doctype/builder_client_script/builder_client_script.json:37
+msgid "Set on a copy that a page-only restore made. The script list hides such copies."
+msgstr "Renseigné sur une copie créée par une restauration de page seule. La liste des scripts masque ces copies."
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:77
+msgid "The live page changes to this version now. Your current draft is kept as an Auto-saved version."
+msgstr "La page en direct passe maintenant à cette version. Votre brouillon actuel est conservé dans une version enregistrée automatiquement."
+
+#: frontend/src/components/AIChatController.ts:1175
+msgid "The page and the chat go back to before this message, and so does your live page."
+msgstr "La page et la discussion reviennent à avant ce message, et votre page en direct aussi."
+
+#: frontend/src/components/AIChatController.ts:1176
+msgid "The page and the chat go back to before this message."
+msgstr "La page et la discussion reviennent à avant ce message."
+
+#: builder/ai/screen.py:29
+#, python-brace-format
+msgid "The screen context is too large. Keep it under {0} characters of JSON."
+msgstr "Le contexte d'écran est trop volumineux. Gardez-le sous {0} caractères de JSON."
+
+#. Description of the 'Copy Of' (Link) field in DocType 'Builder Token'
+#: builder/builder/doctype/builder_token/builder_token.json:58
+msgid "The shared token that a page-only restore copied. Set only on copies."
+msgstr "Le jeton partagé copié par une restauration de page seule. Renseigné uniquement sur les copies."
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:78
+msgid "The staging page changes to this version now. Your current draft is kept as an Auto-saved version."
+msgstr "La page en pré-production passe maintenant à cette version. Votre brouillon actuel est conservé dans une version enregistrée automatiquement."
+
+#: builder/ai/screen.py:36
+#, python-brace-format
+msgid "The workspace of {0} takes no screen context key {1}. It takes: {2}."
+msgstr "L'espace de travail de {0} n'accepte pas la clé de contexte d'écran {1}. Il accepte : {2}."
+
+#: builder/ai/documents.py:240
+msgid "These documents are too large to send together. Remove some and try again."
+msgstr "Ces documents sont trop volumineux pour être envoyés ensemble. Retirez-en quelques-uns et réessayez."
+
+#: frontend/src/components/BuilderAIChatPanel.vue:557
+msgid "Thinking effort"
+msgstr "Effort de réflexion"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:81
+msgid "This loads the version into your draft. Your current draft is kept as an Auto-saved version."
+msgstr "Cette action charge la version dans votre brouillon. Votre brouillon actuel est conservé dans une version enregistrée automatiquement."
+
+#: frontend/src/stores/pageStore.ts:184
+msgid "This page changed outside the editor"
+msgstr "Cette page a été modifiée en dehors de l'éditeur"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:33
+msgid "This page uses copies of the changed items. Other pages keep the current ones."
+msgstr "Cette page utilise des copies des éléments modifiés. Les autres pages gardent les actuels."
+
+#: frontend/src/stores/pageStore.ts:371
+msgid "This page uses the current tokens and scripts"
+msgstr "Cette page utilise les jetons et scripts actuels"
+
+#: frontend/src/components/VersionHistory.vue:21
+msgid "This page uses tokens or scripts from an older version."
+msgstr "Cette page utilise des jetons ou des scripts d'une version plus ancienne."
+
+#: builder/ai/svg_sanitizer.py:74
+msgid "This SVG could not be read."
+msgstr "Ce SVG n'a pas pu être lu."
+
+#: builder/ai/svg_sanitizer.py:55
+msgid "This SVG has no <svg> drawing in it."
+msgstr "Ce SVG ne contient aucun dessin <svg>."
+
+#: builder/builder/doctype/builder_page/builder_page.py:604
+#, python-brace-format
+msgid "Unknown restore option: {0}"
+msgstr "Option de restauration inconnue : {0}"
+
+#: frontend/src/components/VersionHistory.vue:23
+msgid "Use current"
+msgstr "Utiliser l'actuel"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:1081
+msgid "What should we do?"
+msgstr "Que souhaitez-vous faire ?"
+
+#. Description of the 'Home' (Data) field in DocType 'Builder AI Session'
+#: builder/builder/doctype/builder_ai_session/builder_ai_session.json:26
+msgid "Where the chat lives, as <kind>:<name> (page:<page id>) or a bare <kind> (dashboard)"
+msgstr "Emplacement de la discussion, sous la forme <kind>:<name> (page:<page id>) ou <kind> seul (dashboard)"
+
+#: frontend/src/components/BuilderAIChatPanel.vue:28
+#: frontend/src/components/NoraEditorChat.vue:29
+#: frontend/src/components/NoraEditorChat.vue:30
+msgid "Your chats"
+msgstr "Vos discussions"
+
+#: frontend/src/stores/pageStore.ts:185
+msgid "Your last edit was not saved."
+msgstr "Votre dernière modification n'a pas été enregistrée."
+
+#: builder/ai/api.py:87
+#, python-brace-format
+msgid "{0} can't view images. Pick a vision-capable model or remove the images and video."
+msgstr "{0} ne peut pas voir les images. Choisissez un modèle capable de vision ou retirez les images et la vidéo."
+
+#: builder/ai/document_text.py:144
+#, python-brace-format
+msgid "{0} contains scripts. Attach a plain PDF."
+msgstr "{0} contient des scripts. Joignez un PDF simple."
+
+#: builder/ai/document_text.py:134
+#, python-brace-format
+msgid "{0} has no pages."
+msgstr "{0} ne contient aucune page."
+
+#: builder/ai/documents.py:270
+#, python-brace-format
+msgid "{0} has no text layer (it looks scanned). Pick a vision model to send its pages as images, or attach a PDF with text."
+msgstr "{0} ne contient pas de couche de texte (il semble numérisé). Choisissez un modèle de vision pour envoyer ses pages en images, ou joignez un PDF contenant du texte."
+
+#: builder/ai/agent/workspace.py:83
+#, python-brace-format
+msgid "{0} is not a Bob workspace"
+msgstr "{0} n'est pas un espace de travail de l'assistant"
+
+#: builder/ai/documents.py:238
+#, python-brace-format
+msgid "{0} is over {1} MB. Attach a smaller document."
+msgstr "{0} dépasse {1} Mo. Joignez un document plus petit."
+
+#: builder/ai/document_text.py:132
+#, python-brace-format
+msgid "{0} is password-protected. Attach a copy without a password."
+msgstr "{0} est protégé par un mot de passe. Joignez une copie sans mot de passe."
+
+#: builder/ai/document_text.py:104
+#, python-brace-format
+msgid "{0} isn't a PDF."
+msgstr "{0} n'est pas un PDF."
+
+#: builder/ai/document_text.py:171 builder/ai/document_text.py:173
+#, python-brace-format
+msgid "{0} isn't a Word document (.docx)."
+msgstr "{0} n'est pas un document Word (.docx)."
+
+#: builder/ai/document_text.py:180 builder/ai/document_text.py:184
+#, python-brace-format
+msgid "{0} isn't UTF-8 text. Save it as UTF-8 and attach it again."
+msgstr "{0} n'est pas un texte UTF-8. Enregistrez-le en UTF-8 et joignez-le à nouveau."
+
+#: builder/ai/agent/workspace.py:60
+#, python-brace-format
+msgid "{0} opens at a chat home, so it must be a PageWorkspace"
+msgstr "{0} s'ouvre sur un accueil de discussion : il doit donc être un PageWorkspace"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:119
+#, python-brace-format
+msgid "{0} other pages"
+msgstr "{0} autres pages"
+
+#: builder/ai/document_text.py:175
+#, python-brace-format
+msgid "{0} unpacks to more than Bob reads. Attach a smaller document."
+msgstr "{0} se décompresse en un volume supérieur à ce que l'assistant lit. Joignez un document plus petit."
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:114
+#, python-brace-format
+msgid "{0} · changed since this version"
+msgstr "{0} · modifié depuis cette version"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:109
+#, python-brace-format
+msgid "{0} · deleted since this version"
+msgstr "{0} · supprimé depuis cette version"
+
+#: frontend/src/components/Modals/RestoreVersionDialog.vue:112
+#, python-brace-format
+msgid "{0} · {1}, now {2}"
+msgstr "{0} · {1}, maintenant {2}"
+
+#: builder/ai/agent/loop.py:1089
+#, python-brace-format
+msgid "{0}: reply « continue » and I'll pick up where I left off."
+msgstr "{0} : répondez « continue » et je reprendrai là où je me suis arrêté."
