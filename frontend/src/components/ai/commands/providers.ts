@@ -53,6 +53,11 @@ export function providerLevel(ctx: BobContext, name: string): MenuLevel {
 		title: name,
 		items: async () => {
 			await reloadAIRegistry();
+			//// Neoffice — upstream (d81eed0f6) tests `included` below and never defines it: opening a provider threw a
+			//// ReferenceError. The site's own provider is the row that comes from the site config (`from_site_config`,
+			//// fetched in data/aiModels.ts); the host already lists every model it serves, so there is none to add.
+			//// To remove once upstream defines it.
+			const included = !!providerDoc(name)?.from_site_config;
 			return [
 				// a model discovery retired is gone, not switched off: only the ones someone chose stay listed
 				...modelsOf(name)
@@ -176,7 +181,8 @@ async function remove(ctx: BobContext, name: string): Promise<MenuStep> {
 	return { back: 2 };
 }
 
-const providerDoc = (name: string): BuilderAIProvider | undefined =>
+//// Neoffice — `from_site_config` is a field of the provider row that the generated doctype type does not list yet
+const providerDoc = (name: string): (BuilderAIProvider & { from_site_config?: 0 | 1 }) | undefined =>
 	(aiProviders.data || []).find((p: BuilderAIProvider) => p.name === name);
 
 const modelsOf = (provider: string): BuilderAIModel[] =>
