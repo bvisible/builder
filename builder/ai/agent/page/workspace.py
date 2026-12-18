@@ -41,25 +41,15 @@ HELD_CARD = (
 	"ask anything else on your next turn."
 )
 
-# The tools that change the working page. A chat off the editor starts with none, so they
-# wait for work_on_page. They stay in the schemas, which open the prompt the provider caches.
-PAGE_CHANGING_TOOLS = (
-	"generate_page",
-	"edit_page",
-	"set_page_script",
-	"attach_page_script",
-	"update_script",
-	"detach_page_script",
-)
-NO_PAGE = (
-	"FAILED: this turn has no working page yet. Take one with work_on_page first, or "
-	"propose a new page with create_page."
-)
-
 
 class PageWorkspace(AgentWorkspace):
 	# The editor's, told by the page context. A subclass adds its own and a provider that tells them.
 	screen_keys = ("selected_blocks", "canvas_theme")
+
+	NOT_OPEN = (
+		"FAILED: this turn has no working page yet. Take one with work_on_page first, or "
+		"propose a new page with create_page."
+	)
 
 	def __init__(
 		self,
@@ -158,9 +148,8 @@ class PageWorkspace(AgentWorkspace):
 		return self.tree.root if self.tree else None
 
 	def open(self, turn: "AgentRunner") -> None:
+		# not super().open: a turn with no working page is not open
 		turn.events.tags.update(self.event_tags)
-		if not self.page_id:
-			turn.tool_context.held_back.update(dict.fromkeys(PAGE_CHANGING_TOOLS, NO_PAGE))
 		self.open_working_page(turn)
 
 	def open_working_page(self, turn: "ToolContext") -> None:
@@ -180,6 +169,7 @@ class PageWorkspace(AgentWorkspace):
 		root, base = page_writer.load_page_draft(self.page_id)
 		self.tree = WorkingTree(root, base=base)
 		self.pre_turn_state = get_page_state(self.page_id)
+		self.is_open = True
 
 	def new_page_skill(self, turn: "ToolContext") -> str:
 		"""The build guide, when the working page is empty."""
@@ -196,16 +186,18 @@ class PageWorkspace(AgentWorkspace):
 		if self.page_id == page_id:
 			return f"'{page_row(page_id)['title']}' is already this turn's working page."
 		if self.page_id:
-			return "FAILED: this turn has its working page. Finish there; the next turn can take another."
+			then = (
+				"change others with edit_other_page"
+				if self.open_page_id
+				else "the next turn can take another"
+			)
+			return f"FAILED: this turn has its working page. Finish there; {then}."
 		self.page_id = page_id
 		try:
 			self.open_working_page(turn)
 		except TurnBlocked as blocked:
 			self.page_id = None
 			return f"FAILED: {blocked}"
-		# the page's own tools work from here on
-		for name in PAGE_CHANGING_TOOLS:
-			turn.held_back.pop(name, None)
 		parts = (PageContext(self).text(turn), GuideContext(page_id).text(turn))
 		return "\n\n".join(part for part in parts if part)
 
@@ -215,6 +207,7 @@ class PageWorkspace(AgentWorkspace):
 		from builder.ai.api import queue_page_build
 
 		self.heartbeat.stop()  # //// Neoffice
+		self.is_open = False
 		if self.lock:
 			locks.release(*self.lock)
 			self.lock = None

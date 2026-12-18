@@ -558,6 +558,8 @@ class SiteWorkspace(PageWorkspace):
 			self.pre_turn_state, self.revert_snapshot = None, self.site_snapshots[self.page_id]
 		else:
 			self.pre_turn_state, self.revert_snapshot = get_page_state(self.page_id), None
+		# upstream's page tools wait for an open workspace (require_workspace): this method replaces the one that says so
+		self.is_open = True
 
 	def switch_page(self, turn: ToolContext, page_id: str) -> str:
 		"""Make `page_id` the page the block tools edit. Returns "" or a FAILED reason, the open page unchanged."""

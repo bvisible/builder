@@ -19,6 +19,7 @@ from frappe.tests import IntegrationTestCase
 
 from builder.ai import llm, locks
 from builder.ai.agent.events import TurnEvents
+from builder.ai.agent.loop import AgentRunner
 from builder.ai.agent.page.workspace import PageWorkspace
 from builder.ai.agent.workspace import TurnBlocked
 from builder.ai.session import page_home
@@ -223,3 +224,49 @@ class TestTheTurnsEventsGoToTheConversation(SiteWorkspaceCase):
 			editor.emit_to_canvas(SimpleNamespace(events=events), "tool_batch", operations=[])
 
 		self.assertEqual(published.call_args.args[0], f"ai_chat_tool_batch_{page_home(self.page_a)}")
+
+
+class TestThePageToolsRunInASiteTurn(SiteWorkspaceCase):
+	"""Upstream's page tools wait for an open workspace (`require_workspace`, `is_open`) and are refused with "this turn
+	has no working page yet" until it is. The site workspace opens its pages in its own `open_working_page`, so it
+	has to say so: without it Nora could read a site's pages and write none of them."""
+
+	def test_the_workspace_is_open_once_it_works_on_a_page_and_not_after_close(self):
+		workspace = self.workspace()
+		self.assertFalse(workspace.is_open)
+
+		workspace.open_working_page(self.turn)
+		self.assertTrue(workspace.is_open)
+
+		workspace.close(self.turn)
+		self.assertFalse(workspace.is_open)
+
+	def test_moving_to_another_page_keeps_it_open(self):
+		workspace = self.workspace()
+		workspace.open_working_page(self.turn)
+
+		self.assertEqual(workspace.switch_page(self.turn, self.page_b), "")
+		self.assertTrue(workspace.is_open)
+
+	def test_a_conversation_with_no_page_yet_opens_when_it_takes_one(self):
+		workspace = SiteWorkspace(site_home(PROFILE), profile=PROFILE, page_id=None)
+		self.addCleanup(workspace.close, self.turn)
+		workspace.open_working_page(self.turn)
+		self.assertFalse(workspace.is_open)
+
+		self.assertEqual(workspace.switch_page(self.turn, self.page_a), "")
+		self.assertTrue(workspace.is_open)
+
+	def test_the_page_tools_are_not_refused_as_having_no_working_page(self):
+		workspace = self.workspace()
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=workspace)
+		workspace.open(runner)
+
+		for name in ("edit_page", "generate_page", "set_page_script"):
+			with self.subTest(name):
+				try:
+					out = str(runner.run_op({"tool_name": name, "args": {}}))
+				except Exception as error:  # the tool ran, and empty arguments are no use to it: it was not refused
+					out = repr(error)
+				self.assertNotIn("has no working page yet", out)
+
