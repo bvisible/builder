@@ -12,6 +12,8 @@ import type { AISetupState } from "@/components/ai/types";
 import { aiModels, aiProviders, reloadAIRegistry } from "@/data/aiModels";
 import type { BuilderAIModel, BuilderAIProvider } from "@/types/doctypes";
 import { call, toast } from "frappe-ui";
+//// Neoffice — the host's own providers (the routes of its one model) are not providers to connect or disconnect
+import { hostProviders } from "@/utils/neofficeBoot";
 
 export function providersLevel(ctx: BobContext): MenuLevel {
 	return {
@@ -22,7 +24,8 @@ export function providersLevel(ctx: BobContext): MenuLevel {
 				// picks up what the gateways added or retired since the picker last asked
 				await call("builder.ai.api.sync_ai_models").catch(() => null);
 				await reloadAIRegistry();
-				return aiProviders.data || [];
+				//// Neoffice — the three routes of the host's one model stay out of the list (capabilities.host_providers)
+				return (aiProviders.data || []).filter((p: BuilderAIProvider) => !hostProviders().includes(p.name));
 			},
 			(providers) => providers.filter((p) => p.api_base).map((p) => p.name),
 			(providers, credits) => [

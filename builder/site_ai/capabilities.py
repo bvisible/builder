@@ -88,6 +88,10 @@ def ai_capabilities() -> dict:
 
     # the host names the model behind the assistant (`nora_assistant_model`): no picker for anyone but its Administrator
     host_model = bool(ModelRegistry.host_assistant_model())
+    # the three routes of the host's one model (its main lane, the two page-judge lanes) are not providers to connect or
+    # disconnect: /providers leaves them out (2026-12-18)
+    from builder.site_ai.managed import HOST_ONLY_PROVIDERS
+
     return {
         "assistant_name": get_assistant_name(),
         "managed": managed,
@@ -97,4 +101,5 @@ def ai_capabilities() -> dict:
         # client sees "Nora", not a picker of Kimi ids (Jérémy, 2026-09-08); the host's
         # Administrator keeps the picker to test
         "model_picker": ((not managed) and not host_model) or frappe.session.user == "Administrator",
+        "host_providers": list(HOST_ONLY_PROVIDERS),
     }

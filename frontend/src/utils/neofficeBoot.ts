@@ -11,6 +11,8 @@ export type AICapabilities = {
 	disabled_tools: string[];
 	users_tab: boolean;
 	model_picker?: boolean;
+	/** providers the host runs for itself (routes of its one model): not ones to connect or disconnect */
+	host_providers?: string[];
 };
 
 export type Capabilities = Record<string, boolean | AICapabilities | undefined> & { ai?: AICapabilities };
@@ -41,6 +43,9 @@ export const showUsersTab = (): boolean => aiCapabilities().users_tab !== false;
 /** the model behind the assistant is the host's choice on a managed instance: a client sees
  * the assistant's name where the host's Administrator sees the picker */
 export const showModelPicker = (): boolean => aiCapabilities().model_picker !== false;
+
+/** the providers the host runs for itself: /providers does not list them */
+export const hostProviders = (): string[] => aiCapabilities().host_providers || [];
 
 /** the manifest name of our editor extension (builder/neoffice_editor), which does not turn off */
 export const EDITOR_EXTENSION = "neoffice/editor";
