@@ -1,1 +1,0 @@
-export{u as getUserInfo,d as getUsersInfo}from"../../../TemplateGallery~74-oRP_5l-6.js";

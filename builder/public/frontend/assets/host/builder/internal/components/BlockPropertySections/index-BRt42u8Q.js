@@ -1,1 +1,0 @@
-export{t as propertySections}from"../../../../../BlockPropertySections~11-B3mWymti.js";

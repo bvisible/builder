@@ -1,0 +1,1 @@
+export{Jt as isCustomProperty,Yt as repairCustomPropertyKeys,Xt as repairedCustomProperty}from"../../../../createRegistry~84-0Cd5387c.js";

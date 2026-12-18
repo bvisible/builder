@@ -1,1 +1,0 @@
-export{ft as default}from"../../../../../BlockPropertySections~11-B3mWymti.js";

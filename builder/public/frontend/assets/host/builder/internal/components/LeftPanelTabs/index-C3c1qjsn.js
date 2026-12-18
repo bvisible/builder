@@ -1,1 +1,0 @@
-export{t as leftPanelTabs}from"../../../../../LeftPanelTabs~47-BKX2UQX0.js";
