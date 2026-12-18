@@ -360,6 +360,7 @@ present_ui = Tool(
 					"(logo, photo, a background clip), up to 25 MB. Their reply carries each exact file "
 					"URL marked '(uploaded image)' or '(uploaded video)': an image goes in an img, a "
 					"video in a video element (muted autoplay loop playsinline for a background), never "
+					# //// Neoffice — multiple:true, see the note above (upload_takes_many)
 					"an img. multiple:true takes a whole batch in one go — their own photographs, "
 					"pictures they like, a gallery; leave it out for ONE file such as the logo. "
 					"Pair with an actions button, and usually alongside a choices card of found "

@@ -35,6 +35,7 @@ from builder.hf_utils.footer_details import OWN_TO_THE_SITE
 from builder.public_fetch import public_session
 from builder.site_menu.chrome import own_menus
 from builder.utils import (
+	# //// Neoffice — builder_role_required: the guard named in the note above `public_session`
 	builder_role_required,
 	compact_json,
 	get_builder_path,

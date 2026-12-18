@@ -910,6 +910,7 @@ class BuilderPage(WebsiteGenerator):
 		title = page_data.get("title") or page_text(self, "page_title")
 		metatags = {
 			"title": title or "My Page",
+			# //// Neoffice — the description in the language of the request, as the title above
 			"description": page_text(self, "meta_description") or title,
 			"image": self.meta_image or self.preview,
 		}
