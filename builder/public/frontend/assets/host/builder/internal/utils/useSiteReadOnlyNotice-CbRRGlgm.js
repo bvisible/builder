@@ -1,1 +1,0 @@
-export{i as useSiteReadOnlyNotice}from"../../../../index~6-CgIt1Amf.js";

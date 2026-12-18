@@ -1,0 +1,1 @@
+export{b as default}from"../../../../neofficeEditorItems~97-Bw8nVlBu.js";

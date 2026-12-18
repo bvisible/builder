@@ -1,0 +1,1 @@
+export{t as registerWhereTheExtensionDidNotRun}from"../../../../index~6-D5mMdCMs.js";

@@ -1,0 +1,1 @@
+export{t as default}from"../../../../../TemplateGallery~74-oRP_5l-6.js";
