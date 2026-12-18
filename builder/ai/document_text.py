@@ -36,6 +36,45 @@ CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 BLANK_RUNS = re.compile(r"\n{3,}")
 
 
+
+# //// Neoffice — added: a PDF script check that resolves indirect objects (see open_pdf).
+def pdf_has_scripts(reader) -> bool:
+	"""Whether the PDF carries JavaScript: in the catalog (open action, additional actions, the names tree, the
+	form) or in the actions of a page or one of its annotations. The page tree and the contents are not walked."""
+	script_keys = {"/JS", "/JavaScript"}
+	skipped = {"/Parent", "/Pages", "/Contents", "/Resources", "/P", "/Prev", "/Next", "/Kids"}
+	seen: set = set()
+
+	def resolve(value):
+		return value.get_object() if hasattr(value, "get_object") else value
+
+	def walk(value, depth: int = 0) -> bool:
+		if depth > 30:
+			return False
+		reference = (getattr(value, "idnum", None), getattr(value, "generation", None))
+		if reference[0] is not None:
+			if reference in seen:
+				return False
+			seen.add(reference)
+		value = resolve(value)
+		if isinstance(value, dict):
+			if script_keys & set(value.keys()):
+				return True
+			return any(walk(item, depth + 1) for key, item in value.items() if key not in skipped)
+		if isinstance(value, list | tuple):
+			return any(walk(item, depth + 1) for item in value)
+		return False
+
+	root = resolve(reader.trailer.get("/Root"))
+	if root is not None and walk(root):
+		return True
+	for page in reader.pages:
+		for key in ("/AA", "/Annots"):
+			if (found := resolve(page).get(key)) is not None and walk(found):
+				return True
+	return False
+
+
 @dataclass
 class DocumentText:
 	text: str
@@ -93,7 +132,9 @@ class DocumentReader:
 				self.refuse(_("{0} is password-protected. Attach a copy without a password."))
 			if not reader.pages:
 				self.refuse(_("{0} has no pages."))
-			scripted = pdf_contains_js(self.content)
+			# //// Neoffice — Frappe's own check misses a script on frappe v15 with pypdf 6 (it reads the catalog without
+			# //// resolving it, so it sees a reference and says False): ours resolves what it walks. Both must pass.
+			scripted = pdf_contains_js(self.content) or pdf_has_scripts(reader)
 		except frappe.ValidationError:
 			raise
 		except Exception:

@@ -16,7 +16,8 @@ from builder.site_ai.nora.api import turn_job_id, turn_state
 
 class TestTurnStateSeesAQueuedTurn(FrappeTestCase):
 	def setUp(self):
-		self.session = AISession.create({}).name
+		# //// Neoffice — a session lives at a home since upstream 1.41 (the field is required)
+		self.session = AISession.create({"home": "dashboard"}).name
 
 	def tearDown(self):
 		frappe.cache().delete_value("builder_turn_job:" + self.session)

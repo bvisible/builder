@@ -79,11 +79,13 @@ class TestTurnTransactions(IntegrationTestCase):
 		query aborts a Postgres transaction; this one fails on every database."""
 		calls = []
 
-		def write_that_fails_once(page_id: str, *args):
+		# //// Neoffice — **kwargs: the workspace saves with `expected=` (the draft the tree was read from)
+		def write_that_fails_once(page_id: str, *args, **kwargs):
 			if not calls:
 				calls.append(page_id)
 				frappe.db.sql("update `tabBuilder Page` set no_such_column = 1 where name = %s", page_id)
-			return write(page_id, *args)
+			# //// Neoffice — **kwargs: see above
+			return write(page_id, *args, **kwargs)
 
 		return write_that_fails_once
 
@@ -179,7 +181,10 @@ class TestTurnTransactions(IntegrationTestCase):
 			frappe.db._conn.close()
 			raise RuntimeError("model down")
 
-		gone = (frappe.db.OperationalError, frappe.db.InterfaceError)
+		# //// Neoffice — frappe v15 has no frappe.db.InterfaceError (v16): the driver's own, which a closed connection raises
+		from pymysql import InterfaceError
+
+		gone = (frappe.db.OperationalError, InterfaceError)
 		# the job's own commit fails too, once the turn has ended
 		try:
 			with self.assertRaises(gone):

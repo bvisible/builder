@@ -116,7 +116,7 @@ class TestApplyRunsTheHandlerOfOurTools(FormsKept):
 		}
 		with (
 			patch.object(site_forms, "create_form", return_value=MADE) as make,
-			patch.object(site_forms, "change_form") as change,
+			patch.object(site_forms, "change_form", return_value=MADE) as change,
 		):
 			result = pending.apply_pending_action("create_site_form", payload)
 

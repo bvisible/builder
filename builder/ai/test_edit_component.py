@@ -42,7 +42,10 @@ def make_page(component):
 
 def make_ctx(page_id=None):
 	replaced = []
-	workspace = SimpleNamespace(page_id=page_id, replace_blocks=lambda turn, blocks: replaced.append(blocks))
+	# //// Neoffice — rebase: the workspace re-bases its tree on the draft the component sync wrote (refresh_open_page)
+	workspace = SimpleNamespace(
+		page_id=page_id, replace_blocks=lambda turn, blocks: replaced.append(blocks), rebase=lambda: None
+	)
 	return SimpleNamespace(workspace=workspace, replaced=replaced)
 
 

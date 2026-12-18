@@ -130,7 +130,13 @@ def public_copy(attachment) -> str:
 	"""The copy is named after the attachment's content, so placing the same content again, from
 	this attachment or another one, finds the same copy."""
 	# No encodings: a text file comes back as its bytes, not decoded, so the copy is byte-identical.
-	content = attachment.get_content(encodings=[])
+	# //// Neoffice — frappe v15's File.get_content() takes no `encodings` (a v16 API): the TypeError was swallowed by publish()
+	# //// and no attachment was ever made public. v15 gives the text of a utf-8 file as str (encoded back below) and the rest
+	# //// as bytes. Drop the fallback once the fleet is on Frappe v16.
+	try:
+		content = attachment.get_content(encodings=[])
+	except TypeError:
+		content = attachment.get_content()
 	if isinstance(content, str):
 		content = content.encode()
 	content_hash = attachment.content_hash or get_content_hash(content)

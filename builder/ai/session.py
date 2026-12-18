@@ -482,7 +482,11 @@ class AISession:
 	def live_turn(cls, session_id: str) -> dict:
 		"""The running turn so far: {"steps": [...], "text": "..."}. Written by the job and
 		read by a web request, so skip the per-request local cache."""
-		return frappe.cache.get_value(cls.live_turn_key(session_id), use_local_cache=False) or {}
+		# //// Neoffice — frappe v15 has no use_local_cache kwarg (a v16 API): get_value() raised a TypeError, and it keeps the
+		# //// first answer in frappe.local.cache. Forget the request-local copy, then read: the job writes it, a web request reads it.
+		# //// Drop once the fleet is on Frappe v16.
+		frappe.local.cache.pop(frappe.cache.make_key(cls.live_turn_key(session_id)), None)
+		return frappe.cache.get_value(cls.live_turn_key(session_id)) or {}
 
 	@classmethod
 	def is_session_running(cls, session_id: str) -> bool:

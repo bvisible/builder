@@ -58,10 +58,15 @@ class TestToolAvailability(UnitTestCase):
 class TestCachedToolOrder(UnitTestCase):
 	def test_a_page_turn_offers_the_tools_in_the_order_the_cache_holds(self):
 		# the schemas open the prompt the provider caches, so a new order misses it
-		with patch("frappe.get_hooks", return_value=[]):
+		# //// Neoffice — ours come after upstream's: the cached order is the prefix, then the whole-site tools
+		from builder import site_forms
+		from builder.site_ai.nora import tools as nora_tools
+
+		with patch("frappe.get_hooks", return_value=[]), patch.object(site_forms, "available", return_value=False):
 			names = build_default_registry().names()
 
-		self.assertEqual(names, CACHED_ORDER)
+		# //// Neoffice — the whole-site tools follow the cached order
+		self.assertEqual(names, CACHED_ORDER + [tool.name for tool in nora_tools.TOOLS])
 
 
 CACHED_ORDER = [
@@ -122,7 +127,13 @@ class TestAppTools(UnitTestCase):
 			built = registry.build_default_registry()
 
 		self.assertIs(built.get("app_tool"), tool)
-		self.assertEqual(built.names()[-1], "app_tool")
+		# //// Neoffice — an app's tools come after upstream's, and ours (the whole-site tools) after the app's
+		from builder.site_ai.nora import tools as nora_tools
+
+		names = built.names()
+		after_the_app = names[names.index("app_tool") + 1 :]
+		self.assertEqual(after_the_app[-len(nora_tools.TOOLS) :], [t.name for t in nora_tools.TOOLS])
+		self.assertNotIn("app_tool", after_the_app)
 
 	def test_an_app_gives_bob_tools_through_the_hook(self):
 		from builder.ai.agent import registry

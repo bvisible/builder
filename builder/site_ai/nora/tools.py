@@ -349,6 +349,8 @@ def run_generate_site(ctx, args: dict) -> str:
 
 generate_site = Tool(
     name="generate_site",
+    # //// Neoffice — the line of the chat's timeline, in the person's words (upstream asks every server tool for one)
+    label=("Building the site", "Built the site"),
     side="server",
     handler=run_generate_site,
     description=(
@@ -536,6 +538,8 @@ def run_update_site_chrome(ctx, args: dict) -> str:
 
 get_site_chrome = Tool(
     name="get_site_chrome",
+    # //// Neoffice — the line of the chat's timeline, in the person's words
+    label=("Reading the header and footer", "Read the header and footer"),
     side="server",
     handler=run_get_site_chrome,
     description=(
@@ -549,6 +553,8 @@ get_site_chrome = Tool(
 
 update_site_chrome = Tool(
     name="update_site_chrome",
+    # //// Neoffice — the line of the chat's timeline, in the person's words
+    label=("Updating the header and footer", "Updated the header and footer"),
     side="server",
     handler=run_update_site_chrome,
     description=(
@@ -594,6 +600,8 @@ def run_inspect_inspiration(ctx, args: dict) -> str:
 
 inspect_inspiration = Tool(
     name="inspect_inspiration",
+    # //// Neoffice — the line of the chat's timeline, in the person's words
+    label=("Looking at the inspiration", "Looked at the inspiration"),
     side="server",
     handler=run_inspect_inspiration,
     description=(

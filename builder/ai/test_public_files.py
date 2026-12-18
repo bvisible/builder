@@ -34,6 +34,15 @@ def private_file(file_name: str, folder: str = FOLDER) -> str:
 	return frappe.get_doc(doc).insert().file_url
 
 
+# //// Neoffice — frappe v15's File.get_content() takes no `encodings` (v16): the bytes of a file on either version
+def file_bytes(file) -> bytes:
+	try:
+		content = file.get_content(encodings=[])
+	except TypeError:
+		content = file.get_content()
+	return content.encode() if isinstance(content, str) else content
+
+
 def make_user(email: str) -> str:
 	return frappe.db.get_value("User", {"email": email}) or (
 		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Perm"})
@@ -55,7 +64,8 @@ class TestPublicFiles(IntegrationTestCase):
 		self.assertTrue(url.startswith("/files/"), url)
 		copy = frappe.get_doc("File", {"file_url": url})
 		self.assertEqual((copy.is_private, copy.folder), (0, FOLDER))
-		self.assertEqual(copy.get_content(encodings=[]), self.content)
+		# //// Neoffice — file_bytes: see above
+		self.assertEqual(file_bytes(copy), self.content)
 
 	def test_generated_markup_places_a_public_copy_with_the_same_bytes(self):
 		page = make_page("Generated", f"pub-gen-{self.tag}", [])
@@ -68,7 +78,8 @@ class TestPublicFiles(IntegrationTestCase):
 		# the chat keeps its private file
 		attachment = frappe.get_doc("File", {"file_url": self.url})
 		self.assertEqual(attachment.is_private, 1)
-		self.assertEqual(attachment.get_content(encodings=[]), self.content)
+		# //// Neoffice — file_bytes: see above
+		self.assertEqual(file_bytes(attachment), self.content)
 
 	def test_a_block_edit_mirrors_the_public_copy_to_the_canvas(self):
 		page = make_page("Edited", f"pub-edit-{self.tag}", [heading("pubhead1", "Hello")])

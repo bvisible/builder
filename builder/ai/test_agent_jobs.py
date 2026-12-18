@@ -47,11 +47,11 @@ class TestAgentJobs(IntegrationTestCase):
 			api.run("hi", page_home(page), model=MODEL["name"], session_id=session, effort="xhigh")
 			api.resume_after_action(session, "Applied.")
 
-		# //// Neoffice — a turn started by run() keeps our four hours (a whole-site build runs inside it, see
-		# //// builder/ai/api.py: builder_agent_job_timeout, 14400 by default); a resumed turn takes upstream's effort.
+		# //// Neoffice — a turn started by run() and a turn resumed after a card keep our four hours (a whole-site build runs
+		# //// inside either, see builder/ai/api.py: builder_agent_job_timeout, 14400 by default); the effort is upstream's.
 		self.assertEqual(
 			[(c.kwargs["effort"], c.kwargs["timeout"]) for c in enqueue.call_args_list],
-			[("xhigh", 14400), ("xhigh", 3600)],
+			[("xhigh", 14400), ("xhigh", 14400)],
 		)
 
 	def test_a_sent_message_reports_ai_usage_and_a_resumed_turn_does_not(self):
