@@ -1,1 +1,0 @@
-export{a as getColorVariableOptions}from"../../../../ColorInput~18-DYzc8ao9.js";

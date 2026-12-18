@@ -1,1 +1,0 @@
-export{r as default}from"../../../../../TemplateGallery~74-CMdbr0-_.js";

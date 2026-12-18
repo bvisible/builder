@@ -1,0 +1,1 @@
+export{Ot as default}from"../../../../../BlockPropertySections~11-CYpQULfl.js";

@@ -1,0 +1,1 @@
+export{Ct as default}from"../../../../../neofficeEditorItems~97-BfZx3zSq.js";

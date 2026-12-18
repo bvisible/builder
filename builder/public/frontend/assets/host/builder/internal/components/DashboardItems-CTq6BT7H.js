@@ -1,1 +1,0 @@
-import{o as e,r as t,t as n}from"../../../../neofficeEditorItems~97-C7zpVLaL.js";import{l as r,n as i}from"../../../../createRegistry~84-0Cd5387c.js";var a=i();r()||[t,n,e].forEach(e=>a.register(e));export{a as dashboardItems};
