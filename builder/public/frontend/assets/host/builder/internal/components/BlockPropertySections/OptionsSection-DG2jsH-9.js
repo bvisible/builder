@@ -1,1 +1,0 @@
-import{N as e}from"../../../../../BlockPropertySections~11-DEis2nly.js";export{e as default};

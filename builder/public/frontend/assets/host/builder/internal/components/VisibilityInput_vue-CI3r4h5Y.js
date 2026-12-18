@@ -1,0 +1,1 @@
+export{P as default}from"../../../../BlockPropertySections~11-BYRfxuty.js";
