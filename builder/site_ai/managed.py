@@ -28,6 +28,10 @@ ROUTE_PREFIX = "managed"
 #: through the same litellm route as everything else.
 NORA_PROVIDER_NAME = "Nora Vision"
 NORA_ROUTE_PREFIX = "nora"
+#: What a person reads for the host's model, in the chat's header and in /providers. It is ONE model (the alias `nora`):
+#: it reads documents, checks pages, writes sites and holds the conversation, so its name is "Nora", not the "Nora
+#: vision" it had when it only read documents. The provider rows below keep their names: code and data name them.
+NORA_MODEL_LABEL = "Nora"
 #: The same local model under other route names, so it can read the pages it wrote (the judge is never
 #: the model that wrote a page: visual_check.judge_model skips a route equal to the page model), and so a
 #: judge can run on the reasoning lane, which answers a structured review 2 to 3 times faster than the
@@ -75,10 +79,10 @@ def sync_nora_vision_provider() -> str | None:
     name = f"{NORA_ROUTE_PREFIX}/{model_id}"
     if not frappe.db.exists("Builder AI Model", name):
         frappe.get_doc(
-            {"doctype": "Builder AI Model", "provider": NORA_PROVIDER_NAME, "enabled": 1, "model_id": model_id, "label": "Nora vision", "supports_vision": 1}
+            {"doctype": "Builder AI Model", "provider": NORA_PROVIDER_NAME, "enabled": 1, "model_id": model_id, "label": NORA_MODEL_LABEL, "supports_vision": 1}
         ).insert(ignore_permissions=True)
     else:
-        frappe.db.set_value("Builder AI Model", name, {"enabled": 1, "supports_vision": 1})
+        frappe.db.set_value("Builder AI Model", name, {"enabled": 1, "supports_vision": 1, "label": NORA_MODEL_LABEL})
     for other in frappe.get_all("Builder AI Model", filters={"provider": NORA_PROVIDER_NAME, "name": ("!=", name)}, pluck="name"):
         frappe.db.set_value("Builder AI Model", other, "enabled", 0)
     frappe.db.commit()
