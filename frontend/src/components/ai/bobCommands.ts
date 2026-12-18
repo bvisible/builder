@@ -5,8 +5,9 @@ import { providersLevel } from "@/components/ai/commands/providers";
 import { toggleAutoPublish } from "@/components/ai/commands/publishing";
 import type { BobContext } from "@/components/ai/commands/shared";
 import { slashCommands, type SlashCommand } from "@/components/ai/slashCommands";
-//// Neoffice — whether the host lets this user pick the model (see the composer in BuilderAIChatPanel.vue)
-import { showModelPicker } from "@/utils/neofficeBoot";
+//// Neoffice — whether the host lets this user pick the model (see the composer in BuilderAIChatPanel.vue), and the
+//// name of the assistant the instance gives (a client sees the menu's words, so they never say "Bob")
+import { assistantName, showModelPicker } from "@/utils/neofficeBoot";
 
 /** Bob's built-in "/" commands. Returns the unregister for when the chat panel unmounts. */
 export function registerBobCommands(ctx: BobContext): () => void {
@@ -21,7 +22,8 @@ export function registerBobCommands(ctx: BobContext): () => void {
 		{
 			name: "effort",
 			aliases: ["thinking", "think"],
-			description: "How hard Bob thinks",
+			//// Neoffice — the assistant's name comes from the instance (assistantName), upstream's "Bob" is the fallback
+			description: `How hard ${assistantName("Bob")} thinks`,
 			icon: "lucide-brain",
 			submenu: true,
 			run: () => effortLevel(ctx),

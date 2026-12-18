@@ -9,6 +9,8 @@ import type {
 	SignInStatus,
 } from "@/components/ai/types";
 import { toast } from "frappe-ui";
+//// Neoffice — the assistant is named by the instance, not "Bob" (a client sees these words)
+import { assistantName } from "@/utils/neofficeBoot";
 
 /** Connecting is two steps: pick a provider, then paste its key or approve a ChatGPT
  * sign-in. Nobody picks models here: the server finds the provider's frontier models,
@@ -70,7 +72,8 @@ export function chatGPTLevel(ctx: BobContext): MenuLevel {
 	const begin = () => (signIn ??= api<DeviceSignIn>("builder.ai.api.start_codex_login"));
 	return {
 		title: "ChatGPT",
-		note: "Copy the code, then enter it on ChatGPT and approve. Bob connects by itself.",
+		//// Neoffice — the assistant's name comes from the instance (assistantName), upstream's "Bob" is the fallback
+		note: `Copy the code, then enter it on ChatGPT and approve. ${assistantName("Bob")} connects by itself.`,
 		items: async () => {
 			const login = await begin();
 			if (!login.code) throw new Error(login.message || "Could not start the sign-in");
@@ -207,7 +210,8 @@ async function connected(ctx: BobContext, result: ConnectResult): Promise<MenuSt
 	if (best) ctx.chat.selectedModel.value = best.name;
 	await ctx.refreshAI();
 	if (best) toast.success(`${result.provider} connected · using ${best.label}`);
-	else toast.warning(`${result.provider} connected, but none of its models suit Bob yet`);
+	//// Neoffice — the assistant's name comes from the instance (assistantName), upstream's "Bob" is the fallback
+	else toast.warning(`${result.provider} connected, but none of its models suit ${assistantName("Bob")} yet`);
 }
 
 function openTab(url: string): MenuStep {

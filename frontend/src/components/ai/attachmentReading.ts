@@ -2,6 +2,8 @@
  * document as the data URL the server extracts its text from. */
 
 import { toast } from "frappe-ui";
+//// Neoffice — the assistant is named by the instance, not "Bob" (a client sees these words)
+import { assistantName } from "@/utils/neofficeBoot";
 
 import type { AttachedDocument, AttachedImage, Kind } from "@/components/ai/attachments";
 
@@ -34,7 +36,8 @@ export async function readAttachment(
 	// The model sees the raster; the markup is what Bob can place as a vector.
 	const image: AttachedImage = { data: await imageData(file, true) };
 	if (file.size <= MAX_SVG_BYTES) image.svg = await file.text();
-	else toast.warning(`${file.name} is over 1 MB: Bob gets it as an image, without its vector`);
+	//// Neoffice — the assistant's name comes from the instance (assistantName), upstream's "Bob" is the fallback
+	else toast.warning(`${file.name} is over 1 MB: ${assistantName("Bob")} gets it as an image, without its vector`);
 	return { images: [image] };
 }
 

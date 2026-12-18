@@ -2,6 +2,8 @@ import type { MenuItem, MenuLevel, MenuStep } from "@/components/ai/commandMenu"
 import { api, type BobContext } from "@/components/ai/commands/shared";
 import type { AddableModel } from "@/components/ai/types";
 import { toast } from "frappe-ui";
+//// Neoffice — the assistant is named by the instance, not "Bob" (a client sees these words)
+import { assistantName } from "@/utils/neofficeBoot";
 
 /** The picker offers a provider's frontier; this row reaches everything else it serves,
  * like an open-weights model. Pinned, so typing a name the picker doesn't know still
@@ -40,7 +42,8 @@ export function catalogLevel(ctx: BobContext, provider: string, query = ""): Men
 	return {
 		title: `Add from ${provider}`,
 		query,
-		empty: `Nothing else on ${provider} can drive Bob.`,
+		//// Neoffice — the assistant's name comes from the instance (assistantName), upstream's "Bob" is the fallback
+		empty: `Nothing else on ${provider} can drive ${assistantName("Bob")}.`,
 		items: async () => {
 			const models = await api<AddableModel[]>("builder.ai.api.get_addable_models", { provider });
 			return models.map((model) => ({
