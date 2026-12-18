@@ -2,15 +2,16 @@ import base64
 import importlib.util  # //// Neoffice — see TestFullPageCapture.setUp
 import sys
 from contextlib import ExitStack
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from builder.ai.agent.tools.preview import render_page_image
 from builder.html_preview_image import render_full_page
 
 
-class TestRenderPageImage(FrappeTestCase):
+class TestRenderPageImage(UnitTestCase):
 	def test_renders_from_a_real_viewport_size(self):
 		page = Mock()
 		page.get_preview_html.return_value = "<p>Hi</p>"
@@ -21,7 +22,7 @@ class TestRenderPageImage(FrappeTestCase):
 		render.assert_called_once_with("<p>Hi</p>", width=390, height=844, max_height=8000)
 
 
-class TestFullPageCapture(FrappeTestCase):
+class TestFullPageCapture(UnitTestCase):
 	def setUp(self):
 		super().setUp()
 		# //// Neoffice — frappe.utils.chromium is frappe v16: on our v15 nothing here can patch it, and the code takes its
@@ -113,7 +114,7 @@ class TestFullPageCapture(FrappeTestCase):
 		render.assert_called_once_with("<p>Hi</p>", width=390, height=8000)
 
 
-class TestPreviewPageErrors(FrappeTestCase):
+class TestPreviewPageErrors(IntegrationTestCase):
 	def test_a_page_that_raises_says_why_instead_of_blaming_the_renderer(self):
 		import frappe
 
@@ -123,11 +124,11 @@ class TestPreviewPageErrors(FrappeTestCase):
 		page.db_set(
 			"page_data_script", "rows = [1]\ndef count():\n    return len(rows)\ndata.total = count()"
 		)
-		ctx = Mock(page_id=page.name, preview_count=0)
+		ctx = Mock(workspace=SimpleNamespace(page_id=page.name, preview_count=0))
 
 		out = run_preview_page(ctx, {})
 
 		self.assertTrue(out.startswith("FAILED: the page itself fails to render"), out)
 		self.assertIn("NameError", out)
 		self.assertIn("line 3", out)
-		self.assertEqual(ctx.preview_count, 0)
+		self.assertEqual(ctx.workspace.preview_count, 0)

@@ -53,19 +53,20 @@ export default defineConfig({
 		hostModules({
 			root: import.meta.dirname,
 			configFile: path.resolve(import.meta.dirname, "vite.config.mjs"),
+			//// Neoffice — same standalone build: these bench-relative imports do not resolve there. They used to be a
+			//// `build.rollupOptions.external` array here; hostModules.mjs now owns the one `external` (a function), see its signature.
+			// Ignore Frappe bench-specific imports that don't exist in standalone builds
+			externalIds: [/common_site_config\.json/, /\.\.\/\.\.\/\.\.\/frappe\//],
 		}),
 	],
 	build: {
 		chunkSizeWarningLimit: 1500,
 		target: "es2015",
-		//// Neoffice — same standalone build: these bench-relative imports do not resolve there.
-		rollupOptions: {
-			// Ignore Frappe bench-specific imports that don't exist in standalone builds
-			external: [
-				/common_site_config\.json/,
-				/\.\.\/\.\.\/\.\.\/frappe\//,
-			],
-		},
+		// Vite uses `target` for CSS too, unless `cssTarget` is set. For an old target, it changes logical
+		// properties into physical properties with :lang() selectors, which have a higher specificity than
+		// the source rules. Then a rule that overrides one of them can stop working. The editor needs
+		// import maps, and all browsers with import maps support logical properties.
+		cssTarget: ["chrome89", "edge89", "firefox108", "safari16.4"],
 	},
 	resolve: {
 		dedupe: ["prosemirror-model", "prosemirror-view", "prosemirror-state", "prosemirror-transform"],

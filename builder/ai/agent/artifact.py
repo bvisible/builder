@@ -17,14 +17,19 @@ import base64
 import logging
 import re
 import time
+from typing import TYPE_CHECKING
 
 import frappe
 
 from builder.ai import llm
+from builder.ai.agent.selectors import block_label
 from builder.ai.models import ModelRegistry
 from builder.ai.prompts import Prompts
 from builder.ai.session import AISession
 from builder.public_fetch import public_session
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 logger = frappe.logger("builder.ai.agent.artifact")
 logger.setLevel(logging.INFO)
@@ -112,12 +117,12 @@ def read_site_image(file_url: str) -> str | None:
 		return None
 
 
-def found_photo_list(ctx) -> str:
+def found_photo_list(ctx: "ToolContext") -> str:
 	"""The turn's search_images results, as an inventory the generator can draw on.
 
 	Every url here came back from a provider, so it resolves — unlike one the model
 	retyped from memory. Copy them EXACTLY."""
-	found = getattr(ctx, "found_images", None) or []
+	found = [p for p in getattr(ctx.workspace, "found_images", None) or [] if p.get("kind") != "video"]
 	if not found:
 		return ""
 	preamble = (
@@ -133,13 +138,33 @@ def found_photo_list(ctx) -> str:
 	return "\n".join(lines)
 
 
-def reference_geometry(ctx) -> str:
+def found_video_list(ctx: "ToolContext") -> str:
+	"""The turn's search_videos results: the footage the page may loop."""
+	found = [v for v in getattr(ctx.workspace, "found_images", None) or [] if v.get("kind") == "video"]
+	if not found:
+		return ""
+	preamble = (
+		"VIDEOS AVAILABLE for this page: real footage already searched for you. Copy src and "
+		"poster exactly. Loop one of them where the brand's world moves, the hero or one "
+		"full-bleed band, as `video [src=<src> poster=<poster> autoplay muted loop playsinline]` "
+		"filling a positioned wrapper (see the video loop technique)."
+	)
+	lines = [preamble]
+	for i, v in enumerate(found, 1):
+		lines.append(
+			f"{i}. [{v.get('query')}] {v.get('description')}, {v.get('seconds')}s, {v.get('size')}\n"
+			f"   src: {v.get('url')}\n   poster: {v.get('poster')}"
+		)
+	return "\n".join(lines)
+
+
+def reference_geometry(ctx: "ToolContext") -> str:
 	"""Geometry of every reference read this turn — the generator sees only the
 	brief, and prose loses exactly these load-bearing values. The FIRST read is
 	the page the agent was told to match (the user-named page or the home page),
 	so it is labelled primary; unordered references let a stray sibling read
 	restyle the build with the wrong design system."""
-	reads = getattr(ctx, "reference_reads", None) or []
+	reads = getattr(ctx.workspace, "reference_reads", None) or []
 	if not reads:
 		return ""
 	preamble = (
@@ -187,11 +212,11 @@ def stream_buffer_key(page_id: str) -> str:
 	return f"builder_ai_page_stream:{page_id}"
 
 
-def save_stream_buffer(ctx, blocks: list) -> None:
+def save_stream_buffer(ctx: "ToolContext", blocks: list) -> None:
 	"""Keep the latest preview frame in Redis so an editor that loads (or refreshes)
 	mid-build shows the live build instead of a stale draft."""
 	frappe.cache().set_value(
-		stream_buffer_key(ctx.page_id),
+		stream_buffer_key(ctx.workspace.page_id),
 		frappe.as_json({"blocks": blocks, "session_id": ctx.session_id}),
 		expires_in_sec=600,
 	)
@@ -210,8 +235,10 @@ class PagePreview:
 	far, expanded here (the one parser) and streamed as a block tree, at most every
 	PREVIEW_INTERVAL seconds."""
 
-	def __init__(self, ctx):
+	def __init__(self, ctx: "ToolContext", step: dict):
 		self.ctx = ctx
+		# The generate_page step, which names the section being written off screen.
+		self.step = step
 		self.sent_at = 0.0
 		self.sent_upto = 0
 
@@ -225,17 +252,27 @@ class PagePreview:
 		if not blocks:
 			return
 		self.sent_at, self.sent_upto = time.monotonic(), cut
-		self.ctx.emit_to_page("stream", kind="page_blocks", blocks=blocks)
-		self.ctx.show_build_progress(blocks)
+		self.ctx.workspace.emit_to_canvas(self.ctx, "stream", kind="page_blocks", blocks=blocks)
+		self.show_build_progress(blocks)
 		save_stream_buffer(self.ctx, blocks)
 
+	def show_build_progress(self, blocks: list) -> None:
+		"""Off screen there is no canvas to watch the page grow on, so the build step
+		names the section being written."""
+		if not self.ctx.workspace.off_screen:
+			return
+		sections = [s for s in blocks[0].get("children") or [] if isinstance(s, dict)]
+		if sections:
+			self.step["summary"] = f"Section {len(sections)}: {block_label(sections[-1])}"
+			self.ctx.events.publish_step(self.step)
 
-def generate_page_markup(ctx, args: dict) -> list[dict]:
+
+def generate_page_markup(ctx: "ToolContext", args: dict, step: dict) -> list[dict]:
 	"""Stream a complete page of markup on the heavy model, persist it to the page
 	(the server is authoritative), and return a `generate_page` client op carrying
 	the expanded block tree — the canvas applies that, so both sides share block ids.
 
-	`ctx` is the AgentRunner. `args["brief"]` is the concise spec the
+	`ctx` is the turn's ToolContext. `args["brief"]` is the concise spec the
 	conversational model assembled from the approved plan / conversation.
 	Streams `kind="page_blocks"` frames to the canvas as the model writes
 	(live preview only; the returned op is the final word).
@@ -265,29 +302,36 @@ def generate_page_markup(ctx, args: dict) -> list[dict]:
 	# photo or none: transcribing urls by hand is work, so it mostly didn't happen.
 	if photos := found_photo_list(ctx):
 		messages.append({"role": "user", "content": photos})
+	if videos := found_video_list(ctx):
+		messages.append({"role": "user", "content": videos})
 	# The geometry of reference pages read this turn — the brief alone cannot carry it.
 	if geometry := reference_geometry(ctx):
 		messages.append({"role": "user", "content": geometry})
 	if brief:
 		build_text = f"Build this page now:\n{brief}"
-		# Vision models get the reference/hero images themselves, not just their
-		# URLs: the user's attached image for THIS turn, plus the brief's marker
-		# images. Text-only models keep working from the marker URLs.
-		image_parts: list[dict] = []
+		# The documents attached THIS turn are what the page is often made of (a menu, a CV),
+		# and every model reads their text. Vision models also get the reference/hero images
+		# themselves, not just their URLs: the user's attached image for THIS turn, plus the
+		# brief's marker images. Text-only models keep working from the marker URLs.
+		parts: list[dict] = ctx.documents.parts()
 		if ModelRegistry.supports_vision(ctx.model):
-			image_parts.extend(ctx.images.parts())
-			image_parts.extend(brief_image_parts(brief, skip=ctx.images.file_urls()))
-		if image_parts:
-			messages.append({"role": "user", "content": [{"type": "text", "text": build_text}, *image_parts]})
+			parts.extend(ctx.images.parts())
+			parts.extend(brief_image_parts(brief, skip=ctx.images.file_urls()))
+		if parts:
+			messages.append({"role": "user", "content": [{"type": "text", "text": build_text}, *parts]})
 		else:
 			messages.append({"role": "user", "content": build_text})
 
-	title = frappe.db.get_value("Builder Page", ctx.page_id, "page_title") if ctx.off_screen else None
-	ctx.emit("progress", message=f"Building {title}…" if title else "Building the page…")
+	title = (
+		frappe.db.get_value("Builder Page", ctx.workspace.page_id, "page_title")
+		if ctx.workspace.off_screen
+		else None
+	)
+	ctx.events.emit("progress", message=f"Building {title}…" if title else "Building the page…")
 
 	text = ""
 	finish_reason = None
-	preview = PagePreview(ctx)
+	preview = PagePreview(ctx, step)
 	stream = llm.complete(
 		ctx.model,  # heavy model — generation quality
 		messages,
@@ -298,15 +342,15 @@ def generate_page_markup(ctx, args: dict) -> list[dict]:
 	)
 	try:
 		for chunk in stream:
-			if ctx.is_cancelled():
+			if ctx.stop_requested():
 				# Stop, but KEEP: what already streamed is paid-for, visible work.
-				# Fall through to persist the partial page; the loop's own cancel
-				# check ends the turn right after this step returns.
+				# Fall through to persist the partial page; a cancel ends the turn right
+				# after this step returns, and notes sent now are read before the next round.
 				try:
 					stream.close()
 				except Exception:
 					pass
-				logger.info("generate_page: cancelled mid-stream, keeping the partial page")
+				logger.info("generate_page: stopped mid-stream, keeping the partial page")
 				break
 			ctx.record_usage(chunk, model=ctx.model)  # generation streams on the heavy model
 			if not chunk.choices:
@@ -319,20 +363,26 @@ def generate_page_markup(ctx, args: dict) -> list[dict]:
 	finally:
 		# The buffer only serves mid-build refreshes; once this function returns the
 		# draft is persisted (or the turn failed/cancelled) and the DB is the truth.
-		clear_stream_buffer(ctx.page_id)
+		clear_stream_buffer(ctx.workspace.page_id)
 
-	if not text.strip() or not ctx.page_id:
-		logger.warning("generate_page: nothing to persist (model=%s, page=%s)", ctx.model, ctx.page_id)
+	if not text.strip() or not ctx.workspace.page_id:
+		logger.warning(
+			"generate_page: nothing to persist (model=%s, page=%s)", ctx.model, ctx.workspace.page_id
+		)
 		return []
 
 	from builder.ai import page_writer
 
+	# The stream kept the job's transaction, and its REPEATABLE READ snapshot, open for
+	# minutes, and on Postgres a page another request changed meanwhile can't be saved on
+	# it (a serialization error). Commit, which keeps the round's work so far, for a fresh one.
+	ctx.checkpoint()
 	errors: list[str] = []
-	root, data_script = page_writer.persist_page(ctx.page_id, text, errors)
-	ctx.generation_errors = errors
+	root, data_script = page_writer.persist_page(ctx.workspace.page_id, text, errors)
+	ctx.workspace.generation_errors = errors
 	log_generation_quality(ctx.model, finish_reason, text, root)
 	# The raw output, for diagnosing a page that came out thin or missing pieces.
-	dump = frappe.get_site_path("private", "files", f"ai-generation-{ctx.page_id}.txt")
+	dump = frappe.get_site_path("private", "files", f"ai-generation-{ctx.workspace.page_id}.txt")
 	try:
 		with open(dump, "w") as f:  # nosemgrep
 			f.write(text)

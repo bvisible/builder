@@ -3,9 +3,6 @@
 Every capability the agent has is a `Tool`. A tool declares its OpenAI-style
 function schema and a *side* that tells the loop how to handle a call to it:
 
-  - "client":   a page edit (block ops, scripts). The loop applies it to the
-                authoritative server-side WorkingTree first, then mirrors the
-                accepted ops to the editor canvas (a live view).
   - "server":   the loop runs `handler(ctx, args)` immediately and feeds the
                 returned string back to the model as a tool result, then loops.
   - "terminal": the call ends the turn and hands control back to the user
@@ -16,19 +13,81 @@ A tool may additionally produce a large *streamed artifact* (e.g. a full page
 of markup). Such a tool sets `artifact` + `generator`: when the conversational
 model calls it, the loop hands execution to the generator, which produces the
 artifact on the heavy model and streams it to the client as content (reliable),
-then returns the canonical client op(s) to apply. The agent calling the tool is
-the signal to generate — no out-of-band state decides it.
+then returns the result for the model. The agent calling the tool is the signal
+to generate — no out-of-band state decides it.
+
+Every handler, generator and `available` gets a `ToolContext`, never the runner.
 
 Adding a capability = registering one `Tool`. The loop never changes.
 """
 
+import importlib
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal
 
-import frappe  # //// Neoffice — for hook_tools
+import frappe
 
-ToolSide = Literal["client", "server", "terminal"]
+if TYPE_CHECKING:
+	from builder.ai.agent.clock import TurnClock
+	from builder.ai.agent.events import TurnEvents
+
+	# pending imports this module, so its PendingAction is for type checkers only
+	from builder.ai.agent.pending import PendingAction
+	from builder.ai.agent.workspace import AgentWorkspace
+	from builder.ai.attachments import TurnImages
+	from builder.ai.documents import TurnDocuments
+	from builder.ai.llm import Effort
+
+ToolSide = Literal["server", "terminal"]
+
+
+@dataclass
+class ToolContext:
+	"""What a tool gets of its turn: where it works, who asked, the model, and the turn's
+	services. The runner builds one per turn, and reads back what the tools leave on it."""
+
+	workspace: "AgentWorkspace"
+	events: "TurnEvents"
+	tools: "ToolRegistry"
+	user: str
+	session_id: str | None
+	model: str
+	loop_model: str
+	api_key: str
+	effort: "Effort"
+	clock: "TurnClock"
+	images: "TurnImages"
+	documents: "TurnDocuments"
+	attached_skills: set[str]
+	attach_skill: Callable[[str, str], str]
+	require_skill: Callable[[str], str | None]
+	record_usage: Callable
+	stop_requested: Callable[[], Exception | None]
+	interruptible_sleep: Callable[[float], None]
+	checkpoint: Callable[[], None]
+	# //// Neoffice — whether the person pressed Stop: the site builder's long steps look at it between two pages
+	is_cancelled: Callable[[], bool] = lambda: False
+	# Tools that can't work for this user or model: left out of the schemas.
+	unavailable_tools: frozenset[str] = frozenset()
+	# Tools the model still sees but may not run now, with why. Kept in the schemas, which
+	# the provider caches.
+	held_back: dict[str, str] = field(default_factory=dict)
+	# Images a tool wants shown to the model, such as a preview screenshot.
+	pending_images: list[dict] = field(default_factory=list)
+	# Calls whose failure the agent debugger shows.
+	tool_failures: list[str] = field(default_factory=list)
+	# Cream grounds set_design_token turned back this turn: the same value again is deliberate.
+	stock_grounds: set[str] = field(default_factory=set)
+	web_read_count: int = 0
+	research_count: int = 0
+	web_sources: list[dict] = field(default_factory=list)
+	plugins_written: list[str] = field(default_factory=list)
+	# The final reply a tool offered this round, which the model wrote with its call.
+	proposed_reply: str = ""
+
+	def propose_reply(self, text: str) -> None:
+		self.proposed_reply = text.strip()
 
 
 @dataclass
@@ -37,11 +96,10 @@ class Tool:
 	side: ToolSide
 	description: str
 	parameters: dict
-	# Required for "server" and "terminal" tools; ignored for "client" tools.
-	# Signature: handler(ctx, args: dict) -> str | None
+	# Signature: handler(ctx, args: dict) -> str | None. An artifact tool has a generator instead.
 	handler: Callable | None = None
 	# When set, this tool produces a streamed artifact of the given kind (e.g.
-	# "page_markup"). The loop runs `generator(ctx, args) -> list[dict]` instead of
+	# "page_markup"). The loop runs `generator(ctx, args) -> (result, ops)` instead of
 	# emitting a plain client op; the generator streams the artifact as content
 	# and returns the canonical client op(s) to apply. None = ordinary tool.
 	artifact: str | None = None
@@ -49,13 +107,35 @@ class Tool:
 	# A skill-bound tool is offered only once its skill is in the model's context:
 	# rarely used schemas stay off the rounds that never need them.
 	skill: str | None = None
+	# The step's line in the chat, (while running, once done). The fallback, the tool's name,
+	# speaks the tool API ("Get doctype schema"), not the user's words.
+	label: tuple[str, str] | None = None
+	# describe(ctx, args) -> (running, done) | None: the step's line when it depends on the
+	# call ("Read block: Hero"). None falls back to label. A handler whose result decides
+	# the line sets it with ctx.events.set_done_summary.
+	describe: Callable | None = None
+	# For a tool the user approves first: Bob's turn calls only this, and the handler runs on Apply.
+	# It returns a PendingAction to ask, a text for Bob, or None when no approval is needed.
+	needs_approval: Callable[[Any, dict], "PendingAction | str | None"] | None = None
 	# available(ctx) -> bool: whether the tool can work for this turn's user and model.
 	# One that can't is left out of the schemas, so the model never plans around it.
 	available: Callable | None = None
-	# //// Neoffice — (while running, once done): the tool's line in the chat's timeline, in the words of the person who
-	# //// asked for a page. The tools an app brings through `builder_agent_tools` carry theirs; the agent's own are named
-	# //// in loop.TOOL_LABELS.
-	label: tuple[str, str] | None = None
+	# Only reads. A read is not work the reply may claim, and a round with one goes on, so
+	# the model sees what it read before the turn ends.
+	reads_only: bool = False
+
+	def __post_init__(self):
+		# only a terminal tool ends the turn, which a card needs
+		if self.needs_approval and self.side != "terminal":
+			raise ValueError(f"{self.name} has needs_approval, so its side must be terminal")
+
+	def step_labels(self, ctx: "ToolContext", args: dict) -> tuple[str, str]:
+		"""The step's line in the chat, while running and once done. Written for someone who
+		asked for a web page, not someone who knows the tool API."""
+		if self.describe and (labels := self.describe(ctx, args or {})):
+			return labels
+		readable = self.name.replace("_", " ").capitalize()
+		return self.label or (readable, readable)
 
 	def schema(self) -> dict:
 		return {
@@ -83,10 +163,6 @@ class ToolRegistry:
 	def get(self, name: str) -> Tool | None:
 		return self._tools.get(name)
 
-	def side(self, name: str) -> ToolSide:
-		tool = self._tools.get(name)
-		return tool.side if tool else "client"
-
 	def schemas(self, skills: set[str] | None = None, hidden: frozenset[str] = frozenset()) -> list[dict]:
 		return [
 			tool.schema()
@@ -94,7 +170,7 @@ class ToolRegistry:
 			if tool.name not in hidden and (not tool.skill or tool.skill in (skills or ()))
 		]
 
-	def unavailable(self, ctx) -> frozenset[str]:
+	def unavailable(self, ctx: "ToolContext") -> frozenset[str]:
 		return frozenset(
 			tool.name for tool in self._tools.values() if tool.available and not tool.available(ctx)
 		)
@@ -103,15 +179,35 @@ class ToolRegistry:
 		return list(self._tools)
 
 
-# //// Neoffice — added: the timeline lines of the tools apps brought through the hook, by tool name (see hook_tools).
-APP_TOOL_LABELS: dict[str, tuple[str, str]] = {}
+# The order the model reads the tool schemas in. They open the prompt the provider
+# caches, so a new order or a tool that comes and goes mid-turn misses that cache.
+TOOL_MODULES = (
+	"generate",
+	"blocks",
+	"pages",
+	"query",
+	"scripts",
+	"conversation",
+	"memory",
+	"data",
+	"python",
+	"forms",
+	"settings",
+	"images",
+	"web",
+	"preview",
+	"components",
+	"skills",
+	"plugins",
+)
 
 
 def hook_tools() -> list[Tool]:
-	"""//// Neoffice — the tools the installed apps give the agent through the `builder_agent_tools` hook (a function that
-	returns `Tool`s). Upstream reads it; our fork read its two sibling hooks and not this one, so the tools Commera
-	declares for its theme pages were never offered. An app that fails or answers with something else adds nothing and
-	costs the other apps and the agent nothing: this runs at the start of every turn."""
+	"""//// Neoffice — the tools the installed apps give the agent through the deprecated `builder_agent_tools` hook (a
+	function that returns `Tool`s). Upstream calls each one bare, so an app that fails, or answers with something
+	else, takes the turn of every user down with it: this runs at the start of every turn. Here an app that fails
+	or answers with something else adds nothing, and costs the other apps and the agent nothing. A tool carries
+	its own `label` (the line in the chat's timeline)."""
 	tools: list[Tool] = []
 	for method in frappe.get_hooks("builder_agent_tools") or []:
 		try:
@@ -124,58 +220,28 @@ def hook_tools() -> list[Tool]:
 
 
 def build_default_registry() -> ToolRegistry:
-	"""Assemble the registry from the tool modules. Imported lazily to avoid
-	import cycles (tool handlers reference the agent context type)."""
-	from builder.ai.agent.tools import (
-		blocks,
-		components,
-		conversation,
-		data,
-		forms,
-		generate,
-		images,
-		memory,
-		pages,
-		plugins,
-		preview,
-		python,
-		query,
-		scripts,
-		settings,
-		skills,
-		web,
-	)
+	"""Every tool a turn has, at every home: Builder's, then every installed app's. The order is
+	fixed, as the tools open the prompt the provider caches. Imported lazily, as tool handlers
+	import the loop."""
+	from builder.ai.agent.workspace import get_installed_workspaces
 
 	registry = ToolRegistry()
-	registry.extend(generate.TOOLS)
-	registry.extend(blocks.TOOLS)
-	registry.extend(pages.TOOLS)
-	registry.extend(query.TOOLS)
-	registry.extend(scripts.TOOLS)
-	registry.extend(conversation.TOOLS)
-	registry.extend(memory.TOOLS)
-	registry.extend(data.TOOLS)
-	registry.extend(python.TOOLS)
-	registry.extend(forms.TOOLS)
-	registry.extend(settings.TOOLS)
-	registry.extend(images.TOOLS)
+	for name in TOOL_MODULES:
+		module = importlib.import_module(f"builder.ai.agent.tools.{name}")
+		registry.extend(module.TOOLS)
 	# //// Neoffice — drawing a picture is offered where the site can draw one (images.generate_image, 2026-11-18): a tool the
 	# //// model is offered but that can only refuse is a tool it keeps trying
+	from builder.ai.agent.tools import images
+
 	if images.image_generation_available():
 		registry.extend([images.generate_image])
-	registry.extend(web.TOOLS)
-	registry.extend(preview.TOOLS)
-	registry.extend(components.TOOLS)
-	registry.extend(skills.TOOLS)
-	registry.extend(plugins.TOOLS)
-	# //// Neoffice — the tools of the installed apps (hook_tools). Read before the list below is applied, so a managed
-	# //// instance can switch one off by name, and before the whole-site tool, so that no app takes the name of one of ours.
+	# //// Neoffice — deprecated `builder_agent_tools` hook, read by hook_tools (tolerant of an app that fails). No app
+	# //// takes the name of one of the agent's own tools, and the name of a tool of ours that comes below.
 	for tool in hook_tools():
-		if registry.get(tool.name):
-			continue
-		registry.register(tool)
-		if tool.label:
-			APP_TOOL_LABELS[tool.name] = tool.label
+		if not registry.get(tool.name):
+			registry.register(tool)
+	for workspace in get_installed_workspaces():
+		registry.extend(workspace.get_tools())
 	# //// Neoffice — a managed instance keeps run_python, create_doctype and seed_sample_data out of
 	# //// the model's reach: the confirm card is not a gate against a customer administrator having
 	# //// a model write ERP schema from the site editor. The list is a server capability

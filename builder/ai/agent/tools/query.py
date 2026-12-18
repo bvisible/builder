@@ -5,19 +5,24 @@ real design instead of the model's priors.
 """
 
 import re
+from typing import TYPE_CHECKING
 
 import frappe
 
 from builder.ai import markup
+from builder.ai.agent.page.context import render_page_context
 from builder.ai.agent.registry import Tool
-from builder.ai.agent.selectors import design_digest, find_block, walk_blocks
+from builder.ai.agent.selectors import block_label, design_digest, find_block, walk_blocks
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 # //// Neoffice — which site the agent's reads belong to (neoffice-maintenance#474)
 from builder.ai.agent.tools import site_scope
 
 
-def read_open_block(ctx, ref: str, show_image: bool) -> str:
-	root = ctx.page_root()
+def read_open_block(ctx: "ToolContext", ref: str, show_image: bool) -> str:
+	root = ctx.workspace.root
 	block = find_block(root, ref) if root else None
 	if block is None:
 		return f"No block found with ref {ref}."
@@ -86,25 +91,29 @@ def resolve_page_reference(ref: str, ctx=None) -> tuple[str | None, str]:
 	return None, f"no page on this site has id, route, or title '{ref}'"
 
 
-def run_read_page(ctx, args: dict) -> str:
+def run_read_page(ctx: "ToolContext", args: dict) -> str:
 	if ref := (args.get("ref") or "").strip():
 		return read_open_block(ctx, ref, bool(args.get("show_image")))
 	# //// Neoffice — resolved for the site the agent works for (#474)
-	page_id, why = resolve_page_reference(args.get("page_id") or ctx.page_id or "", ctx)
+	page_id, why = resolve_page_reference(args.get("page_id") or ctx.workspace.page_id or "", ctx)
 	if page_id is None:
 		return (
 			f"FAILED: {why}. Find it with query_records('Builder Page', fields=['name', "
 			"'route', 'page_title'], filters={'page_title': ['like', '%<word>%']})."
 		)
-	if page_id == ctx.page_id:
-		parts = [ctx.build_page_context(), render_scripts(page_id), ctx.build_skill_context()]
+	if page_id == ctx.workspace.page_id:
+		parts = [
+			render_page_context(ctx.workspace.root, ctx.workspace.focus_block_ids, ctx.workspace.style_sets),
+			render_scripts(page_id),
+			ctx.workspace.new_page_skill(ctx),
+		]
 		return "\n\n".join(part for part in parts if part) or "The open page has no blocks yet."
-	edits = getattr(ctx, "page_changes", None)
+	edits = getattr(ctx.workspace, "page_changes", None)
 	held = edits.tree_of(page_id) if edits else None
 	if held is None:
-		if ctx.page_read_count >= MAX_PAGE_READS_PER_TURN:
+		if ctx.workspace.page_read_count >= MAX_PAGE_READS_PER_TURN:
 			return "Page-read limit reached for this turn: work with the references you have."
-		ctx.page_read_count += 1
+		ctx.workspace.page_read_count += 1
 
 	from builder.ai.page_writer import load_page_root
 
@@ -121,10 +130,10 @@ def run_read_page(ctx, args: dict) -> str:
 	components = render_components(root)
 	fonts_missing = font_warning(root)
 	digest = design_digest(root)
-	prefix = "abcdefgh"[(ctx.page_read_count - 1) % 8]
+	prefix = "abcdefgh"[(ctx.workspace.page_read_count - 1) % 8]
 	pending = " It includes the edits you prepared for it this turn." if held else ""
 	header = (
-		f"{label}: another page of this site. To change it, edit_page(page='{page_id}') with these "
+		f"{label}: another page of this site. To change it, edit_other_page(page='{page_id}') with these "
 		f"refs; such edits wait for the user's OK.{pending}"
 	)
 	# //// Neoffice — a page of another site is not offered to edit_page, which refuses it (#474, see the label above)
@@ -132,7 +141,7 @@ def run_read_page(ctx, args: dict) -> str:
 		header = f"{label}: a page of another site, for reference only: never change it."
 	parts = [
 		header,
-		render_reference(root, digest, prefix, getattr(ctx, "style_sets", None), markup.short_refs(root)),
+		render_reference(root, digest, prefix, ctx.workspace.style_sets, markup.short_refs(root)),
 	]
 	if fonts_missing:
 		parts.append(fonts_missing)
@@ -142,7 +151,7 @@ def run_read_page(ctx, args: dict) -> str:
 		parts.append(scripts)
 	# For the generation step, which sees only the brief — and briefs lose exactly
 	# this (geometry, font roles). See artifact.reference_geometry.
-	if (reads := getattr(ctx, "reference_reads", None)) is not None:
+	if (reads := getattr(ctx.workspace, "reference_reads", None)) is not None:
 		sections = (f"{label}:", layout_scaffold(root), digest, fonts_missing, components)
 		reads.append("\n".join(section for section in sections if section))
 	return "\n".join(parts)
@@ -554,8 +563,27 @@ def render_scripts(page_id: str) -> str:
 	)
 
 
+def describe_read_page(ctx, args: dict) -> tuple[str, str]:
+	"""Names the block or page read: "Read block: Hero", "Read page: About". It resolves
+	the page as run_read_page does, so a route or a title names the same page."""
+	if ref := args.get("ref"):
+		tree = getattr(ctx.workspace, "tree", None)
+		block = tree.resolve(ref) if tree else None
+		name = block_label(block) if block else ref
+		return f"Reading block: {name}", f"Read block: {name}"
+	page_id, _ = resolve_page_reference(args.get("page_id") or ctx.workspace.page_id or "")
+	if not page_id:
+		return "Reading another page", "Read another page"
+	if page_id == ctx.workspace.page_id:
+		return "Reading the page", "Read the page"
+	title = frappe.db.get_value("Builder Page", page_id, "page_title") or page_id
+	return f"Reading page: {title}", f"Read page: {title}"
+
+
 read_page = Tool(
 	name="read_page",
+	reads_only=True,
+	describe=describe_read_page,
 	side="server",
 	handler=run_read_page,
 	description=(

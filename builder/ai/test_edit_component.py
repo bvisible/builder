@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from builder.ai.agent.tools.components import run_edit_component
 from builder.builder.component_versions import ensure_component_version, resolve_component
@@ -41,8 +41,9 @@ def make_page(component):
 
 
 def make_ctx(page_id=None):
-	queued = []
-	return SimpleNamespace(page_id=page_id, queue_client_op=queued.append, queued=queued)
+	replaced = []
+	workspace = SimpleNamespace(page_id=page_id, replace_blocks=lambda turn, blocks: replaced.append(blocks))
+	return SimpleNamespace(workspace=workspace, replaced=replaced)
 
 
 def definition(component_id: str) -> dict:
@@ -57,7 +58,7 @@ def edit(component, *ops, ctx=None) -> str:
 	return run_edit_component(ctx or make_ctx(), {"component_id": component.name, "ops": "\n".join(ops)})
 
 
-class TestEditComponent(FrappeTestCase):
+class TestEditComponent(IntegrationTestCase):
 	def test_edit_reaches_the_definition_and_every_embedding_page(self):
 		component = make_component()
 		open_page, other_page = make_page(component), make_page(component)
@@ -70,7 +71,7 @@ class TestEditComponent(FrappeTestCase):
 		pinned = resolve_component(component.name, instance_on(other_page.name, "blocks")["componentVersion"])
 		link = frappe.parse_json(pinned["block"])["children"][0]
 		self.assertEqual((link["innerHTML"], link["attributes"]["href"]), ("Legal", "/terms"))
-		self.assertEqual(ctx.queued[0]["tool_name"], "set_page_blocks")
+		self.assertEqual(len(ctx.replaced), 1)
 
 	def test_added_block_is_mirrored_into_embedding_pages(self):
 		component = make_component()

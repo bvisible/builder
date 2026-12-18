@@ -332,6 +332,12 @@ Upstream moved 249 commits from v1.36.6; 24 files conflicted. What the merge dec
 | `builder/www/404.py` | absent | `^no_cache = 1` | neoffice-maintenance#2727: a module-level no_cache kept every not-found page out of frappe's page cache, so each robot probe rendered the site chrome again (~200 ms of a worker); upstream's 404.py has one. |
 | `builder/www/404.py` | present | `context\.no_cache = 1 if _kept_out_of_the_cache\(installed\) else 0` | same: the page goes into the cache, keyed by language and website profile (our frappe fork's cache_html), unless it depends on the address. |
 | `builder/www/404.py` | present | `if frappe\.session\.user != "Guest":` | same: a signed-in person's rendering is never written to the page cache, which is the anonymous visitor's. |
+| `builder/ai/agent/loop.py` | present | `get_assistant_name` | the assistant's name comes from the instance (`{ASSISTANT_NAME}` in the prompts), never a hard-coded "Bob" (merge of develop 044511ca, 2026-12-18). |
+| `builder/ai/agent/loop.py` | present | `def send_back_claim\(` | a reply that says a build is done, announces a question, writes a tool call or a card as text, with no tool run, goes back to the model once (builder/site_ai/nora/claims.py). |
+| `builder/ai/agent/loop.py` | present | `agent_job_timeout` | a Nora turn that generates a site runs 90 minutes and more inside one turn: the clock is the job's, not upstream's fixed turn budget. |
+| `builder/ai/api.py` | present | `not_site_homes\(\)` | the editor's chat list leaves out the Website tab's conversations (home `site:<profile>`). |
+| `builder/site_ai/nora/site_chat.py` | present | `^def site_home\(` | the Website tab's conversations live at the home `site:<profile>`, on their own workspace (SiteWorkspace), as pages of the site. |
+| `builder/ai/agent/page/workspace.py` | present | `PAGE_CHANGED_ELSEWHERE` | a draft changed by someone else while a turn works is never overwritten (draft version check), and the turn is told. |
 
 ### Merge of upstream v1.40.1 (2026-12-11)
 
@@ -348,8 +354,10 @@ it marked:
 - **Several images and a video per message** (`builder/ai/attachments.py`, `TurnImages`) replace `image_url`,
   `image_file_url` and `save_attached_image`. The Website workspace's Nora tab (`builder/site_ai/nora/site_chat.py`)
   sends through `TurnImages`; `run_site_job` still converts a job queued before the update.
-- **The editor lists its own AI sessions only**: `get_ai_session` and `list_page_ai_sessions` leave out the Website
-  tab's sessions (`editor_sessions_on_page`), where upstream lists every session on the page.
+- **The editor lists its own AI sessions only** (since the merge of upstream `develop` 044511ca, 2026-12-18, a session
+  has a `home`): `list_ai_sessions` leaves out the Website tab's sessions (home `site:<profile>`,
+  `site_chat.not_site_homes()`), where upstream lists every session of the user. `list_page_ai_sessions` and
+  `editor_sessions_on_page` no longer exist.
 - **`continue_session`** (upstream's resume after a card) runs on our queue (`agent_queue`, `turn_job_id`) and hands
   a Website-tab job back to `resume_job`.
 - **Block templates**: upstream's `BuilderBlockTemplates.vue`, with our wide cards moved to `BlockTemplateCard.vue`
@@ -365,6 +373,29 @@ it marked:
   route cache of `917081447` (`builder_page.py`, marked). `c8d5476be` needed nothing: our `make_click_log` already
   had its rate limit.
 - `yarn.lock` regenerated from upstream's, without the `frappe-ui` workspace, as before.
+
+### Merge of upstream `develop` 044511ca (2026-12-18)
+
+Upstream moved 233 commits from the merge base 22.11, among them the generic agent (PR 1199: one workspace per
+turn, `ToolContext` for the tools, the hook `builder_agent_workspace`) and its two-level `AgentWorkspace` (`fe1c84b9c`).
+32 files conflicted. What the merge decided, beyond the hunks it marked:
+
+- **Our runner deltas moved into upstream's `AgentRunner`** (`builder/ai/agent/loop.py`): the assistant's name, the turn
+  clock of the job (`llm.agent_job_timeout`), the session heartbeat (`locks`), the repeated-call warning, the send-backs
+  of a claimed build, a question or a card written as text (`send_back_claim`), the text card (`cards.materialise_text_card`),
+  argument coercion, the quota/balance refusal, the translated hints. A job queued by the previous build still runs
+  (`run_agent_job`, `run_site_job` accept `page_id`, `context`, `image_url`): the queue need not be purged for Nora.
+- **The Website tab is a workspace**: `SiteWorkspace(PageWorkspace)` at the home `site:<profile>`, one runner
+  (`SiteChatRunner`) thin over upstream's, events on the session channel (`event_channel`). Its conversations are told
+  apart by their home, not by a page; `builder/builder/patches/move_site_chats_to_site_homes.py` moves the existing
+  ones. `Builder AI Session Page` and the `page` field are gone (upstream's `move_ai_sessions_to_homes`).
+- **Our approval tools are upstream's `needs_approval`** (`create_site_form`, `update_site_form`, `delete_site`): the
+  card's kind is the tool's name, the handlers are `pending.apply_*`.
+- **Tools our apps bring** still come through `builder_agent_tools` (deprecated upstream, read by `registry.hook_tools`,
+  tolerant of an app that fails); a tool carries its own `label`. `builder_agent_context` is read the same way.
+- **Frappe 15**: `clone_onboarding.py` passed `rate_limit=` to `frappe.whitelist` (a v16 argument): dropped; the tests
+  use `IntegrationTestCase` (our frappe fork's alias).
+- **Built assets**: `builder/public/frontend/**` is rebuilt by `build-frontend.yml`, never by hand.
 
 ### Merge forecast
 

@@ -1,9 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent): a build said done when no tool ran goes
-# //// back to the model (builder/site_ai/nora/claims.py, AgentRunner.send_back_unrun_claim), and a
+# //// back to the model (builder/site_ai/nora/claims.py, AgentRunner.send_back_claim), and a
 # //// recap's bare bracketed buttons become a card (builder/site_ai/nora/cards.py).
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from frappe.tests import IntegrationTestCase
+
+from builder.ai.session import AISession
 from builder.site_ai.nora.cards import parse_card
 from builder.site_ai.nora.claims import NUDGE, unrun_build_claim
 
@@ -33,41 +37,74 @@ class TestUnrunBuildClaim(unittest.TestCase):
 		)
 
 
-class TestSendBack(unittest.TestCase):
+def a_runner(prompt: str):
+	"""A real turn's runner on a workspace with nothing in it: no page, no session, no model."""
+	from builder.ai.agent.loop import AgentRunner
+	from builder.ai.agent.workspace import AgentWorkspace
+
+	return AgentRunner(prompt, model="m", api_key="k", workspace=AgentWorkspace("test"))
+
+
+class RunnerCase(IntegrationTestCase):
 	def setUp(self):
 		from builder.ai.agent import loop
 
-		# the log is the production log: a test writes nothing there
+		# the log is the production log, and the events go to no one: a test writes nothing there
 		logging = patch.object(loop, "logger")
 		logging.start()
 		self.addCleanup(logging.stop)
+		realtime = patch("frappe.publish_realtime")
+		self.realtime = realtime.start()
+		self.addCleanup(realtime.stop)
 
-	def runner(self, **extra):
-		runner = MagicMock(
-			prompt=ASKED, applied_operations=[], live_text=CLAIMED, claim_sent_back=False, **extra
-		)
-		runner.tool_steps.return_value = []
+	def said(self) -> list[dict]:
+		"""The payload of each event the turn sent."""
+		return [call.args[1] for call in self.realtime.call_args_list]
+
+
+class TestSendBack(RunnerCase):
+	def runner(self):
+		runner = a_runner(ASKED)
+		runner.events.raw_text = runner.events.visible_text = CLAIMED  # what the chat shows of the answer
 		return runner
 
 	def test_the_claim_goes_back_once(self):
-		from builder.ai.agent import loop
-
 		runner, messages = self.runner(), []
-		self.assertTrue(loop.AgentRunner.send_back_unrun_claim(runner, messages, CLAIMED))
+		self.assertTrue(runner.send_back_claim(messages, CLAIMED))
 		self.assertEqual(
 			messages, [{"role": "assistant", "content": CLAIMED}, {"role": "user", "content": NUDGE}]
 		)
 		# the false claim comes off the chat before the model answers again
-		runner.emit.assert_called_once_with("stream", chunk="", replace=True)
-		self.assertEqual(runner.live_text, "")
-		self.assertFalse(loop.AgentRunner.send_back_unrun_claim(runner, messages, CLAIMED))
+		self.assertIn({"session_id": None, "chunk": "", "replace": True}, self.said())
+		self.assertEqual((runner.events.raw_text, runner.events.visible_text), ("", ""))
+		self.assertFalse(runner.send_back_claim(messages, CLAIMED))
+		self.assertEqual(len(messages), 2)
 
 	def test_a_turn_that_ran_a_tool_is_not_questioned(self):
-		from builder.ai.agent import loop
+		runner, messages = self.runner(), []
+		runner.events.add_step("tool", tool="generate_site", status="done")
+		self.assertFalse(runner.send_back_claim(messages, CLAIMED))
+		self.assertEqual(messages, [])
 
-		runner = self.runner()
-		runner.tool_steps.return_value = [{"kind": "tool", "tool": "generate_site"}]
-		self.assertFalse(loop.AgentRunner.send_back_unrun_claim(runner, [], CLAIMED))
+	def test_a_turn_that_applied_an_operation_is_not_questioned(self):
+		runner, messages = self.runner(), []
+		runner.workspace.applied_operations = [{"tool_name": "update_block", "args": {}}]
+		self.assertFalse(runner.send_back_claim(messages, CLAIMED))
+		self.assertEqual(messages, [])
+
+	def test_an_empty_answer_is_not_sent_back(self):
+		self.assertFalse(self.runner().send_back_claim([], ""))
+
+	def test_each_kind_of_answer_goes_back_once_on_its_own(self):
+		"""The loop remembers what it sent back by kind: a claim sent back does not use up the card's turn."""
+		from builder.site_ai.nora.claims import NUDGE_CARD
+
+		runner, messages = self.runner(), []
+		self.assertTrue(runner.send_back_claim(messages, CLAIMED))
+		self.assertEqual(runner.sent_back, {"claim"})
+		self.assertTrue(runner.send_back_claim(messages, FIELDS_AS_A_LIST))
+		self.assertEqual(messages[-1], {"role": "user", "content": NUDGE_CARD})
+		self.assertEqual(runner.sent_back, {"claim", "card"})
 
 
 class TestBareButtons(unittest.TestCase):
@@ -311,6 +348,26 @@ class TestRecapNamesTheSite(unittest.TestCase):
 		self.assertEqual(recap_names_the_site(list(question), "", "Nora Test"), question)
 		self.assertEqual(recap_names_the_site(self.recap(), "", None), self.recap())
 
+	def test_the_tool_names_the_site_of_the_page_open_in_the_turn(self):
+		from builder.ai.agent.tools.conversation import run_present_ui
+
+		# the page of a turn is its workspace's: the tool's context holds no page_id of its own
+		ctx = SimpleNamespace(
+			workspace=SimpleNamespace(page_id="page-1"),
+			events=MagicMock(timeline=[]),
+			web_sources=[],
+			session_id="a-chat",
+		)
+		with (
+			patch("builder.site_ai.nora.prompts.page_profile", return_value="Nora Test") as profile,
+			patch("builder.site_ai.nora.examples.with_links", side_effect=lambda ui, lang=None: ui),
+			patch.object(AISession, "try_append_message") as saved,
+		):
+			run_present_ui(ctx, {"text": "Voici le récapitulatif.", "ui": self.recap()})
+
+		profile.assert_called_once_with("page-1")
+		self.assertIn("Site : Nora Test", saved.call_args.args[2])
+
 
 # //// Neoffice ▼▼▼ — added tests (2026-09-16): a question announced is not a question asked.
 class TestAnnouncedQuestionNotAsked(unittest.TestCase):
@@ -351,17 +408,26 @@ class TestAnnouncedQuestionNotAsked(unittest.TestCase):
 		self.assertIn("present_ui", NUDGE_QUESTION)
 		self.assertIn("same turn", NUDGE_QUESTION)
 
-	def test_the_loop_sends_it_back_once_and_only_when_nothing_ran(self):
-		"""Same contract as the unrun build claim: once per turn, and never when a tool ran."""
-		from builder.ai.agent.loop import AgentRunner
 
-		self.assertTrue(hasattr(AgentRunner, "send_back_unasked_question"))
-		import inspect
+class TestTheLoopSendsAnAnnouncedQuestionBack(RunnerCase):
+	"""Same contract as the unrun build claim: once per turn, and never when a tool ran."""
 
-		src = inspect.getsource(AgentRunner.send_back_unasked_question)
-		self.assertIn("question_sent_back", src)
-		self.assertIn("self.tool_steps()", src)
-		self.assertIn("self.applied_operations", src)
+	ANNOUNCEMENT = "D'accord. Avant de reconstruire tout le site, je te pose les questions essentielles."
+
+	def test_it_goes_back_once_with_the_card_to_call(self):
+		from builder.site_ai.nora.claims import NUDGE_QUESTION
+
+		runner, messages = a_runner("Continue."), []
+		self.assertTrue(runner.send_back_claim(messages, self.ANNOUNCEMENT))
+		self.assertEqual(messages[-1], {"role": "user", "content": NUDGE_QUESTION})
+		self.assertEqual(runner.sent_back, {"question"})
+		self.assertFalse(runner.send_back_claim(messages, self.ANNOUNCEMENT))
+
+	def test_it_stays_when_a_tool_ran(self):
+		runner, messages = a_runner("Continue."), []
+		runner.events.add_step("tool", tool="present_ui", status="done")
+		self.assertFalse(runner.send_back_claim(messages, self.ANNOUNCEMENT))
+		self.assertEqual(messages, [])
 
 
 # //// Neoffice — added (2026-09-17): a tool call written as text is sent back.
@@ -396,14 +462,7 @@ FIELDS_AS_A_LIST = (
 )
 
 
-class TestACardWrittenAsAList(unittest.TestCase):
-	def setUp(self):
-		from builder.ai.agent import loop
-
-		logging = patch.object(loop, "logger")
-		logging.start()
-		self.addCleanup(logging.stop)
-
+class TestACardWrittenAsAList(RunnerCase):
 	def test_the_examples_and_the_fields_are_cards(self):
 		from builder.site_ai.nora.claims import card_written_as_list
 
@@ -423,20 +482,16 @@ class TestACardWrittenAsAList(unittest.TestCase):
 		# a list with neither a line that announces it nor a question
 		self.assertFalse(card_written_as_list("Accueil\n- une\n- deux\nFin."))
 
-	def runner(self):
-		runner = MagicMock(applied_operations=[], live_text=FIELDS_AS_A_LIST, card_sent_back=False)
-		runner.tool_steps.return_value = []
-		return runner
-
 	def test_it_goes_back_once_and_never_after_a_tool(self):
-		from builder.ai.agent import loop
 		from builder.site_ai.nora.claims import NUDGE_CARD
 
-		runner, messages = self.runner(), []
-		self.assertTrue(loop.AgentRunner.send_back_card_as_list(runner, messages, FIELDS_AS_A_LIST))
+		runner, messages = a_runner("Continue."), []
+		runner.events.raw_text = runner.events.visible_text = FIELDS_AS_A_LIST
+		self.assertTrue(runner.send_back_claim(messages, FIELDS_AS_A_LIST))
 		self.assertEqual(messages[-1], {"role": "user", "content": NUDGE_CARD})
-		runner.emit.assert_called_once_with("stream", chunk="", replace=True)
-		self.assertFalse(loop.AgentRunner.send_back_card_as_list(runner, messages, FIELDS_AS_A_LIST))
-		ran = self.runner()
-		ran.tool_steps.return_value = [{"kind": "tool", "tool": "present_ui"}]
-		self.assertFalse(loop.AgentRunner.send_back_card_as_list(ran, [], FIELDS_AS_A_LIST))
+		self.assertIn({"session_id": None, "chunk": "", "replace": True}, self.said())
+		self.assertEqual(runner.sent_back, {"card"})
+		self.assertFalse(runner.send_back_claim(messages, FIELDS_AS_A_LIST))
+		ran = a_runner("Continue.")
+		ran.events.add_step("tool", tool="present_ui", status="done")
+		self.assertFalse(ran.send_back_claim([], FIELDS_AS_A_LIST))

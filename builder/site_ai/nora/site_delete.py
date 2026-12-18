@@ -19,6 +19,8 @@ deleted. A deletion is no longer a word of the model."""
 import frappe
 from frappe import _
 
+from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.registry import Tool
 
 VARIANT = "Website Header Footer Variant"
@@ -34,14 +36,21 @@ def pages_of(site: str) -> list[dict]:
 	)
 
 
-def keep_the_conversations(page_names: list[str]) -> int:
-	"""The conversations with Nora on these pages, detached and archived instead of deleted with them (Builder Page.on_trash)."""
-	if not page_names:
+def keep_the_conversations(site: str, page_names: list[str]) -> int:
+	"""The conversations with Nora about this site and on its pages, detached and archived instead of deleted with them
+	(Builder Page.on_trash deletes the chats at a page's home, upstream's). Detached: the home of a chat with no place, the
+	dashboard, as upstream's own patch gives it."""
+	from builder.ai.session import page_home
+	from builder.site_ai.nora.site_chat import site_home
+
+	homes = [site_home(site) if site else "", *(page_home(name) for name in page_names)]
+	homes = [home for home in homes if home]
+	if not homes:
 		return 0
-	sessions = frappe.get_all("Builder AI Session", filters={"page": ("in", page_names)}, pluck="name")
+	sessions = frappe.get_all("Builder AI Session", filters={"home": ("in", homes)}, pluck="name")
 	for name in sessions:
 		frappe.db.set_value(
-			"Builder AI Session", name, {"page": None, "status": "Archived"}, update_modified=False
+			"Builder AI Session", name, {"home": "dashboard", "status": "Archived"}, update_modified=False
 		)
 	return len(sessions)
 
@@ -64,7 +73,7 @@ def let_go_of_the_pages(site: str, page_names: list[str]) -> list[str]:
 def remove_pages(site: str) -> dict:
 	"""Every page of the site to the trash, its conversations kept. The caller checked the person may do it."""
 	pages = pages_of(site)
-	kept = keep_the_conversations([page.name for page in pages])
+	kept = keep_the_conversations(site, [page.name for page in pages])
 	let_go_of_the_pages(site, [page.name for page in pages])
 	for page in pages:
 		frappe.delete_doc("Builder Page", page.name, ignore_permissions=True, ignore_missing=True)
@@ -117,8 +126,9 @@ def may_delete(site: str, only: bool | None = None) -> bool:
 
 def _site_of(ctx, args: dict) -> str | None:
 	site = (args.get("website_profile") or "").strip()
-	if not site and getattr(ctx, "page_id", None):
-		site = frappe.db.get_value("Builder Page", ctx.page_id, "neo_website_profile") or ""
+	page_id = getattr(getattr(ctx, "workspace", ctx), "page_id", None)
+	if not site and page_id:
+		site = frappe.db.get_value("Builder Page", page_id, "neo_website_profile") or ""
 	return site or None
 
 
@@ -143,10 +153,8 @@ def question(site: str, pages: list, only: bool) -> str:
 	return asked
 
 
-def request_delete_site(ctx, args: dict) -> str | None:
+def request_delete_site(ctx, args: dict) -> str | PendingAction:
 	"""Check the proposal and raise the confirm card; nothing is deleted until the person applies it."""
-	from builder.ai.agent import pending
-
 	if not frappe.db.exists("DocType", "Website Profile"):
 		return (
 			"DECLINED: this instance keeps no site records: its pages are deleted one by one in the Builder."
@@ -158,20 +166,18 @@ def request_delete_site(ctx, args: dict) -> str | None:
 	if not may_delete(site, only):
 		return "DECLINED: this person may not delete this site: the site's administrator (or a website manager) can, from the desk or here."
 	pages = pages_of(site)
-	pending.request_confirmation(
-		ctx,
-		KIND,
-		question(site, pages, only),
+	asked = question(site, pages, only)
+	return PendingAction(
+		asked,
 		{
 			"site": site,
 			"only": only,
-			"page": getattr(ctx, "page_id", None) or "",
+			"page": getattr(ctx.workspace, "page_id", None) or "",
 			# the realtime channel of this conversation: the editor's page, or the conversation in the Nora tab
-			"channel": getattr(ctx, "channel", None) or "",
-			"question": question(site, pages, only),
+			"channel": ctx.events.channel or "",
+			"question": asked,
 		},
 	)
-	return None
 
 
 def apply_delete_site(payload: dict) -> str:
@@ -235,7 +241,10 @@ def tell_the_screens(payload: dict, session: str | None = None) -> dict | None:
 delete_site = Tool(
 	name="delete_site",
 	side="terminal",
-	handler=request_delete_site,
+	label=("Deleting the site", "Deleted the site"),
+	# upstream's approval model: the loop calls needs_approval and ends the turn on the card; Apply runs the handler
+	needs_approval=request_delete_site,
+	handler=pending.apply_delete_site,
 	description=(
 		"Delete a whole website when the person asks for it (« supprime mon site », « je veux repartir de zéro »): its pages to the "
 		"trash, its header and footer, and the site itself; the only site of an instance is emptied instead, ready to be built again. "

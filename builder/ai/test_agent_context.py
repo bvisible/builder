@@ -1,11 +1,19 @@
 from unittest.mock import patch
 
-from frappe.tests.utils import FrappeTestCase
+import frappe
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
+from builder.ai.agent.context import ContextProvider, GuideContext
 from builder.ai.agent.loop import AgentRunner
+from builder.ai.agent.page.context import PageContext
+from builder.ai.agent.page.workspace import PageWorkspace
+from builder.ai.agent.registry import ToolRegistry, build_default_registry
+from builder.ai.agent.tree import WorkingTree
+from builder.ai.agent.workspace import AgentWorkspace
+from builder.ai.session import page_home
 
 
-def get_app_context(page_id):
+def get_guide(page_id):
 	return f"Instructions for {page_id}"
 
 
@@ -15,17 +23,107 @@ def get_no_context(page_id):
 
 def hooks(hook, *args, **kwargs):
 	if hook == "builder_agent_context":
-		return [f"{__name__}.get_app_context", f"{__name__}.get_no_context"]
+		return [f"{__name__}.get_guide", f"{__name__}.get_no_context"]
 	return []
 
 
-class TestAgentContext(FrappeTestCase):
-	def test_apps_add_instructions_for_the_open_page(self):
-		runner = AgentRunner("hi", model="m", api_key="k", page_id="page-x")
-		with patch("frappe.get_hooks", side_effect=hooks):
-			self.assertEqual(runner.build_agent_context(), "Instructions for page-x")
+class AppWorkspace(AgentWorkspace):
+	@classmethod
+	def get_guide(cls, page_id):
+		return f"Context for {page_id}"
 
-	def test_no_open_page_means_no_app_instructions(self):
-		runner = AgentRunner("hi", model="m", api_key="k")
+
+class TestAgentContext(UnitTestCase):
+	def test_every_installed_workspace_gives_its_guide_after_the_hooks(self):
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=AgentWorkspace("dashboard"))
+		with (
+			patch("frappe.get_hooks", side_effect=hooks),
+			patch(
+				"builder.ai.agent.workspace.get_installed_workspaces",
+				return_value=[AppWorkspace, AgentWorkspace],
+			),
+		):
+			self.assertEqual(
+				GuideContext("page-x").text(runner), "Instructions for page-x\n\nContext for page-x"
+			)
+
+	def test_the_turn_adds_the_apps_guides_for_its_page_after_the_homes_context(self):
+		workspace = PageWorkspace(page_home("page-x"))
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=workspace)
+		provider = runner.context_providers[len(workspace.context_providers)]
 		with patch("frappe.get_hooks", side_effect=hooks):
-			self.assertEqual(runner.build_agent_context(), "")
+			self.assertEqual(provider.text(runner), "Instructions for page-x")
+
+	def test_a_dashboard_chat_asks_apps_with_no_page(self):
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=AgentWorkspace("test"))
+		with patch("frappe.get_hooks", side_effect=hooks):
+			self.assertEqual(GuideContext().text(runner), "Instructions for None")
+
+
+class Fixed(ContextProvider):
+	def __init__(self, value: str):
+		self.value = value
+
+	def text(self, turn) -> str:
+		return self.value
+
+
+class TestContextProviders(UnitTestCase):
+	def test_the_context_joins_each_providers_text_in_order(self):
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=AgentWorkspace("test"))
+		runner.loop_model = "m"
+		runner.context_providers = (Fixed("first"), Fixed(""), Fixed("second"))
+
+		messages = runner.build_messages()
+
+		self.assertIn({"role": "user", "content": "first\n\nsecond"}, messages)
+
+
+EMPTY = {"blockId": "root", "element": "div", "children": []}
+
+
+class TestHomePageNudge(IntegrationTestCase):
+	"""A site with no home page, whose first page Bob is about to build (each test rolls back)."""
+
+	def setUp(self):
+		frappe.db.delete("Builder Page", {"is_template": 0})
+		frappe.db.set_single_value("Builder Settings", "home_page", "")
+		frappe.db.set_single_value("Website Settings", "home_page", "")
+
+	def nudge(self, root=EMPTY, tools=None) -> str:
+		runner = AgentRunner(
+			"Build my bakery's site",
+			model="m",
+			api_key="k",
+			workspace=PageWorkspace(page_home("page-x")),
+			tools=tools,
+		)
+		runner.workspace.tree = WorkingTree(root)
+		return PageContext(runner.workspace).home_page_text(runner)
+
+	def test_the_first_page_of_a_site_without_a_home_page_gets_the_nudge(self):
+		self.assertIn("<next>Make this my home page</next>", self.nudge())
+
+	def test_a_site_with_a_home_page_gets_none(self):
+		for settings in ("Builder Settings", "Website Settings"):
+			with self.subTest(settings):
+				frappe.db.set_single_value(settings, "home_page", "home")
+				self.assertEqual(self.nudge(), "")
+				frappe.db.set_single_value(settings, "home_page", "")
+
+	def test_a_page_with_content_gets_none(self):
+		built = {**EMPTY, "children": [{"blockId": "h1abcdefg", "element": "h1", "innerHTML": "Hi"}]}
+
+		self.assertEqual(self.nudge(built), "")
+
+	def test_a_second_page_gets_none(self):
+		frappe.get_doc({"doctype": "Builder Page", "page_title": "Older page", "blocks": "[]"}).insert()
+
+		self.assertEqual(self.nudge(), "")
+
+	def test_a_registry_without_set_home_page_gets_none(self):
+		default = build_default_registry()
+		registry = ToolRegistry()
+		registry.extend([default.get(name) for name in default.names() if name != "set_home_page"])
+
+		self.assertEqual(self.nudge(tools=registry), "")

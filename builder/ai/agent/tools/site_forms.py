@@ -20,6 +20,7 @@ import frappe
 from frappe import _
 
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.registry import Tool
 
 # the names a model may use for a question's type; the theme reads more (normalise_type) and refuses the rest
@@ -53,7 +54,7 @@ QUESTION_SCHEMA = {
 def _profile(ctx):
 	from builder.site_ai.nora.prompts import page_profile
 
-	return page_profile(getattr(ctx, "page_id", None)) or None
+	return page_profile(getattr(getattr(ctx, "workspace", ctx), "page_id", None)) or None
 
 
 def _questions(args: dict, key: str):
@@ -84,7 +85,7 @@ def _describe(questions: list[dict]) -> str:
 	return "; ".join(str(q.get("label") or "?").strip() for q in questions)
 
 
-def request_create_site_form(ctx, args: dict) -> str | None:
+def request_create_site_form(ctx, args: dict) -> str | PendingAction:
 	"""Validate the proposal and raise the confirm card. Nothing is created until the user applies it."""
 	from builder import site_forms
 
@@ -100,16 +101,13 @@ def request_create_site_form(ctx, args: dict) -> str | None:
 	summary = _("Create the form “{0}” ({1})?").format(title or _("New form"), _(preset))
 	if questions:
 		summary += " " + _("With these questions added: {0}.").format(_describe(questions))
-	pending.request_confirmation(
-		ctx,
-		"create_site_form",
+	return PendingAction(
 		summary,
 		{"preset": preset, "title": title, "questions": questions, "website_profile": _profile(ctx) or ""},
 	)
-	return None
 
 
-def request_update_site_form(ctx, args: dict) -> str | None:
+def request_update_site_form(ctx, args: dict) -> str | PendingAction:
 	"""Validate the proposal and raise the confirm card. Nothing changes until the user applies it."""
 	from builder import site_forms
 
@@ -148,18 +146,17 @@ def request_update_site_form(ctx, args: dict) -> str | None:
 		parts.append(_("remove: {0}").format("; ".join(removes)))
 	if settings:
 		parts.append(_("change: {0}").format(", ".join(sorted(settings))))
-	pending.request_confirmation(
-		ctx,
-		"update_site_form",
+	return PendingAction(
 		_("Change the form “{0}”? {1}.").format(title, " — ".join(parts)),
 		{"form": name, "add_questions": adds, "remove_questions": removes, "settings": settings},
 	)
-	return None
 
 
 list_site_forms_tool = Tool(
 	name="list_site_forms",
 	side="server",
+	label=("Looking at the site's forms", "Looked at the site's forms"),
+	reads_only=True,
 	description=(
 		"List the forms of this site (contact, quote request, call back...) with their questions: the form's `name`, "
 		"its title and kind, and each question's label, identifier, type, whether it is required, its choices. Read "
@@ -172,6 +169,7 @@ list_site_forms_tool = Tool(
 create_site_form_tool = Tool(
 	name="create_site_form",
 	side="terminal",
+	label=("Preparing a new form", "Prepared a new form"),
 	description=(
 		"Create a NEW form for the site from a preset: simple (name, e-mail, message), steps (the same, one "
 		"question at a time) or questions (what the request is about, the budget and the timing before the message: "
@@ -193,12 +191,14 @@ create_site_form_tool = Tool(
 		},
 		"required": ["preset"],
 	},
-	handler=request_create_site_form,
+	needs_approval=request_create_site_form,
+	handler=pending.apply_create_site_form,
 )
 
 update_site_form_tool = Tool(
 	name="update_site_form",
 	side="terminal",
+	label=("Preparing a change to a form", "Prepared a change to a form"),
 	description=(
 		"Change a form that exists: add questions, take questions out, or change how it is shown (title, the message "
 		"once sent, the button, whether it opens in a window, the send button, the addresses told). A new question "
@@ -235,7 +235,8 @@ update_site_form_tool = Tool(
 		},
 		"required": ["form"],
 	},
-	handler=request_update_site_form,
+	needs_approval=request_update_site_form,
+	handler=pending.apply_update_site_form,
 )
 
 TOOLS = [list_site_forms_tool, create_site_form_tool, update_site_form_tool]

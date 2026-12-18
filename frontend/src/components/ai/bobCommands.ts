@@ -2,6 +2,7 @@ import { chatsLevel } from "@/components/ai/commands/chats";
 import { effortLevel } from "@/components/ai/commands/effort";
 import { modelLevel } from "@/components/ai/commands/models";
 import { providersLevel } from "@/components/ai/commands/providers";
+import { toggleAutoPublish } from "@/components/ai/commands/publishing";
 import type { BobContext } from "@/components/ai/commands/shared";
 import { slashCommands, type SlashCommand } from "@/components/ai/slashCommands";
 //// Neoffice — whether the host lets this user pick the model (see the composer in BuilderAIChatPanel.vue)
@@ -26,6 +27,13 @@ export function registerBobCommands(ctx: BobContext): () => void {
 			run: () => effortLevel(ctx),
 		},
 		{
+			name: "autopublish",
+			aliases: ["publishing"],
+			description: "Turn auto-publish on or off",
+			icon: "lucide-cloud-upload",
+			run: () => toggleAutoPublish(),
+		},
+		{
 			name: "providers",
 			submenu: true,
 			aliases: ["credits", "connect", "setup"],
@@ -37,7 +45,7 @@ export function registerBobCommands(ctx: BobContext): () => void {
 			name: "chats",
 			submenu: true,
 			aliases: ["history", "resume"],
-			description: "Chats on this page",
+			description: "Your chats",
 			icon: "lucide-history",
 			run: () => chatsLevel(ctx),
 		},

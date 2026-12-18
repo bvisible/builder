@@ -64,6 +64,7 @@ import { startSiteCreation } from "@/composables/useSiteCreation";
 import router from "@/router";
 import { __ } from "@/translation";
 import { prefetchBuilderSettings, prefetchTemplateGallery } from "@/utils/prefetch";
+import { shareScreen } from "@/utils/sharedScreen";
 //// Neoffice — for the Settings dialog above (575f427e).
 import { Dialog } from "frappe-ui";
 //// Neoffice — moved here with the dialog, together with defineAsyncComponent for BuilderSettings
@@ -77,6 +78,7 @@ const BuilderSettings = defineAsyncComponent(() => import("@/components/BuilderS
 const { showSettingsDialog, settingsTab } = useDashboardState();
 
 const route = useRoute();
+shareScreen(() => "dashboard");
 const activeItem = computed(() =>
 	dashboardItems.visible.value.find((item) => item.name === route.params.item),
 );

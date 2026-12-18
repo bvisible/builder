@@ -18,23 +18,25 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from builder import site_forms
 from builder.ai.agent import pending, registry
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.tools import site_forms as tools
 from builder.site_ai import components
 from builder.site_ai.nora import prompts
 from builder.site_ai.nora.tools import _with_listed_choices
 
-CTX = SimpleNamespace(page_id=None)
+# a tool's context: the page is its workspace's (upstream 1.41)
+CTX = SimpleNamespace(workspace=SimpleNamespace(page_id=None))
 
 
 def forget_capability():
 	frappe.local.builder_site_forms_available = None
 
 
-class TestOnlyWhereTheSiteKeepsForms(FrappeTestCase):
+class TestOnlyWhereTheSiteKeepsForms(IntegrationTestCase):
 	def tearDown(self):
 		forget_capability()
 		super().tearDown()
@@ -61,20 +63,37 @@ class TestOnlyWhereTheSiteKeepsForms(FrappeTestCase):
 			sides,
 			{"list_site_forms": "server", "create_site_form": "terminal", "update_site_form": "terminal"},
 		)
+		# the writers raise a card (needs_approval), the reader never does
+		asking = {tool.name for tool in tools.TOOLS if tool.needs_approval}
+		self.assertEqual(asking, {"create_site_form", "update_site_form"})
 
 	def test_the_reader_is_known_to_write_nothing(self):
-		from builder.ai.agent import loop
-
-		self.assertIn("list_site_forms", loop.READ_ONLY_SERVER_TOOLS)
-		self.assertNotIn("create_site_form", loop.READ_ONLY_SERVER_TOOLS)
-		self.assertNotIn("update_site_form", loop.READ_ONLY_SERVER_TOOLS)
+		# the tool says it only reads (reads_only): there is no list in the loop any more
+		reads = {tool.name: tool.reads_only for tool in tools.TOOLS}
+		self.assertEqual(
+			reads, {"list_site_forms": True, "create_site_form": False, "update_site_form": False}
+		)
 
 	def test_every_card_kind_is_known_to_the_confirm_endpoint(self):
-		self.assertIn("create_site_form", pending.KINDS)
-		self.assertIn("update_site_form", pending.KINDS)
+		# a card's kind is the name of the tool that raised it, and the endpoint runs that tool's handler
+		with patch.object(site_forms, "available", return_value=True):
+			tools_of_the_turn = registry.build_default_registry()
+			for name, handler in (
+				("create_site_form", pending.apply_create_site_form),
+				("update_site_form", pending.apply_update_site_form),
+			):
+				tool = tools_of_the_turn.get(name)
+				self.assertIsNotNone(tool, name)
+				self.assertTrue(tool.needs_approval, name)
+				self.assertIs(tool.handler, handler)
+			# a kind no tool answers to, and the tool that has no card, are refused
+			with self.assertRaises(frappe.ValidationError):
+				pending.apply_pending_action("nonsense", {})
+			with self.assertRaises(frappe.ValidationError):
+				pending.apply_pending_action("list_site_forms", {})
 
 
-class TestTheTools(FrappeTestCase):
+class TestTheTools(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		forget_capability()
@@ -83,14 +102,6 @@ class TestTheTools(FrappeTestCase):
 		frappe.set_user("Administrator")
 		self.module = site_forms.theme_module()
 		self.created = []
-		self.cards = []
-		patcher = patch.object(
-			pending,
-			"request_confirmation",
-			side_effect=lambda ctx, kind, summary, payload: self.cards.append((kind, summary, payload)),
-		)
-		patcher.start()
-		self.addCleanup(patcher.stop)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -126,22 +137,21 @@ class TestTheTools(FrappeTestCase):
 	# -- creating --------------------------------------------------------------------------------
 	def test_a_creation_raises_a_card_and_creates_nothing(self):
 		before = frappe.db.count("Site Form")
-		self.assertIsNone(
-			tools.request_create_site_form(
-				CTX,
-				{
-					"preset": "questions",
-					"title": "Call back",
-					"questions": [{"label": "Best time", "type": "text"}],
-				},
-			)
+		# the tool asks (needs_approval): its PendingAction is the card; the handler runs on Apply
+		card = tools.request_create_site_form(
+			CTX,
+			{
+				"preset": "questions",
+				"title": "Call back",
+				"questions": [{"label": "Best time", "type": "text"}],
+			},
 		)
+		self.assertIsInstance(card, PendingAction)
 		self.assertEqual(frappe.db.count("Site Form"), before)
-		kind, summary, payload = self.cards[0]
-		self.assertEqual(kind, "create_site_form")
-		self.assertIn("Call back", summary)
-		self.assertIn("Best time", summary)
-		self.assertEqual(payload["preset"], "questions")
+		self.assertIn("Call back", card.summary)
+		self.assertIn("Best time", card.summary)
+		self.assertEqual(card.args["preset"], "questions")
+		self.assertEqual(card.args["title"], "Call back")
 
 	def test_an_unknown_preset_or_too_many_questions_are_declined(self):
 		self.assertTrue(tools.request_create_site_form(CTX, {"preset": "fancy"}).startswith("DECLINED"))
@@ -156,7 +166,6 @@ class TestTheTools(FrappeTestCase):
 				"DECLINED"
 			)
 		)
-		self.assertEqual(self.cards, [])
 
 	def test_applying_a_creation_makes_the_form_and_says_how_to_put_it_on_a_page(self):
 		message = pending.apply_pending_action(
@@ -184,17 +193,14 @@ class TestTheTools(FrappeTestCase):
 	# -- changing --------------------------------------------------------------------------------
 	def test_a_change_raises_a_card_and_changes_nothing(self):
 		made = self.make("questions")
-		self.assertIsNone(
-			tools.request_update_site_form(
-				CTX,
-				{"form": made["name"], "add_questions": [{"label": "Surface du local (m²)", "type": "text"}]},
-			)
+		card = tools.request_update_site_form(
+			CTX,
+			{"form": made["name"], "add_questions": [{"label": "Surface du local (m²)", "type": "text"}]},
 		)
+		self.assertIsInstance(card, PendingAction)
 		self.assertEqual(len(self.module.get_form(made["name"])["fields"]), len(made["fields"]))
-		kind, summary, payload = self.cards[0]
-		self.assertEqual(kind, "update_site_form")
-		self.assertIn("Surface du local", summary)
-		self.assertEqual(payload["form"], made["name"])
+		self.assertIn("Surface du local", card.summary)
+		self.assertEqual(card.args["form"], made["name"])
 
 	def test_a_change_to_a_form_that_does_not_exist_is_declined(self):
 		self.assertTrue(
@@ -205,7 +211,6 @@ class TestTheTools(FrappeTestCase):
 	def test_a_change_that_changes_nothing_is_declined(self):
 		made = self.make("simple")
 		self.assertTrue(tools.request_update_site_form(CTX, {"form": made["name"]}).startswith("DECLINED"))
-		self.assertEqual(self.cards, [])
 
 	def test_applying_a_change_adds_the_question_before_the_message(self):
 		made = self.make("questions")

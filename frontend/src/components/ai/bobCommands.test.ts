@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/components/ai/commands/chats", () => ({ chatsLevel: vi.fn() }));
 vi.mock("@/components/ai/commands/models", () => ({ modelLevel: vi.fn() }));
 vi.mock("@/components/ai/commands/providers", () => ({ providersLevel: vi.fn() }));
+//// Neoffice — upstream's "/autopublish" (commands/publishing) pulls the builder store, hence frappe-ui, into the test
+vi.mock("@/components/ai/commands/publishing", () => ({ toggleAutoPublish: vi.fn() }));
 
 import { registerBobCommands } from "@/components/ai/bobCommands";
 import { slashCommands } from "@/components/ai/slashCommands";

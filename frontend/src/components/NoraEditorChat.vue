@@ -5,7 +5,7 @@
      the chats of each page. Upstream's panel (BuilderAIChatPanel.vue) is the tab where nora is not installed, and here
      if the conversation's files do not load. Canvas « Panneau Nora — Éditeur du Builder » (3 boards). -->
 <template>
-	<BuilderAIChatPanel v-if="fallback" />
+	<BuilderAIChatPanel v-if="fallback" :on-page="true" />
 	<div v-else ref="root" class="nora-editor-chat">
 		<div class="nec-head">
 			<img :src="orb" alt="" class="nec-head-orb" />
@@ -26,8 +26,8 @@
 				<button
 					type="button"
 					class="nec-head-tool"
-					:aria-label="__('Chats on this page')"
-					:title="__('Chats on this page')"
+					:aria-label="__('Your chats')"
+					:title="__('Your chats')"
 					:disabled="isSubmitting">
 					<span class="lucide-history size-[18px]" />
 				</button>
@@ -189,7 +189,11 @@ const pageStore = usePageStore();
 
 // the conversation's files may fail to load: upstream's panel then takes the tab, with a controller of its own
 const fallback = ref(false);
-const chat = new AIChatController();
+// the Chat tab passes `props: () => ({ onPage: true })` (LeftPanelTabs/index.ts); declared so it is a prop, not a stray attribute
+defineProps<{ onPage?: boolean }>();
+//// Neoffice — this tab is the chat of the page open in the editor: upstream's controller takes `onPage` (a chat off the
+//// editor has no canvas) and treats a missing flag as the dashboard's chat. Upstream's chats are the user's, not the page's.
+const chat = new AIChatController(true);
 const { prompt, isSubmitting, isCancelling, messages, modelLabel, isEditingPage, selectedModelUnusable } =
 	chat;
 const { sessions, sessionId, switchSession, newSession, deleteSession, isVisionModel } = chat;

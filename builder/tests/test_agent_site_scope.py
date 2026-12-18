@@ -159,7 +159,8 @@ class FakeBuilderPages:
 
 
 def ctx_on(page_id):
-	return SimpleNamespace(page_id=page_id, page_read_count=0)
+	"""A tool's context on a page: the page and what tools read of the turn are its workspace's."""
+	return SimpleNamespace(workspace=SimpleNamespace(page_id=page_id, page_read_count=0, style_sets={}))
 
 
 def listing(ctx, **args):
@@ -322,12 +323,16 @@ class TestReadPageSaysWhoseItIs(unittest.TestCase):
 
 class TestTheOpenPageContext(unittest.TestCase):
 	def context(self, page_id, profile_of_the_request=None):
-		from builder.ai.agent.loop import AgentRunner
+		from builder.ai.agent.page.context import PageContext
 
 		# off_screen: upstream 1.40 builds an approved new page while another is open; here the open one
-		runner = SimpleNamespace(page_id=page_id, canvas_theme=None, off_screen=False)
-		with FakeBuilderPages().patches(profile_of_the_request):
-			return AgentRunner.build_open_page_context(runner)
+		workspace = SimpleNamespace(page_id=page_id, canvas_theme=None, off_screen=False)
+		turn = SimpleNamespace(user="Administrator")
+		with (
+			FakeBuilderPages().patches(profile_of_the_request),
+			patch("builder.ai.auto_publish.is_on", return_value=False),
+		):
+			return PageContext(workspace).open_page_text(turn)
 
 	def test_a_page_of_a_site_says_so_and_forbids_touching_the_others(self):
 		out = self.context("page-a-home")
@@ -355,74 +360,82 @@ class FakePage(SimpleNamespace):
 		self.published = 1
 
 
-def runner_on(page_id):
-	"""The few attributes of an AgentRunner that other_page / edit_other_page read."""
-	return SimpleNamespace(
+def ctx_editing(page_id):
+	"""The few things hold_other_page_edit reads of the turn: the workspace's page, styles and held edits."""
+	workspace = SimpleNamespace(
 		page_id=page_id,
-		page_read_count=0,
 		style_sets={},
-		tool_failures=[],
 		page_changes=MagicMock(**{"edit.return_value": ("Prepared 1 change", ["one change"])}),
-		add_step=MagicMock(return_value={}),
-		finish_step=MagicMock(),
+		hold_back_cards=MagicMock(),
 	)
+	return SimpleNamespace(workspace=workspace, tool_failures=[], events=MagicMock())
 
 
-def edit_page(runner, page):
-	from builder.ai.agent.loop import AgentRunner
+def edit_page(ctx, page):
+	from builder.ai.agent.tools.blocks import hold_other_page_edit
 
-	op = {"tool_name": "edit_page", "args": {"page": page, "ops": "set_text(...)"}}
-	target = AgentRunner.other_page(runner, op)
-	return target, (AgentRunner.edit_other_page(runner, op) if target else None)
+	return hold_other_page_edit(ctx, {"page": page, "ops": "set_text(...)"})
 
 
 class TestAnotherSitesPageIsNeverEdited(unittest.TestCase):
 	def test_a_route_two_sites_share_names_the_open_sites_page(self):
-		runner = runner_on("page-a-home")
+		ctx = ctx_editing("page-a-home")
 		with FakeBuilderPages().patches():
-			target, _ = edit_page(runner, "/")
+			out = edit_page(ctx, "/")
 
-		# "/" is this site's home, the open page: the edit lands on the canvas, not on B's home page
-		self.assertIsNone(target)
+		# "/" is this site's home, the open page: edit_page changes it, and B's home page is not touched
+		self.assertTrue(out.startswith("FAILED: that is your working page"), out)
+		self.assertNotIn("another site", out)
+		ctx.workspace.page_changes.edit.assert_not_called()
 
 	def test_a_page_only_another_site_has_is_refused(self):
-		runner = runner_on("page-a-home")
+		ctx = ctx_editing("page-a-home")
 		with FakeBuilderPages().patches():
-			target, out = edit_page(runner, "equipe")
+			out = edit_page(ctx, "equipe")
 
-		self.assertEqual(target, ("page-b-team", ""))
 		self.assertTrue(out.startswith("FAILED"), out)
 		self.assertIn(f"belongs to another site of this instance ({SITE_B})", out)
 		self.assertIn("Nothing was changed", out)
-		runner.page_changes.edit.assert_not_called()
-		runner.add_step.assert_not_called()
+		ctx.workspace.page_changes.edit.assert_not_called()
+		ctx.workspace.hold_back_cards.assert_not_called()
+		ctx.events.set_done_summary.assert_not_called()
 
 	def test_another_sites_page_named_by_its_id_is_refused(self):
-		runner = runner_on("page-a-home")
+		ctx = ctx_editing("page-a-home")
 		with FakeBuilderPages().patches():
-			_, out = edit_page(runner, "page-b-home")
+			out = edit_page(ctx, "page-b-home")
 
 		self.assertIn("belongs to another site", out)
-		runner.page_changes.edit.assert_not_called()
+		ctx.workspace.page_changes.edit.assert_not_called()
 
 	def test_the_sites_own_page_and_a_shared_page_are_prepared(self):
 		for page in ("a-propos", "index"):
 			with self.subTest(page=page):
-				runner = runner_on("page-a-home")
+				ctx = ctx_editing("page-a-home")
 				with FakeBuilderPages().patches():
-					_, out = edit_page(runner, page)
+					out = edit_page(ctx, page)
 
 				self.assertNotIn("another site", out)
-				runner.page_changes.edit.assert_called_once()
+				ctx.workspace.page_changes.edit.assert_called_once()
+				# the card of the held changes ends the turn, and the step says what was prepared
+				ctx.workspace.hold_back_cards.assert_called_once_with(ctx)
+				ctx.events.set_done_summary.assert_called_once()
 
 	def test_a_one_site_instance_edits_as_upstream(self):
-		runner = runner_on("page-shared")
+		ctx = ctx_editing("page-shared")
 		with FakeBuilderPages().patches():
-			target, out = edit_page(runner, "equipe")
+			out = edit_page(ctx, "equipe")
 
-		self.assertEqual(target, ("page-b-team", ""))
 		self.assertNotIn("another site", out)
-		runner.page_changes.edit.assert_called_once()
+		ctx.workspace.page_changes.edit.assert_called_once_with("page-b-team", "set_text(...)", {})
+
+
+def ctx_proposing(page_id):
+	"""The few things create_page reads of the turn: the workspace's page and the changes held for the OK."""
+	from builder.ai.agent.page_changes import PageChanges
+
+	workspace = SimpleNamespace(page_id=page_id, page_changes=PageChanges(), hold_back_cards=MagicMock())
+	return SimpleNamespace(workspace=workspace)
 
 
 class TestANewPageBelongsToTheSite(unittest.TestCase):
@@ -439,39 +452,36 @@ class TestANewPageBelongsToTheSite(unittest.TestCase):
 			self.assertEqual(route_owner("equipe"), "Equipe")
 
 	def test_create_page_proposes_the_page_for_the_open_pages_site(self):
-		from builder.ai.agent.page_changes import PageChanges
 		from builder.ai.agent.tools.pages import run_create_page
 
-		ctx = ctx_on("page-a-home")
-		ctx.page_changes = PageChanges()
+		ctx = ctx_proposing("page-a-home")
 		with FakeBuilderPages().patches():
 			out = run_create_page(ctx, {"title": "Equipe", "route": "equipe", "brief": "The team"})
 
 		self.assertIn("PROPOSED, NOT CREATED", out)
-		self.assertEqual(ctx.page_changes.new_pages[-1]["site"], SITE_A)
+		self.assertEqual(ctx.workspace.page_changes.new_pages[-1]["site"], SITE_A)
+		# the card of the proposal ends the turn
+		ctx.workspace.hold_back_cards.assert_called_once_with(ctx)
 
 	def test_a_route_the_site_already_has_is_refused(self):
-		from builder.ai.agent.page_changes import PageChanges
 		from builder.ai.agent.tools.pages import run_create_page
 
-		ctx = ctx_on("page-a-home")
-		ctx.page_changes = PageChanges()
+		ctx = ctx_proposing("page-a-home")
 		with FakeBuilderPages().patches():
 			out = run_create_page(ctx, {"title": "Copie", "route": "a-propos", "brief": "x"})
 
 		self.assertTrue(out.startswith("FAILED"), out)
-		self.assertEqual(ctx.page_changes.new_pages, [])
+		self.assertEqual(ctx.workspace.page_changes.new_pages, [])
+		ctx.workspace.hold_back_cards.assert_not_called()
 
 	def test_a_one_site_instance_proposes_an_untagged_page(self):
-		from builder.ai.agent.page_changes import PageChanges
 		from builder.ai.agent.tools.pages import run_create_page
 
-		ctx = ctx_on("page-shared")
-		ctx.page_changes = PageChanges()
+		ctx = ctx_proposing("page-shared")
 		with FakeBuilderPages().patches():
 			run_create_page(ctx, {"title": "Contact", "route": "contact", "brief": "x"})
 
-		self.assertNotIn("site", ctx.page_changes.new_pages[-1])
+		self.assertNotIn("site", ctx.workspace.page_changes.new_pages[-1])
 
 	def test_the_confirmed_page_is_created_on_its_site(self):
 		from builder.ai.agent import page_changes

@@ -521,7 +521,7 @@ class TestTheExamplesAreAlwaysShown(HubCase):
 	def test_a_new_site_is_sent_back_to_step_1c(self):
 		from builder.site_ai.nora import tools
 
-		ctx = SimpleNamespace(session_id="s1", page_id="page-1")
+		ctx = SimpleNamespace(session_id="s1", workspace=SimpleNamespace(page_id="page-1"))
 		with (
 			mock.patch.object(tools, "recap_was_presented", return_value=True),
 			mock.patch.object(examples, "first_site", return_value=True),

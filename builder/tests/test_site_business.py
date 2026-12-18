@@ -120,7 +120,9 @@ class TestTheBuildAsksFirst(unittest.TestCase):
 			mock.patch.object(site_builder, "keep_business_answer", side_effect=Kept) as kept,
 		):
 			try:
-				return site_builder.build_site(SimpleNamespace(page_id=None, session_id=None), spec), kept
+				# the tool's context: the page is its workspace's (upstream 1.41)
+				ctx = SimpleNamespace(session_id=None, workspace=SimpleNamespace(page_id=None))
+				return site_builder.build_site(ctx, spec), kept
 			except Kept:
 				return None, kept
 
@@ -211,5 +213,6 @@ class TestTheAnswerGivenOnTheCard(unittest.TestCase):
 			mock.patch.object(tools, "business_from_answers", return_value=False),
 			mock.patch("builder.site_ai.nora.site_builder.build_site", side_effect=lambda ctx, spec: spec),
 		):
-			spec = tools.run_generate_site(SimpleNamespace(session_id="s1"), {"site_name": "X"})
+			ctx = SimpleNamespace(session_id="s1", workspace=SimpleNamespace(page_id=None))
+			spec = tools.run_generate_site(ctx, {"site_name": "X"})
 		self.assertIs(spec["instance_business"], False)

@@ -3,7 +3,7 @@
 
 import frappe
 import frappe.website.utils  # //// Neoffice — see seed_page_cache
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 PAGE_ROUTE = "test-settings-page"
 
@@ -25,7 +25,7 @@ def cached_page(route):
 	return frappe.cache.get_value(f"{prefix}{route}") if prefix else frappe.cache.hget("website_page", route)
 
 
-class TestBuilderSettings(FrappeTestCase):
+class TestBuilderSettings(IntegrationTestCase):
 	def test_saving_site_wide_code_clears_the_page_cache(self):
 		settings = frappe.get_single("Builder Settings")
 		for field in ("head_html", "body_html"):

@@ -31,7 +31,10 @@ def current_profile(ctx=None) -> str | None:
 	resolves (then every read stays exactly as it was)."""
 	if not has_profile_field():
 		return None
-	if page_id := getattr(ctx, "page_id", None):
+	# a turn's ToolContext holds the page on its workspace, a workspace holds it itself
+	# (//// Neoffice — upstream's tools get a ToolContext, no longer the runner that had `page_id`)
+	workspace = getattr(ctx, "workspace", ctx)
+	if page_id := getattr(workspace, "page_id", None):
 		if profile := frappe.db.get_value("Builder Page", page_id, PROFILE_FIELD):
 			return profile
 	return getattr(frappe.local, "website_profile", None) or None
@@ -44,6 +47,17 @@ def other_site_of(page_id: str | None, ctx=None) -> str | None:
 		return None
 	owner = frappe.db.get_value("Builder Page", page_id, PROFILE_FIELD) or None
 	return owner if owner and owner != current else None
+
+
+def other_site_refusal(page_id: str | None, ctx=None) -> str | None:
+	"""The tool result that refuses a change to a page of ANOTHER site of this instance (reference only, #474),
+	None when the page is this site's own, a shared page, or no site resolves."""
+	if owner := other_site_of(page_id, ctx):
+		return (
+			f"FAILED: that page belongs to another site of this instance ({owner}). Read it for reference "
+			"if it helps, never change it. Nothing was changed."
+		)
+	return None
 
 
 def mark_other_site(record: dict, current: str, owner: str | None) -> dict:

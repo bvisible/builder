@@ -74,8 +74,7 @@ def page_kickoff(page_id: str) -> dict:
     """What « Design with Nora » starts on an empty page of the editor (13.11): the site's conversation (`site`) when no
     other page of its site is built yet, else this page's; and whether the editor's conversation of the page has begun
     (`started`: a message of the person), when the button is no longer offered."""
-    from builder.ai.session import AISession
-    from builder.site_ai.nora.site_chat import not_site_sessions
+    from builder.ai.session import AISession, page_home
 
     if not page_id or not frappe.db.exists("Builder Page", page_id):
         return {"site": False, "started": False}
@@ -85,10 +84,10 @@ def page_kickoff(page_id: str) -> dict:
         filters["neo_website_profile"] = profile if profile else ("is", "not set")
     others = frappe.get_all("Builder Page", filters=filters, fields=["blocks", "draft_blocks"], limit=200)
     built = any(has_content(page.draft_blocks) or has_content(page.blocks) for page in others)
-    # the editor's conversations only: the Website tab's live on the site's home page too
+    # the editor's conversations only: the Website tab's live at a home of their own (site_chat.site_home)
     sessions = frappe.get_all(
         AISession.DOCTYPE,
-        filters={"page": page_id, "session_user": frappe.session.user, **not_site_sessions(page_id)},
+        filters={"home": page_home(page_id), "session_user": frappe.session.user},
         pluck="name",
     )
     started = bool(sessions) and bool(

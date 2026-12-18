@@ -17,6 +17,7 @@ import yaml  # //// Neoffice — see expand_page_yaml
 
 from builder.ai.block_codec import BlockCodec
 from builder.ai.lucide import lucide_svg
+from builder.ai.public_files import publish_attachments
 from builder.utils import compact_json
 
 logger = frappe.logger("builder.ai.page_writer")
@@ -828,6 +829,13 @@ def load_page_draft(page_id: str) -> tuple[dict | None, str]:
 	return (data if isinstance(data, dict) else None), draft or ""
 
 
+def notify_page_update(page_id: str) -> None:
+	"""The list_update Document.save sends, which set_value skips: open views of the page, such as a
+	plugin's preview, reload. Not doc_update, which an editor open on the page would take mid-stream."""
+	data = {"doctype": "Builder Page", "name": page_id, "user": frappe.session.user}
+	frappe.publish_realtime("list_update", data, doctype="Builder Page", after_commit=True)
+
+
 # //// Neoffice — `expected` added, and the text written returned (neoffice-maintenance#395): a
 # //// server write over blocks another editor, tab or build wrote meanwhile went through silently.
 def save_draft_blocks(page_id: str, root_block: dict, expected: str | None = None) -> str | None:
@@ -844,6 +852,7 @@ def save_draft_blocks(page_id: str, root_block: dict, expected: str | None = Non
 	text = compact_json([root_block])
 	if expected is None:
 		frappe.db.set_value("Builder Page", page_id, "draft_blocks", text, update_modified=True)
+		notify_page_update(page_id)
 		return text
 	frappe.db.sql(
 		"""UPDATE `tabBuilder Page` SET draft_blocks=%(new)s, modified=%(now)s, modified_by=%(user)s
@@ -853,7 +862,10 @@ def save_draft_blocks(page_id: str, root_block: dict, expected: str | None = Non
 	# //// Neoffice — the raw UPDATE bypasses the document cache: cleared, a later get_doc reads
 	# //// this draft; the text read back says whether the write took place
 	frappe.clear_document_cache("Builder Page", page_id)
-	return text if frappe.db.get_value("Builder Page", page_id, "draft_blocks") == text else None
+	if frappe.db.get_value("Builder Page", page_id, "draft_blocks") != text:
+		return None
+	notify_page_update(page_id)
+	return text  # //// Neoffice — the text written (the draft's version), where upstream returns nothing
 
 
 def persist_page(page_id: str, text: str, errors: list | None = None) -> tuple[dict | None, str]:
@@ -861,6 +873,9 @@ def persist_page(page_id: str, text: str, errors: list | None = None) -> tuple[d
 	repeater data shim). The page stays a DRAFT (published=0). Returns the expanded
 	root block and data script, (None, "") if the markup produced no blocks. Lines
 	that did not parse go to `errors` when given."""
+	# Before expanding, so the blocks, the repeater data and the op the canvas applies all carry
+	# the public copy. The streamed preview keeps the private address: it is thrown away.
+	text = publish_attachments(text)
 	blocks, data_script = expand_page_markup(text, errors=errors)
 	if not blocks:
 		return None, ""
@@ -872,4 +887,5 @@ def persist_page(page_id: str, text: str, errors: list | None = None) -> tuple[d
 	# arbitrarily often (a single retry was observed losing twice within 200ms). The
 	# generated result is authoritative and must land regardless.
 	frappe.db.set_value("Builder Page", page_id, updates, update_modified=True)
+	notify_page_update(page_id)
 	return blocks[0], data_script

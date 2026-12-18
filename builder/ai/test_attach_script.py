@@ -1,9 +1,10 @@
 from types import SimpleNamespace
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
-from builder.ai.agent.loop import AgentRunner, activity_summary
+from builder.ai.agent.page.summary import describe_changes
+from builder.ai.agent.registry import build_default_registry
 from builder.ai.agent.tools.scripts import (
 	apply_attach_page_script,
 	apply_detach_page_script,
@@ -29,11 +30,18 @@ def attached_scripts(page_id: str) -> list[str]:
 	)
 
 
-class TestAttachPageScript(FrappeTestCase):
+class TestAttachPageScript(IntegrationTestCase):
 	def test_attaches_an_existing_script(self):
 		page, script = make_page(), make_script()
 		args = {"script_name": script.name}
-		out = apply_attach_page_script(SimpleNamespace(page_id=page.name), args)
+		out = apply_attach_page_script(
+			SimpleNamespace(
+				workspace=SimpleNamespace(
+					page_id=page.name, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+				)
+			),
+			args,
+		)
 		self.assertIn("Attached shared CSS script", out)
 		self.assertEqual(attached_scripts(page.name), [script.name])
 		# The op is enriched with the content so the canvas script list can mirror it.
@@ -42,7 +50,11 @@ class TestAttachPageScript(FrappeTestCase):
 
 	def test_attach_is_idempotent(self):
 		page, script = make_page(), make_script()
-		ctx = SimpleNamespace(page_id=page.name)
+		ctx = SimpleNamespace(
+			workspace=SimpleNamespace(
+				page_id=page.name, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+			)
+		)
 		apply_attach_page_script(ctx, {"script_name": script.name})
 		out = apply_attach_page_script(ctx, {"script_name": script.name})
 		self.assertIn("already attached", out)
@@ -50,19 +62,32 @@ class TestAttachPageScript(FrappeTestCase):
 
 	def test_unknown_script_fails(self):
 		page = make_page()
-		out = apply_attach_page_script(SimpleNamespace(page_id=page.name), {"script_name": "nope"})
+		out = apply_attach_page_script(
+			SimpleNamespace(
+				workspace=SimpleNamespace(
+					page_id=page.name, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+				)
+			),
+			{"script_name": "nope"},
+		)
 		self.assertTrue(out.startswith("FAILED"))
 		self.assertEqual(attached_scripts(page.name), [])
 
 	def test_no_open_page_fails(self):
-		out = apply_attach_page_script(SimpleNamespace(page_id=None), {"script_name": "anything"})
+		out = apply_attach_page_script(
+			SimpleNamespace(workspace=SimpleNamespace(page_id=None)), {"script_name": "anything"}
+		)
 		self.assertTrue(out.startswith("FAILED"))
 
 
-class TestUpdateScript(FrappeTestCase):
+class TestUpdateScript(IntegrationTestCase):
 	def test_updates_a_script_attached_to_the_page(self):
 		page, script = make_page(), make_script()
-		ctx = SimpleNamespace(page_id=page.name)
+		ctx = SimpleNamespace(
+			workspace=SimpleNamespace(
+				page_id=page.name, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+			)
+		)
 		apply_attach_page_script(ctx, {"script_name": script.name})
 
 		out = apply_update_script(ctx, {"script_name": script.name, "script": ".hero { opacity: 0; }"})
@@ -77,17 +102,26 @@ class TestUpdateScript(FrappeTestCase):
 		page, script = make_page(), make_script()
 		for page_id in (page.name, None):
 			out = apply_update_script(
-				SimpleNamespace(page_id=page_id), {"script_name": script.name, "script": ".a {}"}
+				SimpleNamespace(
+					workspace=SimpleNamespace(
+						page_id=page_id, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+					)
+				),
+				{"script_name": script.name, "script": ".a {}"},
 			)
 
 			self.assertTrue(out.startswith("FAILED"), page_id)
 		self.assertEqual(frappe.db.get_value("Builder Client Script", script.name, "script"), script.script)
 
 
-class TestDetachPageScript(FrappeTestCase):
+class TestDetachPageScript(IntegrationTestCase):
 	def test_unlinks_the_script_and_keeps_the_doc(self):
 		page, script = make_page(), make_script()
-		ctx = SimpleNamespace(page_id=page.name)
+		ctx = SimpleNamespace(
+			workspace=SimpleNamespace(
+				page_id=page.name, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+			)
+		)
 		apply_attach_page_script(ctx, {"script_name": script.name})
 
 		out = apply_detach_page_script(ctx, {"script_name": script.name})
@@ -99,15 +133,22 @@ class TestDetachPageScript(FrappeTestCase):
 	def test_refuses_a_script_the_page_does_not_carry(self):
 		page, script = make_page(), make_script()
 		for page_id in (page.name, None):
-			out = apply_detach_page_script(SimpleNamespace(page_id=page_id), {"script_name": script.name})
+			out = apply_detach_page_script(
+				SimpleNamespace(
+					workspace=SimpleNamespace(
+						page_id=page_id, mirror=lambda *args: None, ensure_revert_snapshot=lambda: None
+					)
+				),
+				{"script_name": script.name},
+			)
 
 			self.assertTrue(out.startswith("FAILED"), page_id)
 
 	def test_reads_as_a_removal_in_the_chat(self):
 		self.assertEqual(
-			activity_summary("detach_page_script", {"script_name": "Hero Motion"}),
-			"Removed script: Hero Motion",
+			build_default_registry()
+			.get("detach_page_script")
+			.step_labels(None, {"script_name": "Hero Motion"}),
+			("Removing script: Hero Motion", "Removed script: Hero Motion"),
 		)
-		self.assertEqual(
-			AgentRunner.describe_operations([{"tool_name": "detach_page_script"}]), "Removed a script"
-		)
+		self.assertEqual(describe_changes([{"tool_name": "detach_page_script"}]), "Removed a script")

@@ -1,6 +1,9 @@
-from frappe.tests.utils import FrappeTestCase
+from types import SimpleNamespace
+
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from builder.ai.agent.edits import EditScript, composition_notes
+from builder.ai.agent.page.workspace import PageWorkspace
 from builder.ai.agent.tree import ComponentTree, WorkingTree
 
 
@@ -21,7 +24,7 @@ def page():
 	}
 
 
-class TestEditScript(FrappeTestCase):
+class TestEditScript(UnitTestCase):
 	def setUp(self):
 		self.tree = WorkingTree(page())
 
@@ -138,7 +141,7 @@ class TestEditScript(FrappeTestCase):
 		self.assertIn("<svg", self.tree.resolve("title1234")["innerHTML"])
 
 
-class TestCompositionNotes(FrappeTestCase):
+class TestCompositionNotes(IntegrationTestCase):
 	def test_flags_a_section_written_again_as_an_empty_copy(self):
 		hero = {
 			"blockId": "hero1234",
@@ -220,44 +223,45 @@ class TestCompositionNotes(FrappeTestCase):
 		self.assertEqual(composition_notes(root), "")
 
 
-class TestClosingReply(FrappeTestCase):
-	def reply(self, ops, results):
+class TestClosingReply(UnitTestCase):
+	def reply(self, ops, results, proposed="Done."):
 		from builder.ai.agent.loop import AgentRunner
 
-		return AgentRunner.closing_reply(ops, results)
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=PageWorkspace("dashboard"))
+		runner.tool_context.propose_reply(proposed)
+		return runner.closing_reply(ops, results)
 
-	def edit(self, reply=None):
-		return {
-			"tool_name": "edit_page",
-			"args": {"ops": "@a {color:red}", **({"reply": reply} if reply else {})},
-		}
+	def edit(self):
+		return {"tool_name": "edit_page", "args": {"ops": "@a {color:red}"}}
 
 	def test_a_landed_edit_with_a_reply_ends_the_turn(self):
-		self.assertEqual(self.reply([self.edit("Made it red.")], ["Applied 1 op(s)."]), "Made it red.")
+		self.assertEqual(self.reply([self.edit()], ["Applied 1 op(s)."], "Made it red."), "Made it red.")
 
 	def test_no_reply_a_failure_or_a_read_in_the_round_keeps_going(self):
-		self.assertEqual(self.reply([self.edit()], ["Applied 1 op(s)."]), "")
+		self.assertEqual(self.reply([self.edit()], ["Applied 1 op(s)."], ""), "")
 		self.assertEqual(
-			self.reply([self.edit("Done.")], ["Applied 0 of 1 op(s).\nFAILED line 1: @a not found"]), ""
+			self.reply([self.edit()], ["Applied 0 of 1 op(s).\nFAILED line 1: @a not found"]), ""
 		)
 		preview = {"tool_name": "preview_page", "args": {}}
-		self.assertEqual(
-			self.reply([self.edit("Done."), preview], ["Applied 1 op(s).", "Screenshot attached"]), ""
-		)
+		self.assertEqual(self.reply([self.edit(), preview], ["Applied 1 op(s).", "Screenshot attached"]), "")
 
 	def test_a_reply_waits_for_a_preview_of_a_page_built_this_turn(self):
-		from builder.ai.agent.loop import AgentRunner
+		from builder.ai.agent.tools.blocks import run_edit_page
 
-		runner = AgentRunner("hi", model="m", api_key="k")
-		runner.unreviewed_build = True
-		self.assertEqual(runner.turn_reply([self.edit("Done.")], ["Applied 1 op(s)."]), "")
-		runner.unreviewed_build = False
-		self.assertEqual(runner.turn_reply([self.edit("Done.")], ["Applied 1 op(s)."]), "Done.")
+		proposed = []
+		workspace = SimpleNamespace(edit=lambda turn, script: "Applied 1 op(s).", unreviewed_build=True)
+		turn = SimpleNamespace(workspace=workspace, propose_reply=proposed.append)
+		run_edit_page(turn, {"ops": "@a {color:red}", "reply": "Done."})
+		self.assertEqual(proposed, [])
+		workspace.unreviewed_build = False
+		run_edit_page(turn, {"ops": "@a {color:red}", "reply": "Done."})
+		self.assertEqual(proposed, ["Done."])
 
 	def test_dropped_generation_lines_are_named_to_the_model(self):
 		from builder.ai.agent.loop import AgentRunner
+		from builder.ai.agent.tools.generate import dropped_lines_note
 
-		runner = AgentRunner("hi", model="m", api_key="k")
-		self.assertEqual(runner.dropped_lines_note(), "")
-		runner.generation_errors = ["line 45: unexpected text at `Morning`"]
-		self.assertIn("DROPPED LINES: 1 line(s)", runner.dropped_lines_note())
+		runner = AgentRunner("hi", model="m", api_key="k", workspace=PageWorkspace("dashboard"))
+		self.assertEqual(dropped_lines_note(runner), "")
+		runner.workspace.generation_errors = ["line 45: unexpected text at `Morning`"]
+		self.assertIn("DROPPED LINES: 1 line(s)", dropped_lines_note(runner))

@@ -3,7 +3,7 @@
 
 import frappe
 import frappe.website.utils  # //// Neoffice — see seed_page_cache
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 PAGE_ROUTE = "test-client-script-page"
 
@@ -25,7 +25,7 @@ def cached_page(route):
 	return frappe.cache.get_value(f"{prefix}{route}") if prefix else frappe.cache.hget("website_page", route)
 
 
-class TestBuilderClientScript(FrappeTestCase):
+class TestBuilderClientScript(IntegrationTestCase):
 	def test_saving_a_script_clears_the_pages_that_link_it(self):
 		script = frappe.get_doc(
 			{"doctype": "Builder Client Script", "script_type": "CSS", "script": ".a { color: red; }"}

@@ -10,6 +10,7 @@ What is held here: the picture tool is offered only where the site can draw, dra
 site deleted from the desk takes its pages and its header with it, its conversations kept; Nora deletes a site only on an answer
 given after her question, and empties the only site of an instance instead of deleting it."""
 
+import ast
 import inspect
 import json
 import unittest
@@ -19,6 +20,7 @@ from unittest.mock import MagicMock, patch
 import frappe
 
 from builder.ai.agent import registry
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.tools import images
 from builder.site_ai.nora import site_builder, site_delete
 
@@ -33,7 +35,8 @@ class TestTheAssistantDrawsAPicture(unittest.TestCase):
 		self.assertNotIn("generate_image", self.names(False))
 
 	def test_it_draws_without_placing_and_says_so(self):
-		ctx = SimpleNamespace(found_images=[])
+		# the pictures found this turn are the workspace's (upstream 1.41: the tools get a ToolContext)
+		ctx = SimpleNamespace(workspace=SimpleNamespace(found_images=[]))
 		with (
 			patch.object(images, "image_generation_available", return_value=True),
 			patch("builder.api.generate_one_image", side_effect=["/files/a.png", "/files/b.png"]) as draw,
@@ -50,13 +53,12 @@ class TestTheAssistantDrawsAPicture(unittest.TestCase):
 		self.assertEqual(draw.call_args.kwargs, {"width": 1024, "height": 1024})
 		self.assertIn("NOT on the page yet", answer)
 		self.assertIn("/files/a.png", answer)
-		self.assertEqual([i["url"] for i in ctx.found_images], ["/files/a.png", "/files/b.png"])
+		self.assertEqual([i["url"] for i in ctx.workspace.found_images], ["/files/a.png", "/files/b.png"])
 
 	def test_a_site_that_cannot_draw_offers_photographs(self):
 		with patch.object(images, "image_generation_available", return_value=False):
-			self.assertIn(
-				"search_images", images.run_generate_image(SimpleNamespace(), {"description": "a roof"})
-			)
+			ctx = SimpleNamespace(workspace=SimpleNamespace())
+			self.assertIn("search_images", images.run_generate_image(ctx, {"description": "a roof"}))
 
 	def test_a_service_that_fails_is_said(self):
 		with (
@@ -65,7 +67,9 @@ class TestTheAssistantDrawsAPicture(unittest.TestCase):
 		):
 			self.assertIn(
 				"did not draw",
-				images.run_generate_image(SimpleNamespace(found_images=[]), {"description": "a roof"}),
+				images.run_generate_image(
+					SimpleNamespace(workspace=SimpleNamespace(found_images=[])), {"description": "a roof"}
+				),
 			)
 
 
@@ -76,7 +80,7 @@ class TestASiteDeletedFromTheDesk(unittest.TestCase):
 			frappe._dict(name="page-2", page_title="Contact", route="contact"),
 		]
 		with (
-			patch.object(site_delete.frappe, "get_all", side_effect=[pages, ["chat-1"]]),
+			patch.object(site_delete.frappe, "get_all", side_effect=[pages, ["chat-1"]]) as listed,
 			patch.object(site_delete.frappe.db, "set_value") as set_value,
 			patch.object(site_delete.frappe, "delete_doc") as delete,
 			patch.object(site_delete.frappe.db, "exists", return_value=True),
@@ -85,8 +89,13 @@ class TestASiteDeletedFromTheDesk(unittest.TestCase):
 		):
 			site_delete.on_profile_trash(SimpleNamespace(name="Second site"))
 		let_go.assert_called_once_with("Second site", ["page-1", "page-2"])
+		# the chats kept are the ones at the site's own home (the Website tab's) and at its pages' homes
+		self.assertEqual(
+			listed.call_args_list[1].kwargs["filters"],
+			{"home": ("in", ["site:Second site", "page:page-1", "page:page-2"])},
+		)
 		set_value.assert_called_once_with(
-			"Builder AI Session", "chat-1", {"page": None, "status": "Archived"}, update_modified=False
+			"Builder AI Session", "chat-1", {"home": "dashboard", "status": "Archived"}, update_modified=False
 		)
 		deleted = [call.args[:2] for call in delete.call_args_list]
 		self.assertEqual(
@@ -239,7 +248,9 @@ class TestNoraDeletesASite(unittest.TestCase):
 		for p in patches:
 			p.start()
 			self.addCleanup(p.stop)
-		self.ctx = SimpleNamespace(session_id="a-chat", page_id="page-1")
+		# a tool's context (upstream 1.41): the page is its workspace's, the realtime channel its events'
+		workspace, events = SimpleNamespace(page_id="page-1"), SimpleNamespace(channel="")
+		self.ctx = SimpleNamespace(session_id="a-chat", workspace=workspace, events=events)
 
 	def exists(self, only):
 		def answer(doctype, filters=None):
@@ -252,34 +263,41 @@ class TestNoraDeletesASite(unittest.TestCase):
 	def test_nora_only_raises_the_card(self):
 		with (
 			self.exists(only=False),
-			patch("builder.ai.agent.pending.request_confirmation") as card,
 			patch.object(site_delete.frappe, "delete_doc") as delete,
 		):
-			answer = site_delete.request_delete_site(self.ctx, {"website_profile": "Second site"})
-		self.assertIsNone(answer)  # the turn ends on the card
+			asked = site_delete.request_delete_site(self.ctx, {"website_profile": "Second site"})
+		# the tool asks, the loop shows the card and ends the turn: nothing is deleted before the click
+		self.assertIsInstance(asked, PendingAction)
 		delete.assert_not_called()
-		_ctx, kind, question, payload = card.call_args.args
-		self.assertEqual(kind, "delete_site")
-		self.assertIn("Second site", question)
-		self.assertIn("Accueil", question)
+		self.assertIn("Second site", asked.summary)
+		self.assertIn("Accueil", asked.summary)
 		self.assertEqual(
-			payload,
-			{"site": "Second site", "only": False, "page": "page-1", "channel": "", "question": question},
+			asked.args,
+			{
+				"site": "Second site",
+				"only": False,
+				"page": "page-1",
+				"channel": "",
+				"question": asked.summary,
+			},
 		)
 
 	def test_the_tool_ends_the_turn_and_takes_no_confirmation_from_the_model(self):
 		self.assertEqual(site_delete.delete_site.side, "terminal")
 		self.assertEqual(list(site_delete.delete_site.parameters["properties"]), ["website_profile"])
+		# the card is the tool's own question (needs_approval); the confirm endpoint runs its handler
+		self.assertIs(site_delete.delete_site.needs_approval, site_delete.request_delete_site)
+		self.assertTrue(site_delete.delete_site.handler)
 
 	def test_a_person_who_may_not_delete_is_refused_before_any_card(self):
 		with (
 			self.exists(only=False),
 			patch.object(site_delete.frappe, "has_permission", return_value=False),
-			patch("builder.ai.agent.pending.request_confirmation") as card,
 		):
 			answer = site_delete.request_delete_site(self.ctx, {"website_profile": "Second site"})
+		# a sentence for the model, no PendingAction: no card is shown
+		self.assertIsInstance(answer, str)
 		self.assertTrue(answer.startswith("DECLINED"))
-		card.assert_not_called()
 
 	def test_the_click_deletes_the_site(self):
 		with self.exists(only=False), patch.object(site_delete.frappe, "delete_doc") as delete:
@@ -390,7 +408,7 @@ class TestTheCardOfADeletion(unittest.TestCase):
 
 	def test_every_other_card_keeps_the_builder_settings_gate(self):
 		with self.assertRaises(frappe.PermissionError):
-			self.confirm(settings_right=False, kind="home_page")
+			self.confirm(settings_right=False, kind="set_home_page")
 
 
 class TestTheNewSiteAfterADeletion(unittest.TestCase):
@@ -453,12 +471,46 @@ class TestTheNewSiteAfterADeletion(unittest.TestCase):
 
 
 class TestARebuildKeepsTheConversations(unittest.TestCase):
+	"""build_site detaches the chats of the pages a rebuild replaces before it deletes them (Builder
+	Page.on_trash takes every chat at a page's home with the page). Read from the source: a build needs a
+	model."""
+
+	def calls(self):
+		tree = ast.parse(inspect.getsource(site_builder.build_site))
+		calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+		kept = [c for c in calls if isinstance(c.func, ast.Name) and c.func.id == "keep_the_conversations"]
+		deleted = [
+			c
+			for c in calls
+			if isinstance(c.func, ast.Attribute)
+			and c.func.attr == "delete_doc"
+			and c.args
+			and isinstance(c.args[0], ast.Constant)
+			and c.args[0].value == "Builder Page"
+		]
+		return kept, deleted
+
 	def test_the_chats_of_the_replaced_pages_are_archived_before_they_go(self):
-		source = inspect.getsource(site_builder.build_site)
-		kept = source.index("keep_the_conversations(list(to_delete))")
-		self.assertLess(
-			kept, source.index('frappe.delete_doc("Builder Page", name, ignore_permissions=True, force=True)')
+		kept, deleted = self.calls()
+		self.assertEqual(len(kept), 1)
+		self.assertTrue(deleted)
+		self.assertLess(kept[0].lineno, min(call.lineno for call in deleted))
+
+	def test_the_call_fits_the_function(self):
+		kept, _deleted = self.calls()
+		# keep_the_conversations(site, pages) since the Website tab's chats have a home of their own
+		call = kept[0]
+		inspect.signature(site_delete.keep_the_conversations).bind(
+			*[None] * len(call.args), **{keyword.arg: None for keyword in call.keywords}
 		)
+
+	def test_a_rebuild_does_not_archive_the_conversation_that_runs_it(self):
+		kept, _deleted = self.calls()
+		# the first argument is the site whose own conversations go too: none for a rebuild, whose turn runs
+		# in the tab's conversation (the home of the site), which must stay where it is
+		site = kept[0].args[0] if kept[0].args else kept[0].keywords[0].value
+		self.assertIsInstance(site, ast.Constant)
+		self.assertFalse(site.value)
 
 
 class TestABaseSiteIsOfferedToBeGenerated(unittest.TestCase):

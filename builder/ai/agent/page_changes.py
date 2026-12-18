@@ -14,10 +14,11 @@ import re
 import frappe
 from frappe import _  # //// Neoffice — the card's change lines, said in the person's language (describe_ops)
 
-from builder.ai import locks
+from builder.ai import auto_publish, locks
 from builder.ai.agent.edits import EditScript
 from builder.ai.agent.selectors import walk_blocks
 from builder.ai.agent.tree import WorkingTree, insert_child
+from builder.ai.public_files import publish_attachments
 
 # Change lines a page shows on the card before the rest fold into "+N more".
 MAX_CHANGE_LINES = 6
@@ -36,6 +37,17 @@ ASPECTS = {
 	"bind": "data binding",
 	"props": "props",
 	"client_script": "script",
+}
+
+# How the card names a page setting it changes, past the title, route and indexing lines.
+FIELD_NAMES = {
+	"meta_description": "meta description",
+	"meta_image": "share image",
+	"canonical_url": "canonical URL",
+	"language": "language",
+	"head_html": "head HTML",
+	"body_html": "body HTML",
+	"page_data_script": "data script",
 }
 
 
@@ -103,6 +115,16 @@ def describe_ops(ops: list[dict], labels: dict[str, str]) -> list[str]:
 	return list(dict.fromkeys(lines))
 
 
+def describe_field(field: str, value) -> str:
+	if field == "page_title":
+		return f"Set the title to “{value}”"
+	if field == "route":
+		return f"Move it to /{value}"
+	if field == "disable_indexing":
+		return "Hide it from search engines" if value else "Let search engines index it"
+	return f"Set the {FIELD_NAMES.get(field, field)}"
+
+
 def summarise(lines: list[str]) -> list[str]:
 	if len(lines) <= MAX_CHANGE_LINES:
 		return lines
@@ -112,15 +134,27 @@ def summarise(lines: list[str]) -> list[str]:
 
 class OtherPageEdit:
 	"""One other page's edits this turn: its blocks as the edits leave them, and the
-	ops that got them there, in order, ready to replay."""
+	ops that got them there, in order, ready to replay; and the settings and data
+	script it is to get, which apply as they are."""
 
 	def __init__(self, page_id: str):
 		from builder.ai.page_writer import load_page_root
 
 		self.page = page_row(page_id)
-		self.tree = WorkingTree(load_page_root(page_id))
+		# Nothing is published for an edit the user may still turn down; replay publishes on their OK.
+		self.tree = WorkingTree(load_page_root(page_id), publishes=False)
 		self.ops: list[dict] = []
-		self.changes: list[str] = []
+		self.block_changes: list[str] = []
+		self.fields: dict = {}
+
+	@property
+	def changes(self) -> list[str]:
+		# a field set twice keeps its last line
+		return self.block_changes + [describe_field(field, value) for field, value in self.fields.items()]
+
+	@property
+	def staged(self) -> bool:
+		return bool(self.ops or self.fields)
 
 	def run(self, script: str, sets: dict) -> tuple[str, list[str]]:
 		"""Check `script` against the page. A tool can write the database while
@@ -134,8 +168,12 @@ class OtherPageEdit:
 			frappe.db.rollback(save_point="other_page_edit")
 		changes = describe_ops(accepted, labels)
 		self.ops.extend(accepted)
-		self.changes.extend(line for line in changes if line not in self.changes)
+		self.block_changes.extend(line for line in changes if line not in self.block_changes)
 		return content, changes
+
+	def set_fields(self, updates: dict) -> list[str]:
+		self.fields.update(updates)
+		return [describe_field(field, value) for field, value in updates.items()]
 
 	def payload(self) -> dict:
 		return {
@@ -143,6 +181,7 @@ class OtherPageEdit:
 			"changes": summarise(self.changes),
 			"change_count": len(self.changes),
 			"ops": self.ops,
+			"fields": self.fields,
 		}
 
 
@@ -179,6 +218,19 @@ class PageChanges:
 			"wait for the user's OK, which they give on a card shown when your turn ends. Refs you "
 			"just added work for more edits to this page this turn. Your reply says what you "
 			"prepared for which page and that it applies once they confirm, never that it's done.",
+			changes,
+		)
+
+	def set_fields(self, page_id: str, updates: dict) -> tuple[str, list[str]]:
+		"""Settings or a data script for another page, checked by the tool that sets them."""
+		edit = self.edits.get(page_id) or OtherPageEdit(page_id)
+		self.edits[page_id] = edit
+		changes = edit.set_fields(updates)
+		return (
+			f"Prepared: {'; '.join(changes)}.\nNOT APPLIED YET: this change to '{edit.page['title']}' "
+			f"({edit.page['route']}) waits for the user's OK, which they give on a card shown when your "
+			"turn ends. Your reply says what you prepared for which page and that it applies once they "
+			"confirm, never that it's done.",
 			changes,
 		)
 
@@ -225,7 +277,7 @@ class PageChanges:
 		return "\n".join(lines)
 
 	def staged(self) -> list[OtherPageEdit]:
-		return [edit for edit in self.edits.values() if edit.ops]
+		return [edit for edit in self.edits.values() if edit.staged]
 
 	def dropped_note(self) -> str:
 		if not self:
@@ -259,9 +311,9 @@ def replay(tree: WorkingTree, ops: list[dict]) -> str:
 			parent = tree.resolve(args.get("parent_block_id"))
 			if parent is None:
 				return "the block it adds into is gone"
-			insert_child(
-				parent, copy.deepcopy(args["block_json"]), args.get("after_block_id"), args.get("index")
-			)
+			# goes in as it was expanded, past tree.apply, so its attachments are published here
+			block = publish_attachments(copy.deepcopy(args["block_json"]))
+			insert_child(parent, block, args.get("after_block_id"), args.get("index"))
 			continue
 		result = tree.apply(op["tool_name"], copy.deepcopy(args))
 		if result.startswith("FAILED") or "NOT FOUND" in result:
@@ -343,10 +395,13 @@ def create_page(item: dict) -> dict:
 
 
 def apply_page_edit(item: dict) -> dict:
+	from builder.ai.agent.tools.settings import route_taken, save_page_settings
 	from builder.ai.page_writer import load_page_root, save_draft_blocks
-	from builder.ai.snapshots import capture_page_state, save_revert_snapshot
+	from builder.ai.snapshots import save_revert_snapshot
+	from builder.builder.page_versions import get_page_state
 
 	page_id = item.get("page_id") or ""
+	ops, fields = item.get("ops") or [], dict(item.get("fields") or {})
 	if not frappe.db.exists("Builder Page", page_id):
 		return {"status": "failed", "detail": "the page was deleted"}
 	if not frappe.has_permission("Builder Page", "write", doc=page_id):
@@ -354,26 +409,56 @@ def apply_page_edit(item: dict) -> dict:
 	with locks.guard(locks.page_key(page_id), APPLY_LOCK_TTL) as token:
 		if not token:
 			return {"status": "failed", "detail": "another AI task is editing it right now"}
-		tree = WorkingTree(load_page_root(page_id))
-		if failure := (replay(tree, item.get("ops") or []) if tree.root else "the page is empty now"):
+		tree = WorkingTree(load_page_root(page_id)) if ops else None
+		if tree and (failure := (replay(tree, ops) if tree.root else "the page is empty now")):
 			return {
 				"status": "failed",
 				"detail": f"it changed after I read it ({failure}). Ask me to try again",
 			}
-		save_revert_snapshot(page_id, capture_page_state(page_id))
-		save_draft_blocks(page_id, tree.root)
-	sync_open_editors(page_id, tree.root)
-	return {"status": "changed", "detail": "; ".join(item.get("changes") or [])}
+		if (route := fields.get("route")) and (owner := route_taken(page_id, route)):
+			return {"status": "failed", "detail": f"/{route} was taken meanwhile by {owner}"}
+		if state := get_page_state(page_id):
+			save_revert_snapshot(page_id, state)
+		if tree:
+			save_draft_blocks(page_id, tree.root)
+		if fields:
+			save_page_settings(page_id, fields)
+		# the user's OK is the end of this edit, so auto-publish puts it out now
+		published, error = auto_publish.try_publish(page_id) if auto_publish.is_on() else (None, "")
+	if tree:
+		sync_open_editors(page_id, tree.root)
+	if fields or published:
+		refetch_open_editors(page_id)
+	result = {"status": "changed", "detail": "; ".join(item.get("changes") or [])}
+	if published:
+		result["published"] = published
+	elif error:
+		result["publish_failed"] = error
+	return result
 
 
 def sync_open_editors(page_id: str, root: dict) -> None:
 	"""An editor with this page open mirrors it, so its autosave can't write its
 	older copy back over the change."""
-	from builder.ai.agent.loop import EVENT_PREFIX
+	from builder.ai.agent.events import EVENT_PREFIX
+	from builder.ai.session import page_home
 
 	frappe.publish_realtime(
-		f"{EVENT_PREFIX}_tool_batch_{page_id}",
+		f"{EVENT_PREFIX}_tool_batch_{page_home(page_id)}",
 		{"page_id": page_id, "operations": [{"tool_name": "set_page_blocks", "args": {"blocks": root}}]},
+		user=frappe.session.user,
+		after_commit=True,
+	)
+
+
+def refetch_open_editors(page_id: str) -> None:
+	"""An editor with this page open reloads the settings and data the card changed."""
+	from builder.ai.agent.events import EVENT_PREFIX
+	from builder.ai.session import page_home
+
+	frappe.publish_realtime(
+		f"{EVENT_PREFIX}_refetch_{page_home(page_id)}",
+		{"page_id": page_id, "resources": ["page", "page_data"]},
 		user=frappe.session.user,
 		after_commit=True,
 	)
@@ -389,6 +474,14 @@ def outcome_text(results: list[dict]) -> str:
 		elif r["status"] == "skipped":
 			lines.append(
 				f"The user left out {name}, so it was not {'created' if r['action'] == 'create' else 'changed'}."
+			)
+		elif r.get("published"):
+			lines.append(
+				f"Changed {name} and put it {'on staging' if r['published'] == 'staging' else 'live'}."
+			)
+		elif r.get("publish_failed"):
+			lines.append(
+				f"Changed {name}, but publishing it failed ({r['publish_failed']}), so it's a draft."
 			)
 		else:
 			lines.append(f"{'Created' if r['status'] == 'created' else 'Changed'} {name}.")

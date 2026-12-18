@@ -18,8 +18,6 @@ from frappe.apps import get_apps as get_permitted_apps
 from frappe.core.doctype.file.file import get_local_image
 from frappe.core.doctype.file.utils import delete_file
 from frappe.model.document import Document
-# //// Neoffice — rate_limit: the two allow_guest endpoints we added below (newsletter
-# //// subscription, click autocapture) had no ceiling at all.
 from frappe.rate_limiter import rate_limit
 from frappe.utils.caching import redis_cache
 from frappe.utils.safe_exec import NamespaceDict, get_safe_globals
@@ -632,6 +630,11 @@ def is_site_read_only() -> bool:
 
 
 @frappe.whitelist()
+def get_system_timezone() -> str:
+	return frappe.utils.get_system_timezone()
+
+
+@frappe.whitelist()
 def get_page_preview_html(page: str, **kwargs) -> Response:
 	if not frappe.has_permission("Builder Page", "read", page):
 		# //// Neoffice — PermissionError (403) rather than the plain ValidationError (417):
@@ -979,7 +982,7 @@ def get_builder_users() -> list[dict]:
 			["enabled", "=", 1],
 			["user_type", "=", "System User"],
 		],
-		fields=["name", "full_name", "user_image"],
+		fields=["name", "email", "full_name", "user_image"],
 		order_by="full_name",
 	)
 	for user in users:
@@ -1866,11 +1869,7 @@ def get_page_ctr(
 	)
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
-# //// Neoffice — rate-limited. Guest POST with no ceiling: one visitor could fill
-# //// `tabBuilder Page Click` (and the deferred-insert queue behind it) as fast as the
-# //// network allowed. 120/min/IP is far above real autocapture — a busy page fires a
-# //// handful of clicks a minute — and far below a flood.
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=120, seconds=60)
 def make_click_log(
 	element: str | None = None,

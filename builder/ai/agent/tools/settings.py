@@ -10,16 +10,22 @@ the approval.
 """
 
 import re
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 import frappe
 
 from builder.ai.agent import pending
 from builder.ai.agent.page_changes import page_row
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.registry import Tool
 from builder.ai.agent.tools import site_scope  # //// Neoffice — see publish_one
 from builder.ai.agent.tools.query import resolve_page_reference
+from builder.ai.public_files import publish_attachments
 from builder.ai.stock_look import unseen_creams
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 PAGE_SETTING_FIELDS = {
 	"page_title",
@@ -36,14 +42,14 @@ PAGE_SETTING_FIELDS = {
 # --- page + theme (server, auto) ----------------------------------------
 
 
-def set_page_settings(ctx, args: dict) -> str:
-	if not ctx.page_id:
-		return "No page in context."
+def set_page_settings(ctx: "ToolContext", args: dict) -> str:
+	page_id, why = settings_page(ctx, args)
+	if not page_id:
+		return why
 	updates = {f: args[f] for f in PAGE_SETTING_FIELDS if f in args and args[f] is not None}
 	if args.get("route"):
 		route = args["route"].strip().strip("/")
-		taken = frappe.db.get_value("Builder Page", {"route": route, "name": ("!=", ctx.page_id)})
-		if taken:
+		if taken := route_taken(page_id, route):
 			return (
 				f"FAILED: route '/{route}' is already used by page {taken} — read the site's "
 				"routes (query_records 'Builder Page') and fit this page into the hierarchy "
@@ -52,18 +58,48 @@ def set_page_settings(ctx, args: dict) -> str:
 		updates["route"] = route
 	if not updates:
 		return "No recognised settings to update."
-	note = ""
+	if page_id != ctx.workspace.page_id:
+		return hold_page_fields(ctx, page_id, updates)
+	note = save_page_settings(page_id, updates)
+	emit_refetch(ctx, "page")
+	return f"Updated page settings: {', '.join(updates)}.{note}"
+
+
+def settings_page(ctx: "ToolContext", args: dict) -> tuple[str | None, str]:
+	"""The page a settings or data script tool changes: the working page, or another page it names."""
+	if not (ref := str(args.get("page") or "").strip()):
+		return ctx.workspace.page_id, "" if ctx.workspace.page_id else "No page in context."
+	page_id, why = resolve_page_reference(ref, ctx)  # //// Neoffice — resolved for the agent's site (#474)
+	if page_id and (refused := site_scope.other_site_refusal(page_id, ctx)):  # //// Neoffice — see above
+		return None, refused
+	return page_id, "" if page_id else f"FAILED: {why}. Nothing was changed."
+
+
+def hold_page_fields(ctx: "ToolContext", page_id: str, updates: dict) -> str:
+	"""Another page's settings or data script, already checked, held for the user's OK on the turn's card."""
+	content, changes = ctx.workspace.page_changes.set_fields(page_id, updates)
+	ctx.workspace.hold_back_cards(ctx)
+	ctx.events.set_done_summary(f"Prepared for {page_row(page_id)['title']}: {'; '.join(changes)}")
+	return content
+
+
+def route_taken(page_id: str, route: str) -> str | None:
+	return frappe.db.get_value("Builder Page", {"route": route, "name": ("!=", page_id)})
+
+
+def save_page_settings(page_id: str, updates: dict) -> str:
+	"""Write settings to a page. Returns a note on a dynamic route."""
+	# guests fetch the meta image, and a favicon or og:image in head_html
+	publish_attachments(updates)
 	if "route" in updates:
 		# A route change must run the doc lifecycle (dynamic-route detection,
 		# website cache clear) or the new URL won't resolve until a manual clear.
-		doc = frappe.get_doc("Builder Page", ctx.page_id)
+		doc = frappe.get_doc("Builder Page", page_id)
 		doc.update(updates)
 		doc.save()
-		note = dynamic_route_note(doc)
-	else:
-		frappe.db.set_value("Builder Page", ctx.page_id, updates)
-	emit_refetch(ctx, "page")
-	return f"Updated page settings: {', '.join(updates)}.{note}"
+		return dynamic_route_note(doc)
+	frappe.db.set_value("Builder Page", page_id, updates)
+	return ""
 
 
 def dynamic_route_note(doc) -> str:
@@ -81,17 +117,18 @@ def dynamic_route_note(doc) -> str:
 	)
 
 
-def emit_refetch(ctx, *resources: str) -> None:
+def emit_refetch(ctx: "ToolContext", *resources: str) -> None:
 	"""Tell any open editor to refetch state this tool changed OUTSIDE the block
 	ops it mirrors (theme variables, evaluated page data, page doc fields) — the
 	canvas loads these once at editor start and would otherwise show stale state
 	until a manual refresh."""
-	if ctx is not None and hasattr(ctx, "emit"):
+	# None when a card's Apply runs the tool, with no turn
+	if events := getattr(ctx, "events", None):
 		# after_commit: the client re-READS these rows, so the emit must not outrun
 		# the round's commit (AgentRunner.checkpoint).
-		ctx.emit("refetch", resources=list(resources), after_commit=True)
-		if getattr(ctx, "off_screen", False):
-			ctx.emit_to_page("refetch", resources=list(resources), after_commit=True)
+		events.emit("refetch", resources=list(resources), after_commit=True)
+		if getattr(ctx.workspace, "off_screen", False):
+			ctx.workspace.emit_to_canvas(ctx, "refetch", resources=list(resources), after_commit=True)
 
 
 def clean_variable_id(raw: str) -> str:
@@ -108,7 +145,7 @@ STOCK_GROUND = (
 )
 
 
-def set_design_token(ctx, args: dict) -> str:
+def set_design_token(ctx: "ToolContext", args: dict) -> str:
 	"""Create or update a site theme token (Builder Token). The CSS handle is
 	var(--<doc name>); token_name is only the human label. An explicit `id`
 	becomes the doc name, so the caller knows the handle before creating it. The
@@ -167,17 +204,17 @@ def set_design_token(ctx, args: dict) -> str:
 # --- sensitive (terminal, confirm-gated) --------------------------------
 
 
-def request_set_home_page(ctx, args: dict) -> None:
+def request_set_home_page(ctx: "ToolContext", args: dict) -> PendingAction:
 	route = (args.get("route") or "").strip()
-	pending.request_confirmation(ctx, "home_page", f"Set the site home page to '{route}'?", {"route": route})
+	return PendingAction(f"Set the site home page to '{route}'?", {"route": route})
 
 
-def publish_pages(ctx, args: dict) -> str:
-	staged = getattr(ctx, "page_changes", None)
+def publish_pages(ctx: "ToolContext", args: dict) -> str:
+	staged = getattr(ctx.workspace, "page_changes", None)
 	held = {edit.page["page_id"] for edit in staged.staged()} if staged else set()
 	# //// Neoffice — each page is resolved for the site the agent works for (#474), see publish_one
-	results = [publish_one(ref, held, ctx) for ref in args.get("pages") or [ctx.page_id or ""]]
-	if any(page_id == ctx.page_id for page_id, _ in results):
+	results = [publish_one(ref, held, ctx) for ref in args.get("pages") or [ctx.workspace.page_id or ""]]
+	if any(page_id == ctx.workspace.page_id for page_id, _ in results):
 		emit_refetch(ctx, "page")
 	return "\n".join(line for _, line in results)
 
@@ -233,20 +270,35 @@ def pages_sharing(ref: str, page_id: str, ctx=None) -> str:
 	return ", ".join(f"{r.name}: {r.page_title}, {'live' if r.published else 'draft'}" for r in rows)
 
 
-def request_edit_global_settings(ctx, args: dict) -> None:
+def request_edit_global_settings(ctx: "ToolContext", args: dict) -> PendingAction:
 	payload = {f: args[f] for f in pending.GLOBAL_SETTING_FIELDS if f in args and args[f] is not None}
 	summary = f"Update site-wide settings ({', '.join(payload) or 'none'})? These load on EVERY page."
-	pending.request_confirmation(ctx, "global_settings", summary, payload)
+	return PendingAction(summary, payload)
 
 
 set_page_settings_tool = Tool(
 	name="set_page_settings",
+	label=("Updating page settings", "Updated page settings"),
 	side="server",
-	description="Update the current page's SEO/meta and page-level settings (title, URL route, meta description, meta image, canonical URL, language, custom head/body HTML, disable indexing). Applies immediately.",
+	description=(
+		"Update a page's SEO/meta and page-level settings (title, URL route, meta description, meta image, "
+		"canonical URL, language, custom head/body HTML, disable indexing). The open page's apply "
+		"immediately; another page's (`page`) wait for the user's OK on a card when your turn ends."
+	),
 	parameters={
 		"type": "object",
 		"properties": {
-			"page_title": {"type": "string"},
+			"page": {
+				"type": "string",
+				"description": "Another page of this site (id, route or title). Leave out for the open page.",
+			},
+			"page_title": {
+				"type": "string",
+				"description": (
+					"A page that shows one record per URL (a collection's post page, a route with "
+					"params) titles each from its data script: data.title = the record's title."
+				),
+			},
 			"route": {
 				"type": "string",
 				"description": (
@@ -269,8 +321,17 @@ set_page_settings_tool = Tool(
 	handler=set_page_settings,
 )
 
+
+def describe_set_design_token(ctx, args: dict) -> tuple[str, str]:
+	# The argument is token_name: reading `name` made every token read "Set theme variable".
+	if token := args.get("token_name") or args.get("id"):
+		return f"Setting token: {token}", f"Set token: {token}"
+	return "Setting a theme variable", "Set theme variable"
+
+
 set_design_token_tool = Tool(
 	name="set_design_token",
+	describe=describe_set_design_token,
 	side="server",
 	description=(
 		"Create or update a design token (Builder Token) — the site's design system. "
@@ -308,6 +369,7 @@ set_design_token_tool = Tool(
 
 set_home_page_tool = Tool(
 	name="set_home_page",
+	label=("Setting the home page", "Set the home page"),
 	side="terminal",
 	description="Propose making a route the site's home page (served at /). SENSITIVE — ends your turn and asks the user to confirm before changing the global setting.",
 	parameters={
@@ -315,7 +377,52 @@ set_home_page_tool = Tool(
 		"properties": {"route": {"type": "string"}},
 		"required": ["route"],
 	},
-	handler=request_set_home_page,
+	handler=pending.apply_home_page,
+	needs_approval=request_set_home_page,
+)
+
+
+def describe_publish_page(ctx, args: dict) -> tuple[str, str]:
+	count = len(args.get("pages") or [])
+	what = f"{count} pages" if count > 1 else "the page"
+	return f"Publishing {what}", f"Published {what}"
+
+
+publish_page_tool = Tool(
+	name="publish_page",
+	describe=describe_publish_page,
+	side="server",
+	description=(
+		"Publish pages, as the editor's Publish button does: each page's current draft goes live at its "
+		"route for every visitor. Only when the user asks to publish or go live, never on your own "
+		"after a build. Pages they name (this page, the pricing page) need no confirmation: their ask "
+		"is the approval. A broad ask ('publish everything', 'all pages') is a scope to check, not a "
+		"list, since a sweep also catches drafts nobody meant to ship. First find what it would change "
+		"(run_python: Builder Pages, not templates, that are unpublished or whose draft_blocks differs "
+		"from blocks, with their name, route and project_folder; a draft identical to the live blocks "
+		"is no change). If that's a few pages they'd expect, publish them. If it's many, or spread "
+		"across folders, ask one quick present_ui question first: say how many, quoting counts the "
+		"snippet returns per folder (never count a list yourself), offer the scopes that fit (the open "
+		"page's folder, everything with changes, let me pick), then publish what they choose. Tool "
+		"results don't carry into your next turn, so a card that lists pages keeps their ids in a note "
+		"(never on the card, ids mean nothing to the user) to map the reply back. Defaults to the open "
+		"page."
+	),
+	parameters={
+		"type": "object",
+		"properties": {
+			"pages": {
+				"type": "array",
+				"items": {"type": "string"},
+				"description": (
+					"Page ids to publish. A route, title or URL also resolves when no other page "
+					"shares it. Omit for the open page."
+				),
+			}
+		},
+		"required": [],
+	},
+	handler=publish_pages,
 )
 
 publish_page_tool = Tool(
@@ -356,6 +463,7 @@ publish_page_tool = Tool(
 
 edit_global_settings_tool = Tool(
 	name="edit_global_settings",
+	label=("Updating site settings", "Updated site settings"),
 	side="terminal",
 	description="Propose site-wide code that loads on EVERY page: global script (JS), style (CSS), head_html, body_html. SENSITIVE — ends your turn and asks the user to confirm before applying.",
 	parameters={
@@ -368,7 +476,8 @@ edit_global_settings_tool = Tool(
 		},
 		"required": [],
 	},
-	handler=request_edit_global_settings,
+	handler=pending.apply_global_settings,
+	needs_approval=request_edit_global_settings,
 )
 
 TOOLS = [

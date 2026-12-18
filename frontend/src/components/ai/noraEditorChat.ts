@@ -403,6 +403,13 @@ function sentFrom(message: ChatMessage, ctx: PaintContext): { page_id: string; t
 	return page?.page_id && page.page_id !== ctx.pageId ? page : null;
 }
 
+//// Neoffice — upstream (1.40+) writes the blocks a person attached under `attached_blocks`; an older message keeps
+//// them in `screen_context.selected_blocks`, and an older one still in `selectedBlockContext` (same order as upstream's
+//// sentBlocks in BuilderAIChatPanel.vue). Reading only `selectedBlockContext` dropped the block chips of every new message.
+function sentBlocks(meta: Record<string, any>): { id: string; label: string }[] {
+	return meta.attached_blocks ?? meta.screen_context?.selected_blocks ?? meta.selectedBlockContext ?? [];
+}
+
 type Row = { role: string; coreId: number; sig: string; message: ChatMessage };
 
 /** Keeps nora.chat.Core in step with the controller's messages: the rows that still match are updated in place
@@ -470,7 +477,7 @@ export class Painter {
 		if (message.role === "user")
 			return JSON.stringify([
 				meta.displayText || message.content,
-				meta.selectedBlockContext,
+				sentBlocks(meta), //// Neoffice — see sentBlocks
 				meta.attachedImageUrl,
 				meta.attachedImages,
 				sentFrom(message, ctx),
@@ -514,7 +521,7 @@ export class Painter {
 			// the shared chat shows one picture, the first
 			attachment: sentAttachmentChips(meta)[0]?.thumb || null,
 			chips: [
-				...(meta.selectedBlockContext || []).map((block: { id: string; label: string }) => ({
+				...sentBlocks(meta).map((block: { id: string; label: string }) => ({ //// Neoffice — see sentBlocks
 					label: block.label,
 					value: `block:${block.id}`,
 				})),

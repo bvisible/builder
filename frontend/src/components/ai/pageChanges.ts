@@ -13,17 +13,25 @@ export interface PageCardRow {
 	title: string;
 	route: string;
 	isNew: boolean;
-	/** The change lines, or a new page's brief. */
+	/** The changes to an existing page; a new page has none to show. */
 	lines: string[];
 	count: number;
-	result?: { status: PageResultStatus; detail?: string };
+	result?: PageCardResult;
 	/** A created page is empty until Bob builds it, a turn later: unset until then. */
 	built?: boolean;
 }
 
+/** `published` is where auto-publish put a changed page, `publishFailed` why it couldn't. */
+export type PageCardResult = {
+	status: PageResultStatus;
+	detail?: string;
+	published?: "live" | "staging";
+	publishFailed?: string;
+};
+
 interface CardPayload {
 	pages?: Array<{ page_id: string; title: string; route: string; changes?: string[]; change_count?: number }>;
-	new_pages?: Array<{ title: string; route: string; brief?: string }>;
+	new_pages?: Array<{ title: string; route: string }>;
 }
 
 interface PageResult {
@@ -32,6 +40,8 @@ interface PageResult {
 	route: string;
 	status: PageResultStatus;
 	detail?: string;
+	published?: "live" | "staging";
+	publish_failed?: string;
 }
 
 export interface BuildPage {
@@ -65,7 +75,7 @@ export function cardRows(
 			title: p.title,
 			route: withSlash(p.route),
 			isNew: true,
-			lines: p.brief ? [p.brief] : [],
+			lines: [],
 			count: 0,
 		})),
 		...(payload.pages || []).map((p) => ({
@@ -83,7 +93,12 @@ export function cardRows(
 		const key = result.action === "create" ? `new:${withSlash(result.route)}` : result.page_id;
 		const row = rows.find((r) => r.key === key);
 		if (!row) continue;
-		row.result = { status: result.status, detail: result.detail };
+		row.result = {
+			status: result.status,
+			detail: result.detail,
+			published: result.published,
+			publishFailed: result.publish_failed,
+		};
 		row.pageId = row.pageId || result.page_id;
 		if (result.status === "created" && row.pageId) row.built = builds[row.pageId];
 	}
@@ -95,7 +110,8 @@ export function cardRows(
 export function cardQuestion(rows: PageCardRow[]): string {
 	const created = rows.filter((r) => r.isNew);
 	const edited = rows.filter((r) => !r.isNew);
-	//// Neoffice — see above: whole sentences per count
+	//// Neoffice — see above: whole sentences per count. Upstream now asks nothing of a lone page (its own row says
+	//// it), but the Chat tab's card (noraEditorChat.ts) still asks for one, so the one-page sentences stay.
 	const [c, e] = [created.length, edited.length];
 	if (c && e) {
 		if (c === 1 && e === 1) return __("Create 1 page and change 1 other?");
@@ -131,12 +147,20 @@ export function cardOutcome(rows: PageCardRow[], skippedAll: boolean): string {
 	const [created, changed, failed, skipped] = ["created", "changed", "failed", "skipped"].map((status) =>
 		said(status as PageResultStatus),
 	);
-	//// Neoffice — see above: one phrase per outcome
+	// auto-publish put every changed page out
+	const published = changed.length > 0 && changed.every((r) => r.result?.published);
+	//// Neoffice — see above: one phrase per outcome ("and published" is upstream's auto-publish wording, as whole sentences)
 	const parts = [
 		created.length === 1 && __("Created the {0} page", [created[0].title]),
 		created.length > 1 && __("Created {0} pages", [created.length]),
-		changed.length === 1 && __("Changed the {0} page", [changed[0].title]),
-		changed.length > 1 && __("Changed {0} pages", [changed.length]),
+		changed.length === 1 &&
+			(published
+				? __("Changed and published the {0} page", [changed[0].title])
+				: __("Changed the {0} page", [changed[0].title])),
+		changed.length > 1 &&
+			(published
+				? __("Changed and published {0} pages", [changed.length])
+				: __("Changed {0} pages", [changed.length])),
 		failed.length && __("{0} failed", [failed.length], "Page card"),
 		skipped.length && __("{0} left out", [skipped.length], "Page card"),
 	].filter(Boolean) as string[];

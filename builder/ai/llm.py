@@ -80,8 +80,24 @@ def user_facing_error(exc: BaseException) -> str:
 
 def is_retryable(exc: BaseException) -> bool:
 	"""True if this exception looks like a transient network/provider hiccup worth
-	retrying. Walks the class MRO and matches by name (see TRANSIENT_ERROR_NAMES)."""
+	retrying. Walks the class MRO and matches by name (see TRANSIENT_ERROR_NAMES).
+	Never the job's own timeout, whatever it is wrapped as: the job is out of time."""
+	if is_job_timeout(exc):
+		return False
 	return any(cls.__name__ in TRANSIENT_ERROR_NAMES for cls in type(exc).__mro__)
+
+
+def is_job_timeout(exc: BaseException | None) -> bool:
+	"""Whether RQ's job timeout raised this. RQ raises it inside whatever the job was
+	doing, often a provider's stream read, which litellm wraps as an APIConnectionError,
+	so the chain is walked."""
+	seen: set[int] = set()
+	while exc is not None and id(exc) not in seen:
+		seen.add(id(exc))
+		if any(cls.__name__ == "JobTimeoutException" for cls in type(exc).__mro__):
+			return True
+		exc = exc.__cause__ or exc.__context__
+	return False
 
 
 def loads_tolerant(raw: str) -> tuple[object | None, bool]:
@@ -123,6 +139,14 @@ TASK_PARAMS = {
 }
 
 
+# //// Neoffice — added: how long a turn's job may run. A Nora site build runs INSIDE one chat turn (generate_site: 15
+# //// minutes for a few pages, ninety and more for a large site), far past the effort's own ceiling (half an hour), so the
+# //// jobs of the chat and its resumes are queued with this one: the site's `builder_agent_job_timeout` (a setting that
+# //// already existed) or four hours, whichever is longer than the effort. The turn's clock (AgentRunner) follows it.
+def agent_job_timeout(effort: "Effort") -> int:
+	return frappe.utils.cint(frappe.conf.get("builder_agent_job_timeout")) or max(14400, effort.job_timeout)
+
+
 class Effort:
 	"""The thinking effort picked in the chat; with none, each tier keeps its own.
 	Thinking counts against max_tokens and can go quiet for minutes at xhigh, so the
@@ -132,7 +156,12 @@ class Effort:
 	LEVELS = ("low", "medium", "high", "xhigh")
 	MAX_TOKENS: ClassVar[dict[str, int]] = {"high": 64000, "xhigh": 64000}
 	STALL_TIMEOUT: ClassVar[dict[str, int]] = {"high": 300, "xhigh": 600}
-	JOB_TIMEOUT: ClassVar[dict[str, int]] = {"high": 1800, "xhigh": 3600}
+	# A page build alone has taken over 6 minutes on Opus, and an edit round 3, so a
+	# build with its scripts and checks doesn't fit the 10 minutes turns used to get.
+	JOB_TIMEOUT: ClassVar[dict[str, int]] = {"high": 2400, "xhigh": 3600}
+	DEFAULT_JOB_TIMEOUT = 1800
+	# What a turn needs after its budget: its wrap-up, saving and the end event.
+	WRAP_UP = 60
 
 	def __init__(self, level: str | None = None):
 		self.level = level if level in self.LEVELS else None
@@ -150,7 +179,14 @@ class Effort:
 
 	@property
 	def job_timeout(self) -> int:
-		return self.JOB_TIMEOUT.get(self.level, 600)
+		return self.JOB_TIMEOUT.get(self.level, self.DEFAULT_JOB_TIMEOUT)
+
+	@property
+	def turn_budget(self) -> int:
+		"""How long the loop works before it ends the turn itself (agent/clock.py). Short
+		of the job's timeout by one stalled read and the wrap-up, so RQ never has to stop
+		a turn that is only slow."""
+		return self.job_timeout - self.stall_timeout - self.WRAP_UP
 
 	@property
 	def lock_ttl(self) -> int:
@@ -202,6 +238,8 @@ def patch_params_for_provider(model: str, params: dict) -> dict:
 	"""Moonshot's Kimi rejects every temperature but 1, and so does Anthropic's own API
 	once thinking is on, so coerce it instead of failing the whole turn over a tuning knob.
 	OpenRouter takes any temperature with thinking."""
+	if model.startswith(OPENAI_RESPONSES):
+		return openai_params(params)
 	direct_claude = "claude-" in model and not model.startswith("openrouter/")
 	needs_one = "kimi" in model or (direct_claude and params.get("reasoning_effort"))
 	if needs_one and params.get("temperature") not in (None, 1):
@@ -215,6 +253,14 @@ def patch_params_for_provider(model: str, params: dict) -> dict:
 		extra.setdefault("reasoning_effort", reasoning_effort())
 		params = {**params, "extra_body": extra}
 	return params
+
+
+def openai_params(params: dict) -> dict:
+	"""OpenAI's reasoning models take no temperature. litellm drops reasoning_effort for
+	a model it doesn't know yet, but its Responses bridge reads one from extra_body."""
+	rest = {k: v for k, v in params.items() if k not in ("temperature", "reasoning_effort")}
+	effort = params.get("reasoning_effort")
+	return {**rest, "extra_body": {"reasoning_effort": effort}} if effort else rest
 
 
 # Newer Claude models stream empty thinking by default: minutes of silence in which
@@ -255,7 +301,18 @@ def route(model: str, api_key: str | None) -> tuple[str, dict, str | None]:
 	litellm_provider = info.get("litellm_provider") or prefix
 	overrides = provider_overrides(info)
 	fallback = api_key if uses_settings_key(info) else NO_KEY
-	return f"{litellm_provider}/{model_id}", overrides, provider_api_key(info) or fallback
+	return litellm_model(litellm_provider, model_id, overrides), overrides, provider_api_key(info) or fallback
+
+
+OPENAI_RESPONSES = "openai/responses/"
+
+
+def litellm_model(provider: str, model_id: str, overrides: dict) -> str:
+	"""OpenAI's own models take function tools with reasoning only on the Responses API,
+	and litellm moves a call there only for the model names it already knows."""
+	if provider == "openai" and not overrides.get("api_base"):
+		return f"{OPENAI_RESPONSES}{model_id}"
+	return f"{provider}/{model_id}"
 
 
 def codex_route(model: str) -> tuple[str, str] | None:

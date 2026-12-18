@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from builder.ai.agent.tools.preview import MAX_IMAGE_VIEWS_PER_TURN, attach_block_images
 
@@ -9,12 +9,14 @@ IMAGE = {"element": "img", "attributes": {"src": "/files/light.png", "darkSrc": 
 
 
 def make_ctx():
-	return SimpleNamespace(loop_model="vision-model", image_views=0, pending_images=[])
+	return SimpleNamespace(
+		loop_model="vision-model", pending_images=[], workspace=SimpleNamespace(image_views=0)
+	)
 
 
 @patch("builder.ai.models.ModelRegistry.supports_vision", return_value=True)
 @patch("builder.html_preview_image.render", return_value=b"webp")
-class TestImageView(FrappeTestCase):
+class TestImageView(IntegrationTestCase):
 	def test_attaches_the_image_and_its_dark_mode_version(self, render, _vision):
 		ctx = make_ctx()
 

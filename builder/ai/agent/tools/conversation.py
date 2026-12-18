@@ -14,12 +14,16 @@ offered (options, plan sections, buttons) without any per-card special-casing.
 
 import json
 import re
+from typing import TYPE_CHECKING
 
 import frappe
 
 from builder.ai.agent.registry import Tool
 from builder.ai.session import AISession
 from builder.ai.stock_look import unseen_creams
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 ELEMENT_KINDS = frozenset(
 	{
@@ -80,7 +84,7 @@ STOCK_TILES = (
 )
 
 
-def run_present_ui(ctx, args: dict) -> str | None:
+def run_present_ui(ctx: "ToolContext", args: dict) -> str | None:
 	text = (args.get("text") or "").strip()
 	ui = sanitize_ui(args.get("ui"))
 	# A choices group with zero usable options renders nothing tappable — the
@@ -121,7 +125,8 @@ def run_present_ui(ctx, args: dict) -> str | None:
 	from builder.site_ai.nora.cards import recap_names_the_site
 	from builder.site_ai.nora.prompts import page_profile
 
-	ui = recap_names_the_site(ui, text, page_profile(getattr(ctx, "page_id", None)))
+	# //// Neoffice — the turn's page lives on its workspace since upstream 1.41 (ctx.workspace.page_id)
+	ui = recap_names_the_site(ui, text, page_profile(getattr(getattr(ctx, "workspace", None), "page_id", None)))
 	# //// Neoffice — the playbook's labels the model copies (« Build the site ») said in the person's language (cards.py)
 	from builder.site_ai.nora.cards import buttons_in_the_persons_language, split_joined_buttons
 
@@ -137,7 +142,7 @@ def run_present_ui(ctx, args: dict) -> str | None:
 		frappe.log_error("present_ui: example links not added", str(e))
 	content = render_ui_text(text, ui)
 	metadata = {"status": "ui", "text": text, "ui": ui}
-	if timeline := ctx.timeline():
+	if timeline := ctx.events.timeline:
 		# //// Neoffice — the model often writes the card's question as its message too, and the
 		# //// panel showed it twice, as the narration and as the card's text (2026-09-13).
 		timeline = _without_echo(timeline, text)
@@ -154,7 +159,7 @@ def run_present_ui(ctx, args: dict) -> str | None:
 		task_type="agent",
 		metadata=metadata,
 	)
-	ctx.emit("clarify", question=text, ui=ui, after_commit=True)
+	ctx.events.emit("clarify", question=text, ui=ui, after_commit=True)
 
 
 def sanitize_ui(raw) -> list[dict]:
@@ -342,21 +347,23 @@ present_ui = Tool(
 					"{kind:'swatches', colors:['#hex'], label?} — colour palette row\n"
 					"{kind:'image', src, caption?} — an image (site file or https URL)\n"
 					"{kind:'choices', label?, multi?, options:[{label, description?, colors:['#hex']?, "
-					"image:'https://…'?}]} — tappable option cards; single-select submits immediately, "
-					"multi collects. An option's `colors` renders as a small palette strip. An "
-					"option's `image` is a photo thumbnail URL (use the `thumb` from search_images) — "
-					"for letting the user pick a hero/section photo; the chosen option's image URL "
-					"comes back in their reply\n"
+					"image:'https://…'?}]} — tappable option cards; a lone single-select submits on tap, "
+					"multi shows checkboxes and collects any number. An option's `colors` renders as a "
+					"small palette strip. An option's `image` is a photo thumbnail URL (use the `thumb` "
+					"from search_images) — for letting the user pick a hero/section photo; the chosen "
+					"option's image URL comes back in their reply\n"
 					"{kind:'input', label?, placeholder?} — one-line text field; the placeholder is your "
 					"suggested answer, written as one ('Slow flow for beginners'), never an instruction\n"
 					# //// Neoffice — `multiple` is documented here: a model sets a flag it has been
 					# //// shown, and a photo slot without it took one file (see upload_takes_many).
-					"{kind:'upload', label?, multiple?} — image-upload field; the uploaded files' "
-					"URLs arrive in their reply. multiple:true takes a whole batch in one go — their "
-					"own photographs, pictures they like, a gallery; leave it out for ONE picture "
-					"such as the logo. Pair with an actions button, and "
-					"usually alongside a choices card of found images as the 'or upload your own' "
-					"escape hatch\n"
+					"{kind:'upload', label?, multiple?} — upload field for an image or video of their own "
+					"(logo, photo, a background clip), up to 25 MB. Their reply carries each exact file "
+					"URL marked '(uploaded image)' or '(uploaded video)': an image goes in an img, a "
+					"video in a video element (muted autoplay loop playsinline for a background), never "
+					"an img. multiple:true takes a whole batch in one go — their own photographs, "
+					"pictures they like, a gallery; leave it out for ONE file such as the logo. "
+					"Pair with an actions button, and usually alongside a choices card of found "
+					"images as the 'or upload your own' escape hatch\n"
 					"{kind:'note', text} — model-only context: persisted as part of your message "
 					"(you'll see it on replay) but NEVER shown to the user. Put detailed working "
 					"notes here (e.g. the brief behind the card) so the visible card "

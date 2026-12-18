@@ -3,11 +3,11 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from builder.ai import api
 from builder.ai.models import ModelRegistry
-from builder.ai.session import AISession
+from builder.ai.session import AISession, page_home
 from builder.ai.test_llm import OPENROUTER_MODEL as MODEL
 
 # the person who answers the card: a website manager, the role the editor's assistant serves, not Administrator
@@ -25,23 +25,22 @@ def website_manager() -> str:
 	return MANAGER
 
 
-class TestARefusedCard(FrappeTestCase):
+class TestARefusedCard(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		user = website_manager()
-		page = frappe.get_doc({"doctype": "Builder Page", "page_title": "Card test 2636"}).insert()
-		self.session = (
-			frappe.get_doc({"doctype": "Builder AI Session", "session_user": user, "page": page.name})
-			.insert(ignore_permissions=True)
-			.name
-		)
+		page = frappe.get_doc({"doctype": "Builder Page", "page_title": "ZZ Test card 2636"}).insert()
+		# a chat lives at a home (upstream 1.41), no longer on a page
+		session = {"doctype": "Builder AI Session", "session_user": user, "home": page_home(page.name)}
+		self.session = frappe.get_doc(session).insert(ignore_permissions=True).name
 		self.card = AISession.try_append_message(
 			self.session,
 			"assistant",
 			PROPOSAL,
 			message_type="clarification",
 			task_type="agent",
-			metadata={"status": "pending_action", "kind": "home_page", "payload": {"page": page.name}},
+			# the card's kind is the name of the tool that raised it (no pending.KINDS any more)
+			metadata={"status": "pending_action", "kind": "set_home_page", "payload": {"page": page.name}},
 		)
 		frappe.set_user(user)
 

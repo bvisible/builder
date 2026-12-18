@@ -12,25 +12,34 @@ with four differences, all in this module:
   last message: one card per page under her answer, with its links (preview, online, editor) and its state;
 - publishing and reverting a turn work on every page the turn touched.
 
-A conversation keeps the site's home page as its `page` (the agent's sessions are page-scoped), and each message
-the person sends carries `siteChat` (the site) in its metadata: that is how a conversation of the tab is told
-from the editor's, with no field added to the session.
+A conversation lives at the home `site:<profile>` (since upstream 1.41 a session has a HOME, not a page: the editor's
+live at `page:<id>`), one home per site, and each message the person sends carries `siteChat` (the site) in its
+metadata. The agent is upstream's, with a SiteWorkspace in place of its page workspace.
 """
 
 from __future__ import annotations
 
 import json
+from typing import TYPE_CHECKING
 
 import frappe
 from frappe import _
 
 from builder.ai import locks
 from builder.ai.agent.loop import AgentRunner
-from builder.ai.agent.registry import Tool
+from builder.ai.agent.page.workspace import PageWorkspace
+from builder.ai.agent.page_changes import PageChanges
+from builder.ai.agent.registry import Tool, build_default_registry
 from builder.ai.agent.tools import site_scope
-from builder.ai.session import AISession
+from builder.ai.agent.tree import WorkingTree
+from builder.ai.agent.workspace import TurnBlocked
+from builder.ai.session import AISession, home_kind
+from builder.builder.page_versions import get_page_state
 from builder.site_ai.nora import site_changes
 from builder.utils import builder_role_required, require_session_owner
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 MARK = "siteChat"
 # How many conversations of a site the tab offers to reopen.
@@ -98,70 +107,44 @@ def site_title(profile: str | None) -> str:
 
 # ─────────────────────────── conversations ───────────────────────────
 
+SITE_KIND = "site"
+
+
+def site_home(profile: str | None) -> str:
+	"""The home of a site's conversations in the Website space: `site:<profile>`, `site:` for the instance's only site."""
+	return f"{SITE_KIND}:{profile or ''}"
+
+
+def profile_of(home: str | None) -> str | None:
+	"""The site a home belongs to; None for the instance's only site and for a home of another kind."""
+	kind, _separator, name = (home or "").partition(":")
+	return (name or None) if kind == SITE_KIND else None
+
+
+def not_site_homes() -> dict:
+	"""The filter that keeps the tab's conversations out of the editor's lists: the editor neither reopens, lists nor
+	writes into them, or a question asked in the editor lands in the tab's conversation (13.11)."""
+	return {"home": ["not like", f"{SITE_KIND}:%"]}
+
 
 def is_site_session(session_id: str | None) -> bool:
 	if not session_id:
 		return False
-	return bool(
-		frappe.db.exists(
-			AISession.MESSAGE_DOCTYPE,
-			{"session": session_id, "role": "user", "metadata_json": ["like", f'%"{MARK}":%']},
-		)
-	)
+	return home_kind(frappe.db.get_value(AISession.DOCTYPE, session_id, "home") or "") == SITE_KIND
 
 
 def session_site(session_id: str) -> str | None:
-	"""The site a conversation is about, as its latest message from the person says."""
-	meta = frappe.db.get_value(
-		AISession.MESSAGE_DOCTYPE,
-		{"session": session_id, "role": "user", "metadata_json": ["like", f'%"{MARK}":%']},
-		"metadata_json",
-		order_by="creation desc",
-	)
-	return AISession.load_metadata(meta).get(MARK) or None
+	"""The site a conversation is about: the one of its home."""
+	return profile_of(frappe.db.get_value(AISession.DOCTYPE, session_id, "home"))
 
 
-def site_session_names(page: str | None, user: str | None = None) -> list[str]:
-	"""Every conversation of the tab the person holds on `page` (a site's home page, where the tab anchors them)."""
-	if not page:
-		return []
-	sessions = frappe.get_all(
-		AISession.DOCTYPE, filters={"page": page, "session_user": user or frappe.session.user}, pluck="name"
-	)
-	if not sessions:
-		return []
+def site_session_names(profile: str | None, user: str | None = None) -> list[str]:
+	"""Every conversation of the tab the person holds about a site."""
 	return frappe.get_all(
-		AISession.MESSAGE_DOCTYPE,
-		filters={"session": ["in", sessions], "role": "user", "metadata_json": ["like", f'%"{MARK}":%']},
-		pluck="session",
-		distinct=True,
+		AISession.DOCTYPE,
+		filters={"home": site_home(profile), "session_user": user or frappe.session.user},
+		pluck="name",
 	)
-
-
-def not_site_sessions(page: str | None) -> dict:
-	"""The filter that keeps the tab's conversations of `page` out of the editor's chat: the editor neither reopens,
-	lists nor writes into them, or a question asked in the editor lands in the tab's conversation (13.11)."""
-	names = site_session_names(page)
-	return {"name": ["not in", names]} if names else {}
-
-
-def editor_sessions_on_page(page: str | None) -> dict:
-	"""The filters of the person's editor conversations on `page`: upstream's AISession.on_page (since 1.40 a
-	conversation is on every page it changed, not only the one it started on), without the tab's conversations,
-	found by their mark among all of them rather than by their page (see not_site_sessions)."""
-	filters = AISession.on_page(page)
-	names = [name for name in filters["name"][1] if name]
-	if names:
-		marked = set(
-			frappe.get_all(
-				AISession.MESSAGE_DOCTYPE,
-				filters={"session": ["in", names], "role": "user", "metadata_json": ["like", f'%"{MARK}":%']},
-				pluck="session",
-				distinct=True,
-			)
-		)
-		filters["name"] = ["in", [name for name in names if name not in marked] or [""]]
-	return filters
 
 
 def editor_session(session_id: str | None) -> str | None:
@@ -169,27 +152,22 @@ def editor_session(session_id: str | None) -> str | None:
 	return None if is_site_session(session_id) else session_id
 
 
-def site_sessions(page: str | None) -> list[dict]:
-	"""The reader's conversations of the tab about the site whose home is `page`, the latest first."""
-	if not page:
-		return []
+def site_sessions(profile: str | None) -> list[dict]:
+	"""The reader's conversations of the tab about a site, the latest first. One of them is a conversation once
+	the person has written in it."""
 	sessions = frappe.get_all(
 		AISession.DOCTYPE,
-		filters={"page": page, "session_user": frappe.session.user, "status": "Active"},
+		filters={"home": site_home(profile), "session_user": frappe.session.user, "status": "Active"},
 		fields=["name", "title", "last_interaction_on"],
 		order_by="last_interaction_on desc",
 		limit=SESSION_LIMIT * 3,
 	)
 	if not sessions:
 		return []
-	marked = set(
+	talked = set(
 		frappe.get_all(
 			AISession.MESSAGE_DOCTYPE,
-			filters={
-				"session": ["in", [s.name for s in sessions]],
-				"role": "user",
-				"metadata_json": ["like", f'%"{MARK}":%'],
-			},
+			filters={"session": ["in", [s.name for s in sessions]], "role": "user"},
 			pluck="session",
 			distinct=True,
 		)
@@ -197,7 +175,7 @@ def site_sessions(page: str | None) -> list[dict]:
 	return [
 		{"name": s.name, "title": s.title or "", "when": str(s.last_interaction_on or "")}
 		for s in sessions
-		if s.name in marked
+		if s.name in talked
 	][:SESSION_LIMIT]
 
 
@@ -224,7 +202,7 @@ def open_chat(website_profile: str | None = None, session_id: str | None = None)
 	sites = readable_sites()
 	profile = chosen_site(website_profile, sites)
 	page = site_home_page(profile)
-	sessions = site_sessions(page)
+	sessions = site_sessions(profile)
 	names = [s["name"] for s in sessions]
 	current = session_id if session_id in names else (names[0] if names else None)
 	return {
@@ -366,8 +344,8 @@ def send(
 	if turn_running(session_id):
 		return {"status": "busy", "message": _("Nora is still working on your last message.")}
 
-	page = frappe.db.get_value(AISession.DOCTYPE, session_id, "page") if session_id else None
-	page = page or site_creation_page(profile)["page_id"]
+	# the page the turn starts on: the site's home page, made when the site has none
+	page = site_creation_page(profile)["page_id"]
 	model = ModelRegistry.get_default("openrouter")
 	# Fails fast on a missing key; the job resolves its own copy so the key never sits in the queue.
 	resolve_api_key(model)
@@ -376,8 +354,8 @@ def send(
 	attached.save()
 
 	if not session_id:
-		session_id = AISession.create({"page": page}, model).name
-	session = AISession.get(session_id, page_id=page)
+		session_id = AISession.create({"home": site_home(profile)}, model).name
+	session = AISession.get(session_id)
 	meta: dict = {MARK: profile or ""}
 	if display_text:
 		meta["displayText"] = display_text.strip()[:300]
@@ -397,7 +375,8 @@ def send(
 		prompt=prompt,
 		model=model,
 		user=frappe.session.user,
-		page_id=page,
+		home=site_home(profile),
+		workspace_args={"page_id": page},
 		session_id=session_id,
 		profile=profile,
 		images=attached.payload(),
@@ -406,17 +385,37 @@ def send(
 	return {"status": "accepted", "session_id": session_id, "page": page}
 
 
-def run_site_job(prompt: str, model: str, profile: str | None = None, **kwargs):
+def run_site_job(
+	prompt: str,
+	model: str,
+	profile: str | None = None,
+	*,
+	home: str | None = None,
+	screen_context: dict | None = None,
+	workspace_args: dict | None = None,
+	**kwargs,
+):
 	from builder.ai import llm
+	from builder.site_ai.nora.api import site_home_page
 
 	# a worker starts in the site's config language: what the turn writes for the person is said in theirs
 	frappe.set_user_lang(frappe.session.user)
 	kwargs.pop("api_key", None)
+	# the editor's panel state: the tab has no canvas
+	kwargs.pop("canvas_theme", None)
 	# a turn queued before upstream 1.40 carries its one image by the runner's old names; it now takes a list
 	if image := kwargs.pop("image_url", None):
 		kwargs["images"] = [{"data": image, "url": kwargs.get("image_file_url") or ""}]
 	kwargs.pop("image_file_url", None)
-	SiteChatRunner(prompt, model, llm.resolve_api_key(model), profile=profile, **kwargs).run()
+	args = dict(workspace_args or {})
+	# a turn queued before 1.41 names its page itself
+	if page_id := kwargs.pop("page_id", None):
+		args.setdefault("page_id", page_id)
+	profile = profile if profile is not None else profile_of(home)
+	# a resumed turn names none: it goes on from the site's home page
+	args.setdefault("page_id", site_home_page(profile))
+	workspace = SiteWorkspace(home or site_home(profile), screen_context=screen_context, profile=profile, **args)
+	SiteChatRunner(prompt, model, llm.resolve_api_key(model), workspace=workspace, **kwargs).run()
 
 
 def resume_job(session_id: str):
@@ -483,76 +482,103 @@ def revert(session_id: str, message_id: str) -> dict:
 	return {"messages": with_live_states(session.get_messages()), "reverted": sorted(snapshots)}
 
 
-# ─────────────────────────── the runner ───────────────────────────
+# ─────────────────────────── the workspace and the runner ───────────────────────────
 
 
-class SiteChatRunner(AgentRunner):
-	"""The editor's agent, talking about a whole site: see the module's docstring."""
+class SiteWorkspace(PageWorkspace):
+	"""The page workspace of a conversation about a whole site: see the module's docstring.
 
-	def __init__(self, prompt: str, model: str, api_key: str, *, profile: str | None = None, **kwargs):
-		super().__init__(prompt, model, api_key, **kwargs)
-		# The conversation, never the page: an editor open on the site's home must not apply this turn's edits.
-		self.channel = self.session_id
-		self.site_profile = profile
+	It works on one page at a time, as upstream's does, and `open_page` moves it to another page of the site. What it
+	keeps per page (the lock, the page's state when the turn first opened it, its revert snapshot) it keeps for every
+	page the turn opened, so « go back » restores them all and the cards under the answer tell what each one became."""
+
+	# no canvas and no selected block: the person talks from the Website space
+	screen_keys = ()
+
+	def __init__(
+		self,
+		home: str,
+		screen_context: dict | None = None,
+		profile: str | None = None,
+		page_id: str | None = None,
+		next_builds: list[dict] | None = None,
+		attached_blocks: list[dict] | None = None,
+	):
+		super().__init__(
+			home, screen_context, page_id=page_id, next_builds=next_builds, attached_blocks=attached_blocks
+		)
+		# The page the conversation starts on is « open » (the context tells it as the open page); the turn's events
+		# go to the conversation, never to an editor open on that page (event_channel, emit_to_canvas).
+		self.open_page_id = self.page_id
+		self.build_page = None
+		self.page_changes = PageChanges(
+			frappe.db.get_value("Builder Page", self.page_id, "project_folder") if self.page_id else ""
+		)
+		self.site_profile = profile if profile is not None else profile_of(home)
 		self.site_started = frappe.utils.now_datetime()
 		# page -> its blocks when this turn first opened it, and its revert snapshot
 		self.site_before: dict[str, str] = {}
 		self.site_snapshots: dict[str, str] = {}
-		self.registry.register(OPEN_PAGE)
-		self.system_prompt += site_chat_prompt(profile, self.page_id)
+		self.held_locks: list[tuple[str, str]] = []
 
-	def load_page(self, page_id: str) -> str:
-		"""As the editor's runner, plus: a page opened again in the same turn keeps its lock, its first state
-		and its first snapshot (a second snapshot would make « go back » stop half way)."""
+	@property
+	def off_screen(self) -> bool:
+		return False
+
+	def event_channel(self, session_id: str | None) -> str:
+		"""The conversation, never the page: an editor open on the site's home must not apply this turn's edits."""
+		return session_id or self.home
+
+	def emit_to_canvas(self, turn: ToolContext, suffix: str, **kwargs) -> None:
+		turn.events.emit(suffix, page_id=self.page_id, **kwargs)
+
+	def open_working_page(self, turn: ToolContext) -> None:
+		"""As the editor's, plus: a page opened again in the same turn keeps its lock, its first state and its first
+		snapshot (a second snapshot would make « go back » stop half way)."""
 		from builder.ai import page_writer
-		from builder.ai.agent.tree import WorkingTree
-		from builder.ai.snapshots import capture_page_state
 
-		key = locks.page_key(page_id)
+		if not self.page_id:
+			return
+		key = locks.page_key(self.page_id)
 		if not any(held == key for held, _token in self.held_locks):
-			token = locks.acquire(key, locks.PAGE_LOCK_TTL)
+			token = locks.acquire(key, turn.effort.lock_ttl)
 			if token is None:
-				return f"FAILED: page {page_id} is being edited by another AI task right now. Try again in a moment."
+				raise TurnBlocked("Another AI request is still working on this page. Try again in a moment.")
 			self.held_locks.append((key, token))
 			self.heartbeat.watch(key, token, locks.PAGE_LOCK_TTL)
-		root, base = page_writer.load_page_draft(page_id)
+		root, base = page_writer.load_page_draft(self.page_id)
 		self.tree = WorkingTree(root, base=base)
-		if page_id not in self.site_before:
-			draft, published = frappe.db.get_value("Builder Page", page_id, ["draft_blocks", "blocks"]) or (
+		if self.page_id not in self.site_before:
+			draft, published = frappe.db.get_value("Builder Page", self.page_id, ["draft_blocks", "blocks"]) or (
 				None,
 				None,
 			)
-			self.site_before[page_id] = draft or published or ""
-		if page_id in self.site_snapshots:
-			self.pending_state, self.revert_snapshot = None, self.site_snapshots[page_id]
+			self.site_before[self.page_id] = draft or published or ""
+		if self.page_id in self.site_snapshots:
+			self.pre_turn_state, self.revert_snapshot = None, self.site_snapshots[self.page_id]
 		else:
-			self.pending_state, self.revert_snapshot = capture_page_state(page_id), None
-		return ""
+			self.pre_turn_state, self.revert_snapshot = get_page_state(self.page_id), None
 
-	def switch_page(self, page_id: str) -> str:
+	def switch_page(self, turn: ToolContext, page_id: str) -> str:
 		"""Make `page_id` the page the block tools edit. Returns "" or a FAILED reason, the open page unchanged."""
 		if page_id == self.page_id and self.tree is not None:
 			return ""
-		previous = (self.page_id, self.tree, self.pending_state, self.revert_snapshot)
+		previous = (self.page_id, self.tree, self.pre_turn_state, self.revert_snapshot)
 		if self.page_id and self.revert_snapshot:
 			self.site_snapshots.setdefault(self.page_id, self.revert_snapshot)
 		self.page_id = page_id
-		failed = self.load_page(page_id)
-		if failed:
-			self.page_id, self.tree, self.pending_state, self.revert_snapshot = previous
-		return failed
-
-	def run_turn(self, started: float):
-		if self.site_profile:
-			# the site of the turn, for a page shared by every site (site_scope.current_profile)
-			frappe.local.website_profile = self.site_profile
 		try:
-			super().run_turn(started)
-		finally:
-			try:
-				self.attach_site_changes()
-			except Exception:
-				frappe.log_error("Site conversation: changes not attached", frappe.get_traceback())
+			self.open_working_page(turn)
+		except TurnBlocked:
+			self.page_id, self.tree, self.pre_turn_state, self.revert_snapshot = previous
+			return f"FAILED: page {page_id} is being edited by another AI task right now. Try again in a moment."
+		return ""
+
+	def close(self, turn: AgentRunner) -> None:
+		for held in self.held_locks:
+			locks.release(*held)
+		self.held_locks = []
+		super().close(turn)
 
 	# --- what the turn changed ------------------------------------------------
 
@@ -596,17 +622,17 @@ class SiteChatRunner(AgentRunner):
 				kinds.append(kind)
 		return kinds
 
-	def attach_site_changes(self) -> None:
+	def attach_site_changes(self, turn: AgentRunner) -> None:
 		"""Store the cards on the turn's last message, with each page's snapshot for « go back », and tell the tab.
 		Runs before the job commits, so the « complete » event already finds them."""
 		if self.page_id and self.revert_snapshot:
 			self.site_snapshots.setdefault(self.page_id, self.revert_snapshot)
 		cards = self.site_changes()
-		if not cards or not self.session_id:
+		if not cards or not turn.session_id:
 			return
 		row = frappe.db.get_value(
 			AISession.MESSAGE_DOCTYPE,
-			{"session": self.session_id, "role": "assistant", "creation": [">=", self.site_started]},
+			{"session": turn.session_id, "role": "assistant", "creation": [">=", self.site_started]},
 			["name", "metadata_json"],
 			order_by="creation desc",
 			as_dict=True,
@@ -624,7 +650,30 @@ class SiteChatRunner(AgentRunner):
 			json.dumps(meta, separators=(",", ":"), default=str),
 			update_modified=False,
 		)
-		self.emit("changes", message_id=row.name, changes=cards, after_commit=True)
+		turn.events.emit("changes", message_id=row.name, changes=cards, after_commit=True)
+
+
+class SiteChatRunner(AgentRunner):
+	"""The editor's agent, talking about a whole site: the workspace above, `open_page`, and the cards that tell what the
+	turn changed."""
+
+	def __init__(self, prompt: str, model: str, api_key: str, *, workspace: SiteWorkspace, tools=None, **kwargs):
+		registry = tools or build_default_registry()
+		registry.register(OPEN_PAGE)
+		super().__init__(prompt, model, api_key, workspace=workspace, tools=registry, **kwargs)
+		self.system_prompt += site_chat_prompt(workspace.site_profile, workspace.page_id)
+
+	def run_turn(self, started: float):
+		if self.workspace.site_profile:
+			# the site of the turn, for a page shared by every site (site_scope.current_profile)
+			frappe.local.website_profile = self.workspace.site_profile
+		try:
+			super().run_turn(started)
+		finally:
+			try:
+				self.workspace.attach_site_changes(self)
+			except Exception:
+				frappe.log_error("Site conversation: changes not attached", frappe.get_traceback())
 
 
 def changed_since(doctype: str, since) -> bool:
@@ -670,14 +719,13 @@ def pages_line(profile: str | None) -> str:
 
 
 def run_open_page(ctx, args: dict) -> str:
-	# //// Neoffice — render_page_context: upstream 1.38's page context in markup, which replaced render_skeleton_context
-	from builder.ai.agent.loop import render_page_context
+	from builder.ai.agent.page.context import render_page_context
 	from builder.ai.agent.tools import site_scope
 	from builder.ai.agent.tools.query import resolve_page_reference
 
 	page_id, why = resolve_page_reference(str((args or {}).get("page") or ""), ctx)
 	if not page_id:
-		return f"FAILED: {why}. The pages of this site: {pages_line(getattr(ctx, 'site_profile', None))}"
+		return f"FAILED: {why}. The pages of this site: {pages_line(getattr(ctx.workspace, 'site_profile', None))}"
 	if owner := site_scope.other_site_of(page_id, ctx):
 		return f"FAILED: that page belongs to another site ({owner}). This conversation works on its own site only."
 	title, route, template = frappe.db.get_value(
@@ -687,10 +735,11 @@ def run_open_page(ctx, args: dict) -> str:
 		return "FAILED: that page is a template, not a page of the site."
 	if not frappe.has_permission("Builder Page", "write", page_id, user=ctx.user):
 		return "FAILED: the person you work for may not change that page."
-	failed = ctx.switch_page(page_id)
+	failed = ctx.workspace.switch_page(ctx, page_id)
 	if failed:
 		return failed
-	outline = render_page_context(ctx.tree.root) if ctx.tree and ctx.tree.root else "(the page is empty)"
+	tree = ctx.workspace.tree
+	outline = render_page_context(tree.root) if tree and tree.root else "(the page is empty)"
 	return (
 		f'OPEN: "{title or page_id}" ({site_changes.visitor_route(route)}) is now the page your block, script and '
 		f"page tools work on. Its outline:\n{outline}"
@@ -701,6 +750,9 @@ OPEN_PAGE = Tool(
 	name="open_page",
 	side="server",
 	handler=run_open_page,
+	label=("Opening a page of the site", "Opened a page of the site"),
+	# it moves the turn to another page and writes nothing: no work the reply may claim
+	reads_only=True,
 	description=(
 		"Move to another page of THIS site: its title, its route or its id. From then on read_page, edit_page, "
 		"the script tools and set_page_settings work on that page, until you open another. Call it "

@@ -14,13 +14,18 @@ The user then reads submissions in Desk at /app/<doctype>.
 """
 
 import re
+from typing import TYPE_CHECKING
 
 import frappe
 from frappe.model import child_table_fields, default_fields
 
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.registry import Tool
 from builder.ai.agent.selectors import walk_blocks  # //// Neoffice — see page_has_no_form
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 # Fieldtypes a public form can safely write. Anything else (Link, Table, Attach…)
 # is coerced to Data. Select is deliberately EXCLUDED: an HTML <select> submits its
@@ -145,7 +150,9 @@ NO_FORM_ON_PAGE = (
 def page_has_no_form(ctx) -> bool:
 	"""True when the working tree of the turn is known and holds nothing a visitor could type in. A block that
 	is an instance of a component is not looked into: the form may live inside it."""
-	root = ctx.page_root() if hasattr(ctx, "page_root") else None
+	# //// Neoffice — upstream 1.40 moved the working tree from the runner to the turn's workspace (ctx.workspace.tree)
+	tree = getattr(getattr(ctx, "workspace", None), "tree", None)
+	root = tree.root if tree else None
 	if not isinstance(root, dict):
 		return False
 	for block, _ in walk_blocks(root):
@@ -168,10 +175,10 @@ def missing_create_permission(doctype: str) -> str | None:
 	return None
 
 
-def request_connect_form(ctx, args: dict) -> str | None:
+def request_connect_form(ctx: "ToolContext", args: dict) -> str | PendingAction:
 	"""Validate the proposal and raise the confirm card. Nothing is created until
 	the user approves (see pending.apply_connect_form)."""
-	if not getattr(ctx, "page_id", None):
+	if not ctx.workspace.page_id:
 		return "DECLINED: no page is open — build the form's page first."
 	# //// Neoffice — a contact form is the site's include, never a connected DocType (2026-10-19)
 	if looks_like_contact_form(args.get("fields")):
@@ -181,7 +188,7 @@ def request_connect_form(ctx, args: dict) -> str | None:
 		return NO_FORM_ON_PAGE
 	# A form here is already wired — very likely a "where do submissions go?" ask.
 	# Answer with the existing DocType; don't create a duplicate (unless forced).
-	if not args.get("force_new") and (connected := connected_submission_doctype(ctx.page_id)):
+	if not args.get("force_new") and (connected := connected_submission_doctype(ctx.workspace.page_id)):
 		return (
 			f"ALREADY CONNECTED: a form on this page saves to the '{connected}' DocType — its "
 			f"submissions are in Desk at /app/{desk_slug(connected)}. Do NOT create a new doctype; "
@@ -210,11 +217,10 @@ def request_connect_form(ctx, args: dict) -> str | None:
 	payload = {
 		"doctype_name": doctype,
 		"fields": [normalize_field(f) for f in fields],
-		"page_id": ctx.page_id,
+		"page_id": ctx.workspace.page_id,
 		"form_selector": selector,
 	}
-	pending.request_confirmation(ctx, "connect_form", summary, payload)
-	return None
+	return PendingAction(summary, payload)
 
 
 def normalize_field(f: dict) -> dict:
@@ -242,6 +248,7 @@ def desk_slug(doctype: str) -> str:
 
 connect_form_tool = Tool(
 	name="connect_form",
+	label=("Connecting the form", "Connected the form"),
 	skill="forms-and-data",
 	side="terminal",
 	description=(
@@ -294,7 +301,8 @@ connect_form_tool = Tool(
 		},
 		"required": ["doctype_name", "fields", "form_selector"],
 	},
-	handler=request_connect_form,
+	handler=pending.apply_connect_form,
+	needs_approval=request_connect_form,
 	available=pending.can_create_doctypes,
 )
 

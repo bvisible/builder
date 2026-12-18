@@ -26,6 +26,7 @@ builder.builder.patches.seed_new_ai_models
 builder.builder.patches.upgrade_ai_models
 builder.builder.patches.delete_empty_ai_sessions
 builder.builder.patches.adopt_discovered_ai_models
+builder.builder.patches.move_ai_sessions_to_homes
 execute:frappe.call("builder.builder_analytics.enqueue_web_page_view_ingesion")
 execute:frappe.call("builder.builder_analytics.setup_duckdb_table")
 # //// Neoffice — our patches, appended after upstream's list so a merge keeps both sides.
@@ -53,3 +54,4 @@ builder.builder.patches.connected_forms_speak_the_page_language # //// Neoffice 
 builder.builder.patches.turn_on_the_neoffice_editor_extension # //// Neoffice — our editor extension (builder_plugins) ships off, as upstream makes every app plugin: the update turns it on (2026-12-11)
 builder.builder.patches.move_flat_menus_into_site_menus # //// Neoffice — every site's flat header and footer lists become its menus now, not on the first open of the editor (2026-12-17)
 builder.builder.patches.align_pages_to_the_site_grid # //// Neoffice — the pages written before the site grid sit on it, so their text starts where the header's does (2026-12-17)
+builder.builder.patches.move_site_chats_to_site_homes # //// Neoffice — the Website tab's conversations get the home site:<profile>, apart from the editor's page:<id> (2026-12-18)

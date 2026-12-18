@@ -74,6 +74,7 @@ def get_boot() -> dict:
 	from builder.site_ai.editor_extension import is_on as editor_extension_on
 
 	return {
+		"system_timezone": frappe.utils.get_system_timezone(),
 		# Frappe Cloud v2 signs the first user in without one, and onboarding asks for it
 		"is_password_needed": is_password_needed(),
 		"translated_messages": messages,

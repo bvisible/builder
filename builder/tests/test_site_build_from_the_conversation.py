@@ -164,7 +164,7 @@ class TestTheLanguageOfTheSite(unittest.TestCase):
 		self.assertIsNone(self.ask({"language": "en", "scope": "pages"}))
 
 	def test_the_build_waits_for_the_answer(self):
-		ctx = SimpleNamespace(session_id=None, page_id=None)
+		ctx = SimpleNamespace(session_id=None, workspace=SimpleNamespace(page_id=None))
 		args = {
 			"site_name": "Test",
 			"activity": "an electrician",
@@ -217,7 +217,7 @@ class TestTheCallTheRecapWasMadeFrom(unittest.TestCase):
 
 	def run_calls(self, *calls):
 		recap = iter([False] + [True] * len(calls))
-		ctx = SimpleNamespace(session_id="a-session", page_id=None)
+		ctx = SimpleNamespace(session_id="a-session", workspace=SimpleNamespace(page_id=None))
 		with (
 			patch.object(tools.frappe, "cache", FakeCache()),
 			patch.object(tools, "recap_was_presented", side_effect=lambda session: next(recap)),

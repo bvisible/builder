@@ -1994,7 +1994,7 @@ def _progress(ctx, job_id: str, message: str, progress: int, extra: dict | None 
     from builder.api import _update_generation_status
 
     try:
-        ctx.emit("progress", message=message)
+        ctx.events.emit("progress", message=message)
     except Exception:
         pass
     _update_generation_status(job_id, {"status": "running", "progress": progress, "current_step": message, **(extra or {})})
@@ -2720,7 +2720,7 @@ def build_site(ctx, spec: dict) -> str:
         return "FAILED: site_name and activity are required."
     site_type = spec.get("site_type") if spec.get("site_type") in SECTION_PLANS or spec.get("site_type") in ("vitrine", "vitrine_user", "ecommerce", "ecommerce_search", "saas", "blog", "portfolio", "one_page") else "vitrine"
     pages = normalise_pages(spec.get("pages") or [], site_type)
-    profile = (spec.get("website_profile") or "").strip() or page_profile(ctx.page_id)
+    profile = (spec.get("website_profile") or "").strip() or page_profile(ctx.workspace.page_id)
     if profile and not frappe.db.exists("Website Profile", profile):
         return f"FAILED: unknown website_profile '{profile}'."
     # //// Neoffice — whose business the site is, asked once and kept (business_to_ask): read before anything that shows the instance's data
@@ -2797,7 +2797,7 @@ def build_site(ctx, spec: dict) -> str:
 
     # 1. the site's existing pages
     classes = classify_existing_pages(profile)
-    host_page = ctx.page_id if ctx.page_id and frappe.db.exists("Builder Page", ctx.page_id) else None
+    host_page = ctx.workspace.page_id if ctx.workspace.page_id and frappe.db.exists("Builder Page", ctx.workspace.page_id) else None
     host_is_blank = False
     if host_page:
         blocks_raw = frappe.db.get_value("Builder Page", host_page, "draft_blocks") or frappe.db.get_value("Builder Page", host_page, "blocks")
@@ -2844,7 +2844,8 @@ def build_site(ctx, spec: dict) -> str:
     if to_delete:
         from builder.site_ai.nora.site_delete import keep_the_conversations
 
-        kept_chats = keep_the_conversations(list(to_delete))
+        # no site: the tab's own conversation (home site:<profile>) is the one running this rebuild, it stays
+        kept_chats = keep_the_conversations("", list(to_delete))
         if kept_chats:
             ai_log("info", "Conversations of the replaced pages kept", conversations=kept_chats)
     for name in to_delete:
@@ -3144,7 +3145,7 @@ def build_site(ctx, spec: dict) -> str:
         # said where the user looks (a silent fallback hid a wrong model for weeks,
         # neoffice-maintenance #274)
         _update_generation_status(job_id, {"warning": _("The design brief failed; the site uses default styling.")})
-        ctx.emit("progress", message=_("The design brief failed; the site uses default styling."))
+        ctx.events.emit("progress", message=_("The design brief failed; the site uses default styling."))
         brief = get_default_brief(theme="modern", primary_color=primary, secondary_color=secondary)
     primary = primary or getattr(brief, "primary_color", None)
     secondary = secondary or getattr(brief, "secondary_color", None)
@@ -3228,7 +3229,7 @@ def build_site(ctx, spec: dict) -> str:
     except Exception as e:
         ai_log("warning", "Chrome from brief failed", error=str(e)[:200])
     try:
-        ctx.emit("refetch", resources=["variables"], after_commit=True)
+        ctx.events.emit("refetch", resources=["variables"], after_commit=True)
     except Exception:
         pass
 
@@ -4120,7 +4121,7 @@ def build_site(ctx, spec: dict) -> str:
                 # _write_page has committed: an after_commit emit would wait for the
                 # NEXT commit, i.e. the next page four minutes later (seen on the third
                 # complete run, canvas blank until then)
-                ctx.emit("refetch", resources=["page", "page_data", "canvas"], after_commit=False)
+                ctx.events.emit("refetch", resources=["page", "page_data", "canvas"], after_commit=False)
             except Exception:
                 pass
 

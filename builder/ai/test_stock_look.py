@@ -1,11 +1,13 @@
+from types import SimpleNamespace
+
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from builder.ai.agent.tools.conversation import run_present_ui
 from builder.ai.agent.tools.settings import set_design_token
 from builder.ai.session import AISession
 from builder.ai.skills import Skills
-from builder.ai.stock_look import REFLEX_FACES, TIRED_FACES, FontDraw, is_cream
+from builder.ai.stock_look import REFLEX_FACES, TIRED_FACES, CompositionDraw, FontDraw, is_cream
 
 
 class Ctx:
@@ -13,7 +15,7 @@ class Ctx:
 		self.stock_grounds = set()
 
 
-class TestCreamGround(FrappeTestCase):
+class TestCreamGround(IntegrationTestCase):
 	def test_tells_the_stock_cream_from_other_light_grounds(self):
 		for cream in ("#F4F0E8", "#F1E9DB", "#F3F0E6", "#f5efe6", "#E9D8C1"):
 			self.assertTrue(is_cream(cream), cream)
@@ -42,17 +44,12 @@ class TestCreamGround(FrappeTestCase):
 class CardCtx(Ctx):
 	def __init__(self):
 		super().__init__()
-		self.session_id = AISession.create({"page": None})._doc.name
+		self.session_id = AISession.create({"home": "dashboard"})._doc.name
 		self.web_sources = []
-
-	def timeline(self):
-		return []
-
-	def emit(self, *args, **kwargs):
-		pass
+		self.events = SimpleNamespace(timeline=[], emit=lambda *args, **kwargs: None)
 
 
-class TestCreamTiles(FrappeTestCase):
+class TestCreamTiles(IntegrationTestCase):
 	def test_a_card_with_a_cream_tile_is_turned_back_once_then_shown(self):
 		ctx = CardCtx()
 		options = [
@@ -67,7 +64,7 @@ class TestCreamTiles(FrappeTestCase):
 		self.assertIsNone(run_present_ui(ctx, args))
 
 
-class TestFontDraw(FrappeTestCase):
+class TestFontDraw(UnitTestCase):
 	def test_a_chat_draws_the_same_faces_every_turn(self):
 		first, again, other = (
 			FontDraw("chat-a").sample(),
@@ -91,4 +88,11 @@ class TestFontDraw(FrappeTestCase):
 
 		self.assertIn(", ".join(FontDraw("chat-a").sample()), guide)
 		self.assertIn("in any of their cuts: Fraunces, Instrument Serif", guide)
+		self.assertIn(CompositionDraw("chat-a").sentence(), guide)
 		self.assertNotIn("{{", guide)
+
+	def test_a_chat_draws_the_same_hero_and_motion_every_turn(self):
+		first, again, other = (CompositionDraw(seed).sentence() for seed in ("chat-a", "chat-a", "chat-c"))
+
+		self.assertEqual(first, again)
+		self.assertNotEqual(first, other)

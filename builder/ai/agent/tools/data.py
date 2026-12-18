@@ -14,13 +14,19 @@ import json
 import logging
 import re
 import traceback
+from typing import TYPE_CHECKING
 
 import frappe
 from frappe.utils.safe_exec import SERVER_SCRIPT_FILE_PREFIX
 
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 from builder.ai.agent.registry import Tool
 from builder.ai.agent.tools.scripts import LIVE_NOTE
+from builder.ai.public_files import publish_attachments
+
+if TYPE_CHECKING:
+	from builder.ai.agent.registry import ToolContext
 
 # //// Neoffice — which site the agent's reads belong to (neoffice-maintenance#474)
 from builder.ai.agent.tools import site_scope
@@ -34,7 +40,7 @@ STRUCTURAL_FIELDTYPES = {"Section Break", "Column Break", "Tab Break", "HTML"}
 # --- reads (server, auto) -----------------------------------------------
 
 
-def list_doctypes(ctx, args: dict) -> str:
+def list_doctypes(ctx: "ToolContext", args: dict) -> str:
 	filters: dict = {"istable": 0}
 	if args.get("module"):
 		filters["module"] = args["module"]
@@ -53,7 +59,7 @@ def list_doctypes(ctx, args: dict) -> str:
 	return json.dumps([dict(r) for r in rows])
 
 
-def get_doctype_schema(ctx, args: dict) -> str:
+def get_doctype_schema(ctx: "ToolContext", args: dict) -> str:
 	dt = (args.get("doctype") or "").strip()
 	if not dt or not frappe.db.exists("DocType", dt):
 		return json.dumps({"error": f"DocType '{dt}' not found"})
@@ -66,7 +72,7 @@ def get_doctype_schema(ctx, args: dict) -> str:
 	return json.dumps({"doctype": dt, "fields": fields})
 
 
-def query_records(ctx, args: dict) -> str:
+def query_records(ctx: "ToolContext", args: dict) -> str:
 	dt = (args.get("doctype") or "").strip()
 	if not dt or not frappe.db.exists("DocType", dt):
 		return json.dumps({"error": f"DocType '{dt}' not found"})
@@ -103,7 +109,7 @@ def query_records(ctx, args: dict) -> str:
 	)
 
 
-def get_document(ctx, args: dict) -> str:
+def get_document(ctx: "ToolContext", args: dict) -> str:
 	"""Read one document's current field values — including SINGLE settings doctypes
 	(Website Settings, Builder Settings) where no name is needed. The generic reader:
 	answer 'what is X' about any setting/record with this instead of a getter-per-field."""
@@ -307,11 +313,18 @@ class DataScriptTrial:
 		page = frappe.get_doc("Builder Page", page_id)
 		page.page_data_script = self.script
 		frappe.db.savepoint(self.SAVEPOINT)
+		# asked as the editor's canvas asks (BuilderPage.get_page_data), apps give the page sample
+		# data: a collection's post page gets its newest entry, not "No entry at this address"
+		method = frappe.form_dict.pop("method", None)
+		frappe.form_dict.method = "get_page_data"
 		try:
 			page._get_page_data()
 		except Exception as error:
 			return error
 		finally:
+			frappe.form_dict.pop("method", None)
+			if method is not None:
+				frappe.form_dict.method = method
 			frappe.db.rollback(save_point=self.SAVEPOINT)
 		return None
 
@@ -331,13 +344,36 @@ class DataScriptTrial:
 		)
 
 
-def write_page_data_script(ctx, args: dict) -> str:
-	"""Save the server-side Python that populates `data` for the current page (e.g.
+def write_page_data_script(ctx: "ToolContext", args: dict) -> str:
+	"""Save the server-side Python that populates `data` for a page (e.g.
 	`data.events = frappe.db.get_all("Event", ...)`). Runs sandboxed at render time;
-	bind blocks/repeaters to the keys it sets."""
-	if not ctx.page_id:
-		return "No page in context to attach a data script to."
+	bind blocks/repeaters to the keys it sets. Another page's script waits for the user's OK."""
+	from builder.ai.agent.tools.settings import emit_refetch, hold_page_fields, settings_page
+
+	page_id, why = settings_page(ctx, args)
+	if not page_id:
+		return why
 	script = args.get("script") or ""
+	if problem := data_script_problem(script):
+		return problem
+	if page_id != ctx.workspace.page_id:
+		# its attachments publish on the user's OK, with the script
+		if (trial := DataScriptTrial(page_id, script)).blocks_save:
+			return trial_failure(trial, script)
+		return hold_page_fields(ctx, page_id, {"page_data_script": script}) + trial.warning()
+	# an attachment's address in the data (an image a binding shows) must be one guests can fetch
+	script = publish_attachments(script)
+	trial = DataScriptTrial(page_id, script)
+	if trial.blocks_save:
+		return trial_failure(trial, script)
+	ctx.workspace.ensure_revert_snapshot()
+	frappe.db.set_value("Builder Page", page_id, "page_data_script", script)
+	emit_refetch(ctx, "page_data")
+	return f"Saved the page data script (runs server-side to populate `data`).{LIVE_NOTE}{trial.warning()}"
+
+
+def data_script_problem(script: str) -> str | None:
+	"""Why a data script would fail at render, or None."""
 	if any(token in script for token in DATA_SCRIPT_FORBIDDEN):
 		return (
 			"FAILED: a page data script only READS data into `data` for bindings — it runs on "
@@ -366,23 +402,20 @@ def write_page_data_script(ctx, args: dict) -> str:
 			f"{', '.join(missing)} don't exist, so the page would fail to render. Use "
 			f"{PORTABLE_HINT}."
 		)
-	trial = DataScriptTrial(ctx.page_id, script)
-	if trial.blocks_save:
-		return (
-			"FAILED: a test run of this data script raised the error below. Nothing was saved, so "
-			f"the page keeps its previous script.\n{ScriptError(trial.error, script)}"
-		)
-	frappe.db.set_value("Builder Page", ctx.page_id, "page_data_script", script)
-	from builder.ai.agent.tools.settings import emit_refetch
+	return None
 
-	emit_refetch(ctx, "page_data")
-	return f"Saved the page data script (runs server-side to populate `data`).{LIVE_NOTE}{trial.warning()}"
+
+def trial_failure(trial: "DataScriptTrial", script: str) -> str:
+	return (
+		"FAILED: a test run of this data script raised the error below. Nothing was saved, so "
+		f"the page keeps its previous script.\n{ScriptError(trial.error, script)}"
+	)
 
 
 # --- writes (terminal, confirm-gated) -----------------------------------
 
 
-def request_create_doctype(ctx, args: dict) -> str | None:
+def request_create_doctype(ctx: "ToolContext", args: dict) -> str | PendingAction:
 	"""Returning a string DECLINES the proposal (no confirm card) and feeds the
 	reason back to the model — e.g. proposing 'Event', a built-in Frappe doctype."""
 	name = (args.get("name") or "").strip()
@@ -398,11 +431,10 @@ def request_create_doctype(ctx, args: dict) -> str | None:
 	if not pending.can_create_doctypes():
 		return pending.not_permitted("create DocTypes")
 	summary = f"Create a new DocType '{name}' with {len(fields)} field(s)?"
-	pending.request_confirmation(ctx, "create_doctype", summary, {"name": name, "fields": fields})
-	return None
+	return PendingAction(summary, {"name": name, "fields": fields})
 
 
-def request_seed_sample_data(ctx, args: dict) -> str | None:
+def request_seed_sample_data(ctx: "ToolContext", args: dict) -> str | PendingAction:
 	doctype = (args.get("doctype") or "").strip()
 	rows = [r for r in (args.get("rows") or []) if isinstance(r, dict)]
 	if not doctype or not frappe.db.exists("DocType", doctype):
@@ -421,8 +453,7 @@ def request_seed_sample_data(ctx, args: dict) -> str | None:
 			f"fieldnames: {sorted(valid)}."
 		)
 	summary = f"Insert {len(rows)} sample record(s) into '{doctype}'?"
-	pending.request_confirmation(ctx, "seed_sample_data", summary, {"doctype": doctype, "rows": rows})
-	return None
+	return PendingAction(summary, {"doctype": doctype, "rows": rows})
 
 
 # --- schemas ------------------------------------------------------------
@@ -446,6 +477,8 @@ FIELD_SCHEMA = {
 
 list_doctypes_tool = Tool(
 	name="list_doctypes",
+	reads_only=True,
+	label=("Looking for existing data", "Looked for existing data"),
 	skill="forms-and-data",
 	side="server",
 	description="List DocTypes in the site (the data model). Filter by module, custom-only, or a name search. Use this to discover what data already exists before building data-driven pages.",
@@ -462,8 +495,16 @@ list_doctypes_tool = Tool(
 	handler=list_doctypes,
 )
 
+
+def describe_get_doctype_schema(ctx, args: dict) -> tuple[str, str]:
+	what = f"the {args['doctype']} fields" if args.get("doctype") else "the data fields"
+	return f"Checking {what}", f"Checked {what}"
+
+
 get_doctype_schema_tool = Tool(
 	name="get_doctype_schema",
+	reads_only=True,
+	describe=describe_get_doctype_schema,
 	skill="forms-and-data",
 	side="server",
 	description="Return a DocType's fields (name, type, options). Call before writing a page data script or seeding data so you use real field names.",
@@ -475,8 +516,34 @@ get_doctype_schema_tool = Tool(
 	handler=get_doctype_schema,
 )
 
+# The DocTypes the agent reads to understand the site. "Read Builder Token" means nothing to
+# someone who asked for a ramen page. Any other DocType is the user's own data, where the
+# name IS the friendly word (Event, Product), so it passes through.
+BUILDER_DOCTYPE_LABELS = {
+	"Builder Token": "the design tokens",
+	"Builder Component": "the components",
+	"Builder Page": "the pages",
+	"Builder Client Script": "the page scripts",
+	"Builder Settings": "the site settings",
+	"Builder Variable": "the variables",
+}
+
+
+def readable_doctype(doctype: str | None) -> str:
+	if not doctype:
+		return "records"
+	return BUILDER_DOCTYPE_LABELS.get(doctype) or f"{doctype} records"
+
+
+def describe_record_read(ctx, args: dict) -> tuple[str, str]:
+	what = readable_doctype(args.get("doctype"))
+	return f"Reading {what}", f"Read {what}"
+
+
 query_records_tool = Tool(
 	name="query_records",
+	reads_only=True,
+	describe=describe_record_read,
 	side="server",
 	description=(
 		"Fetch records from a DocType (like frappe.get_all) to see real data. Provide fields "
@@ -508,6 +575,8 @@ query_records_tool = Tool(
 
 get_document_tool = Tool(
 	name="get_document",
+	reads_only=True,
+	describe=describe_record_read,
 	side="server",
 	description=(
 		"Read the CURRENT values of any document or Single settings doctype — the generic way "
@@ -536,6 +605,7 @@ get_document_tool = Tool(
 
 write_page_data_script_tool = Tool(
 	name="write_page_data_script",
+	label=("Connecting the page to data", "Connected the page to data"),
 	skill="forms-and-data",
 	side="server",
 	description=(
@@ -553,11 +623,20 @@ write_page_data_script_tool = Tool(
 		"frappe.form_dict.<param>: data.partner = frappe.get_doc('Partner', "
 		"frappe.form_dict.partner_id). Keys are descriptive names (data.products), never dict "
 		"method names like data.items/keys/values/get, which shadow and break the render. "
-		"Read-only: never save, insert or delete documents here."
+		"Read-only: never save, insert or delete documents here. A page showing one record per URL "
+		"(a collection's post page) titles each from here: data.title sets the tab and share "
+		"title. On such a page apps' data is there already, e.g. data.builder_collections['entry']. "
+		"Another page's script (`page`) waits for the user's OK on a card when your turn ends."
 	),
 	parameters={
 		"type": "object",
-		"properties": {"script": {"type": "string", "description": "The full Python data script."}},
+		"properties": {
+			"script": {"type": "string", "description": "The full Python data script."},
+			"page": {
+				"type": "string",
+				"description": "Another page of this site (id, route or title). Leave out for the open page.",
+			},
+		},
 		"required": ["script"],
 	},
 	handler=write_page_data_script,
@@ -565,6 +644,7 @@ write_page_data_script_tool = Tool(
 
 create_doctype_tool = Tool(
 	name="create_doctype",
+	label=("Creating a place to store data", "Created a place to store data"),
 	skill="forms-and-data",
 	side="terminal",
 	description=(
@@ -581,12 +661,14 @@ create_doctype_tool = Tool(
 		},
 		"required": ["name", "fields"],
 	},
-	handler=request_create_doctype,
+	handler=pending.apply_create_doctype,
+	needs_approval=request_create_doctype,
 	available=pending.can_create_doctypes,
 )
 
 seed_sample_data_tool = Tool(
 	name="seed_sample_data",
+	label=("Adding sample records", "Added sample records"),
 	skill="forms-and-data",
 	side="terminal",
 	description=(
@@ -602,7 +684,8 @@ seed_sample_data_tool = Tool(
 		},
 		"required": ["doctype", "rows"],
 	},
-	handler=request_seed_sample_data,
+	handler=pending.apply_seed_sample_data,
+	needs_approval=request_seed_sample_data,
 )
 
 TOOLS = [

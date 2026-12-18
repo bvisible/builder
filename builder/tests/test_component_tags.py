@@ -231,7 +231,7 @@ class TestContactFormIsNotConnected(unittest.TestCase):
 		self.assertFalse(looks_like_contact_form(None))
 
 	def test_the_tool_declines_a_contact_form_and_names_the_way(self):
-		ctx = SimpleNamespace(page_id="page-x")
+		ctx = SimpleNamespace(workspace=SimpleNamespace(page_id="page-x"))
 		args = {
 			"doctype_name": "Contact Valrhone",
 			"fields": [{"fieldname": "email"}, {"fieldname": "message"}],
@@ -250,7 +250,9 @@ BOOKING_ARGS = {
 
 class TestConnectFormNeedsAForm(unittest.TestCase):
 	def ctx(self, root):
-		return SimpleNamespace(page_id="page-x", page_root=lambda: root)
+		# the page and its working tree are the turn's workspace's (upstream 1.40)
+		workspace = SimpleNamespace(page_id="page-x", tree=SimpleNamespace(root=root))
+		return SimpleNamespace(workspace=workspace)
 
 	def goes_on(self, ctx):
 		# past the guard the tool reads the database; a connected form on the page ends it there, before any write
@@ -280,7 +282,7 @@ class TestConnectFormNeedsAForm(unittest.TestCase):
 		self.assertTrue(self.goes_on(self.ctx(root)))
 
 	def test_a_tree_that_is_not_known_does_not_decline(self):
-		self.assertTrue(self.goes_on(SimpleNamespace(page_id="page-x")))
+		self.assertTrue(self.goes_on(SimpleNamespace(workspace=SimpleNamespace(page_id="page-x"))))
 		self.assertTrue(self.goes_on(self.ctx(None)))
 
 

@@ -5,7 +5,7 @@ from unittest.mock import patch
 import frappe
 from babel.messages.extract import DEFAULT_KEYWORDS, extract_from_dir
 from frappe.gettext.translate import get_method_map
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import UnitTestCase
 
 # //// Neoffice — cockpit_catalogs: the catalogs the boot carries (test_boot_carries_only_builder_translations);
 # //// nora_chat_boot, strings_of: Nora's one conversation in the Chat tab (13.11).
@@ -26,7 +26,7 @@ from builder.www._builder import (
 FRONTEND_SRC = os.path.join("frontend", "src")
 
 
-class TestI18n(FrappeTestCase):
+class TestI18n(UnitTestCase):
 	def test_frontend_strings_are_extractable(self):
 		expected_locations = {
 			"You do not have permission to access this page": {"frontend/src/router.ts"},

@@ -6,9 +6,8 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
-from builder.ai.agent.loop import activity_summary
 from builder.ai.agent.registry import Tool, build_default_registry
 
 HOOK = "builder_agent_tools"
@@ -53,7 +52,7 @@ def declaring(*methods):
 	return patch("frappe.get_hooks", side_effect=get_hooks)
 
 
-class TestAgentToolsHook(FrappeTestCase):
+class TestAgentToolsHook(IntegrationTestCase):
 	def test_a_tool_an_app_declares_is_in_the_registry(self):
 		with declaring(gives_one):
 			tool = build_default_registry().get("app_probe")
@@ -86,8 +85,8 @@ class TestAgentToolsHook(FrappeTestCase):
 		self.assertNotEqual(tool.description, "what the app's tool does")
 
 	def test_its_line_in_the_chat_is_in_the_apps_words(self):
+		# the line of a step comes from the tool (upstream 1.41 dropped loop.activity_summary)
 		with declaring(gives_one):
-			build_default_registry()
+			tool = build_default_registry().get("app_probe")
 
-		self.assertEqual(activity_summary("app_probe", {}, None, done=False), "Probing the page")
-		self.assertEqual(activity_summary("app_probe", {}, None, done=True), "Probed the page")
+		self.assertEqual(tool.step_labels(None, {}), ("Probing the page", "Probed the page"))

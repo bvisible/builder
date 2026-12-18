@@ -9,24 +9,28 @@
 					{{ isSubmitting ? currentActivity : currentSessionTitle }}
 				</div>
 			</div>
-			<div v-if="builderStore.isAIEnabled" class="flex shrink-0 items-center gap-1">
-				<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
-				<Button
-					variant="ghost"
-					size="sm"
-					icon="lucide-plus"
-					:tooltip="__('New chat')"
-					:disabled="isSubmitting"
-					@click="newSession" />
-				<Dropdown v-if="sessionOptions.length" :options="sessionOptions" :offset="6">
+			<div class="flex shrink-0 items-center gap-1">
+				<template v-if="builderStore.isAIEnabled">
 					<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
 					<Button
 						variant="ghost"
 						size="sm"
-						icon="lucide-history"
-						:tooltip="__('Chats on this page')"
-						:disabled="isSubmitting" />
-				</Dropdown>
+						icon="lucide-plus"
+						:tooltip="__('New chat')"
+						:disabled="isSubmitting"
+						@click="newSession" />
+					<Dropdown v-if="sessionOptions.length" :options="sessionOptions" :offset="6">
+						<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
+						<Button
+							variant="ghost"
+							size="sm"
+							icon="lucide-history"
+							:tooltip="__('Your chats')"
+							:disabled="isSubmitting" />
+					</Dropdown>
+				</template>
+				<!-- the host's own buttons, such as Close -->
+				<slot name="actions" />
 			</div>
 		</div>
 
@@ -74,9 +78,12 @@
 						</span>
 						<p class="text-sm font-medium text-ink-gray-8">
 							<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
-							{{ pageHasContent ? __("What should we change?") : __("Tell me what you're building") }}
+							{{ emptyTitle }}
 						</p>
-						<p class="text-p-xs text-ink-gray-5">{{ __("Try one of these, or type your own below") }}</p>
+						<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
+						<p v-if="promptSuggestions.length" class="text-p-xs text-ink-gray-5">
+							{{ __("Try one of these, or type your own below") }}
+						</p>
 					</div>
 					<div class="flex w-full flex-col gap-2">
 						<Button
@@ -173,6 +180,7 @@
 								(message.metadata?.affectedBlocks?.length ||
 									message.metadata?.affectedScripts?.length ||
 									message.metadata?.revertSnapshot ||
+									message.metadata?.autoPublished ||
 									message.metadata?.debug)
 							"
 							class="mb-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-gray-4">
@@ -183,6 +191,20 @@
 								@select-block="selectBlockById"
 								@open-script="openScriptByName" />
 
+							<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
+							<Tooltip
+								v-if="message.metadata?.autoPublished"
+								:text="
+									message.metadata.autoPublished === 'staging'
+										? __('Auto-publish put this edit on staging')
+										: __('Auto-publish put this edit live')
+								">
+								<span class="inline-flex items-center gap-1">
+									<span class="lucide-cloud-upload size-3" />
+									<!-- //// Neoffice — translated: upstream wrote these two words in English -->
+									{{ message.metadata.autoPublished === "staging" ? __("On staging") : __("Published") }}
+								</span>
+							</Tooltip>
 							<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
 							<Tooltip v-if="canRevert(message)" :text="__('Revert the page to before this AI edit')">
 								<button
@@ -235,7 +257,7 @@
 							v-else-if="message.metadata?.status === 'pending_action'"
 							class="mt-2 w-full rounded-6 border border-outline-gray-2 bg-surface-gray-1 p-3">
 							<p class="text-p-sm font-medium text-ink-gray-8">
-								{{ pendingPreview(message.metadata) }}
+								{{ pendingPreview(message) }}
 							</p>
 							<div v-if="message.id === lastMessageId" class="mt-2.5 flex gap-2">
 								<Button
@@ -284,7 +306,7 @@
 						v-if="
 							message.role === 'user' &&
 							(sentFrom(message) ||
-								message.metadata?.selectedBlockContext?.length ||
+								sentBlocks(message).length ||
 								sentAttachmentChips(message.metadata).length)
 						"
 						class="mt-1 flex max-w-[88%] flex-wrap items-center gap-1">
@@ -299,10 +321,14 @@
 						<span
 							v-for="chip in sentAttachmentChips(message.metadata)"
 							:key="chip.key"
+							:title="chip.title"
 							class="inline-flex items-center gap-1 rounded-4 bg-surface-gray-2 px-1.5 py-0.5 text-[10px] text-ink-gray-6">
-							<img :src="chip.thumb" class="h-3 w-3 rounded-4 object-cover" alt="" />
-							<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
-							{{ chip.kind === "video" ? __("Video") : __("Image") }}
+							<span
+								v-if="chip.kind === 'document'"
+								:class="isModelName(chip.label) ? 'lucide-box' : 'lucide-file-text'"
+								class="size-2.5" />
+							<img v-else :src="chip.thumb" class="h-3 w-3 rounded-4 object-cover" alt="" />
+							<span class="max-w-[140px] truncate">{{ chip.label }}</span>
 						</span>
 						<!-- block chips -->
 						<button
@@ -313,14 +339,14 @@
 							{{ block.label }}
 						</button>
 						<button
-							v-if="(message.metadata?.selectedBlockContext?.length ?? 0) > MAX_VISIBLE_CHIPS"
+							v-if="sentBlocks(message).length > MAX_VISIBLE_CHIPS"
 							class="inline-flex items-center rounded-4 bg-surface-gray-2 px-1.5 py-0.5 text-[10px] text-ink-gray-5 transition-colors hover:bg-surface-gray-3"
 							@click="toggleChips(message.id)">
 							{{
 								expandedMessages.has(message.id)
 									//// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
 									? __("Show less")
-									: __("+{0} more", [(message.metadata?.selectedBlockContext?.length ?? 0) - MAX_VISIBLE_CHIPS])
+									: __("+{0} more", [sentBlocks(message).length - MAX_VISIBLE_CHIPS])
 							}}
 						</button>
 					</div>
@@ -373,12 +399,23 @@
 						v-for="item in attachedItems"
 						:key="item.id"
 						class="inline-flex items-center gap-1 rounded-4 bg-surface-gray-2 px-1.5 py-0.5 text-xs text-ink-gray-7">
-						<span v-if="!item.images.length" class="lucide-loader-circle h-3 w-3 animate-spin" />
+						<span v-if="!isRead(item)" class="lucide-loader-circle h-3 w-3 animate-spin" />
+						<span
+							v-else-if="item.kind === 'document'"
+							:class="isModelName(item.name) ? 'lucide-box' : 'lucide-file-text'"
+							class="h-3 w-3 text-ink-gray-5" />
 						<img v-else :src="item.images[0].data" class="h-3 w-3 rounded-4 object-cover" alt="" />
 						<span v-if="item.kind === 'video'" class="lucide-film h-3 w-3 text-ink-gray-5" />
 						<span class="max-w-[120px] truncate">{{ item.name }}</span>
 						<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
-						<Tooltip :text="item.kind === 'video' ? __('Remove video') : __('Remove image')">
+						<Tooltip
+							:text="
+								item.kind === 'video'
+									? __('Remove video')
+									: item.kind === 'document'
+										? __('Remove document')
+										: __('Remove image')
+							">
 							<button
 								type="button"
 								class="ml-0.5 flex items-center text-ink-gray-4 hover:text-ink-red-7"
@@ -457,7 +494,7 @@
 				ref="composer"
 				class="relative rounded-6 border border-outline-gray-2 bg-surface-base transition-colors focus-within:border-outline-gray-4 focus-within:shadow-sm hover:border-outline-gray-3 hover:shadow-sm"
 				@paste.stop="handlePaste"
-				@dragover.prevent="isDragging = isVisionModel ? true : isDragging"
+				@dragover.prevent="handleDragOver"
 				@dragleave="isDragging = false"
 				@drop.prevent="handleDrop">
 				<!-- grows with the prompt (see autoGrow) up to max-h, then scrolls -->
@@ -481,47 +518,61 @@
 					<Button
 						variant="ghost"
 						icon="lucide-plus"
-						:label="__('Attach images or a video')"
-						:tooltip="isVisionModel ? __('Attach images or a video') : cannotReadImages"
-						:disabled="!isVisionModel || !isEditingPage"
-						@click="imageInput?.click()" />
+						:label="__('Attach files')"
+						:tooltip="isVisionModel ? __('Attach images, a video or documents') : attachDocumentsOnly"
+						:disabled="!isEditingPage"
+						@click="fileInput?.click()" />
 					<input
-						ref="imageInput"
+						ref="fileInput"
 						type="file"
-						accept="image/*,video/*"
+						:accept="acceptFor(isVisionModel)"
 						multiple
 						class="hidden"
 						@change="pickFiles" />
 					<!-- //// Neoffice — on a managed instance the model is the host's choice: a client sees the
 					     assistant's name where upstream puts the model picker; the host's Administrator keeps it. -->
+					<!-- the model and how hard it thinks, as one choice: "Opus 5.5 High" -->
 					<Button
 						v-if="modelPicker"
 						variant="ghost"
 						size="xs"
 						icon-right="lucide-chevron-down"
-						:label="modelLabel"
+						:label="selectedEffort ? `${modelLabel} ${effortLabel(selectedEffort)}` : modelLabel"
+						:tooltip="__('Model and thinking effort')"
 						class="min-w-0 !shrink"
-						@click="menu.open(modelLevel(bob))" />
-					<!-- //// Neoffice — the host's assistant name where the model picker was -->
-					<span v-else class="flex h-7 min-w-0 items-center gap-1.5 px-1.5 text-xs text-ink-gray-5">
-						<span class="lucide-sparkles size-3.5 shrink-0" />
-						<span class="truncate">{{ assistantLabel }}</span>
-					</span>
+						@click="menu.toggle(modelLevel(bob))" />
+					<!-- //// Neoffice — the host's assistant name where the model picker was; upstream folded the thinking
+					     effort into the model's menu, which a managed client does not have, so the effort keeps its own button there -->
+					<template v-else>
+						<span class="flex h-7 min-w-0 items-center gap-1.5 px-1.5 text-xs text-ink-gray-5">
+							<span class="lucide-sparkles size-3.5 shrink-0" />
+							<span class="truncate">{{ assistantLabel }}</span>
+						</span>
+						<Button
+							variant="ghost"
+							size="xs"
+							:icon="selectedEffort ? undefined : 'lucide-brain'"
+							:icon-left="selectedEffort ? 'lucide-brain' : undefined"
+							:label="selectedEffort ? effortLabel(selectedEffort) : undefined"
+							:tooltip="__('Thinking effort')"
+							class="shrink-0"
+							@click="menu.open(effortLevel(bob))" />
+					</template>
+					<!-- one click flips auto-publish; icon only, as a label squeezes the model's name in a narrow panel -->
 					<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
 					<Button
-						variant="ghost"
+						:variant="builderStore.aiAutoPublish ? 'subtle' : 'ghost'"
+						:theme="builderStore.aiAutoPublish ? 'blue' : 'gray'"
 						size="xs"
-						:icon="selectedEffort ? undefined : 'lucide-brain'"
-						:icon-left="selectedEffort ? 'lucide-brain' : undefined"
-						:label="selectedEffort ? effortLabel(selectedEffort) : undefined"
-						tooltip="Thinking effort"
+						:icon="builderStore.aiAutoPublish ? 'lucide-cloud-check' : 'lucide-cloud-upload'"
+						:aria-pressed="builderStore.aiAutoPublish"
+						:tooltip="builderStore.aiAutoPublish ? __('Auto-publish on') : __('Auto-publish off')"
 						class="shrink-0"
-						@click="menu.open(effortLevel(bob))" />
+						@click="toggleAutoPublish" />
 					<Tooltip v-if="credits" :text="credits.spent === null ? '' : `${money(credits.spent)} spent`">
 						<Badge variant="subtle" :theme="creditsTheme(credits)" :label="creditsLabel(credits)" />
 					</Tooltip>
 					<span class="flex-1" />
-					<AIContextMeter v-if="contextUsage" :usage="contextUsage" />
 					<!-- //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200) -->
 					<Button
 						v-if="isSubmitting"
@@ -554,10 +605,15 @@
 				<Transition name="fade">
 					<div
 						v-if="isDragging"
-						class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-6 border-2 border-dashed border-outline-blue-3 bg-surface-blue-1/60">
-						<div class="flex items-center gap-1.5 text-xs font-medium text-ink-blue-4">
-							<span class="lucide-image h-3.5 w-3.5" />
-							{{ __("Drop images or a video to attach") }}
+						class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-6 border-2 border-dashed border-outline-blue-3 bg-surface-blue-1 px-6">
+						<!-- the list wraps in a narrow panel: the clip goes above, the lines centred and clear of the border,
+						     on a solid ground so the prompt's placeholder doesn't show through -->
+						<div class="flex flex-col items-center gap-1 text-balance text-center text-xs font-medium text-ink-blue-4">
+							<span class="lucide-paperclip h-3.5 w-3.5 shrink-0" />
+							<template v-if="isVisionModel">
+								{{ __("Drop images, a video, documents or 3D files to attach") }}
+							</template>
+							<template v-else>{{ __("Drop files to attach") }}</template>
 						</div>
 					</div>
 				</Transition>
@@ -588,13 +644,14 @@ import AIPageBuild from "@/components/ai/AIPageBuild.vue";
 import AIPageCard from "@/components/ai/AIPageCard.vue";
 import AIPluginCard from "@/components/ai/AIPluginCard.vue";
 import AICommandMenu from "@/components/ai/AICommandMenu.vue";
-import AIContextMeter from "@/components/ai/AIContextMeter.vue";
 import AITurnTimeline from "@/components/ai/AITurnTimeline.vue";
-import { sentAttachmentChips } from "@/components/ai/attachments";
+import { acceptFor, isModelName, isRead, sentAttachmentChips } from "@/components/ai/attachments";
 import { registerBobCommands } from "@/components/ai/bobCommands";
 import { useCommandMenu } from "@/components/ai/commandMenu";
 import { connectLevel } from "@/components/ai/commands/connect";
+// //// Neoffice — effortLevel: our own effort button, kept for managed clients (upstream folded effort into the model menu)
 import { effortLabel, effortLevel } from "@/components/ai/commands/effort";
+import { toggleAutoPublish } from "@/components/ai/commands/publishing";
 import { modelLevel } from "@/components/ai/commands/models";
 import { caretAtEdge, usePromptHistory } from "@/components/ai/promptHistory";
 import { providersLevel } from "@/components/ai/commands/providers";
@@ -611,25 +668,47 @@ import { linkParts, renderMarkdown } from "@/components/ai/markdown";
 import { pageBuilds } from "@/components/ai/pageChanges";
 import type { AITurnStep, ChatMessage } from "@/components/ai/types";
 import { reloadAIRegistry } from "@/data/aiModels";
+import { PLUGIN_KEY } from "@/utils/createRegistry";
 import { __ } from "@/translation";
 import useBuilderStore from "@/stores/builderStore";
 import useCanvasStore from "@/stores/canvasStore";
+import { chatHome } from "@/utils/sharedScreen";
 //// Neoffice — toast: the images door says when its upload failed (pickImages)
 import { Badge, Button, Dropdown, KeyboardShortcut, Textarea, Tooltip, toast, useKeyboardShortcut } from "frappe-ui";
 import { onClickOutside } from "@vueuse/core";
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
 //// Neoffice — the panel title, see the template.
 const assistantLabel = assistantName("Bob AI");
 //// Neoffice — see the model picker in the template.
 const modelPicker = showModelPicker();
 
-const chat = new AIChatController();
+type Suggestion = { label: string; prompt: string };
+
+const props = defineProps<{
+	/** On the page open in the editor. Only the editor's Chat tab sets it: two panels would both edit the canvas. */
+	onPage?: boolean;
+	/** What an empty chat offers. The label shows, and a click puts the prompt in the composer. */
+	suggestions?: Suggestion[];
+	placeholder?: string;
+	/** Which of the plugin's places the chat lives at. Builder puts the plugin's name in front. */
+	home?: string;
+}>();
+
+// the plugin whose view shows the panel, from the registry that rendered the view
+const plugin = inject(PLUGIN_KEY, null);
+if (!props.onPage && !plugin)
+	console.warn(
+		"[builder] AIChatPanel is outside a plugin's registered view, so its chats live in the dashboard",
+	);
+const panelHome = () => chatHome(plugin, props.home);
+
+const chat = new AIChatController(props.onPage, panelHome);
 
 const { prompt, isSubmitting, isCancelling, messages, modelLabel, canSubmit, credits } = chat;
-const { selectedEffort, contextUsage, queuedNotes, sentPrompts } = chat;
+const { selectedEffort, queuedNotes, sentPrompts } = chat;
 //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
-const cannotReadImages = computed(() => __("{0} can't read images", [modelLabel.value]));
+const attachDocumentsOnly = computed(() => __("Attach documents ({0} can't read images)", [modelLabel.value]));
 const { isEditingPage } = chat;
 const { selectedModelUnusable } = chat;
 const { progressMessage } = chat;
@@ -708,7 +787,8 @@ function fieldNames(fields: any[]): string {
 		.join(", ");
 }
 
-function pendingPreview(m: Record<string, any>): string {
+function pendingPreview(message: ChatMessage): string {
+	const m = message.metadata || {};
 	const p = m.payload || {};
 	const fields = fieldNames(p.fields);
 	switch (m.kind) {
@@ -724,14 +804,15 @@ function pendingPreview(m: Record<string, any>): string {
 				? __("Add {0} sample record to “{1}”.", [n, p.doctype])
 				: __("Add {0} sample records to “{1}”.", [n, p.doctype]);
 		}
-		case "global_settings":
+		case "edit_global_settings":
 			//// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
 			return __("Update site-wide code ({0}). This loads on every page.", [Object.keys(p).join(", ")]);
-		case "home_page":
+		case "set_home_page":
 			return __("Make “/{0}” the site's home page.", [String(p.route || "").replace(/^\//, "")]);
 		default:
+			// an app's tool: the summary its needs_approval wrote
 			//// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
-			return __("Confirm this change?");
+			return message.content || __("Confirm this change?");
 	}
 }
 
@@ -742,8 +823,8 @@ const APPLY_LABELS: Record<string, string> = {
 	create_doctype: __("Create it"),
 	connect_form: __("Connect form"),
 	seed_sample_data: __("Add records"),
-	home_page: __("Set home page"),
-	global_settings: __("Apply"),
+	set_home_page: __("Set home page"),
+	edit_global_settings: __("Apply"),
 };
 //// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
 const applyLabel = (m: Record<string, any> = {}) => APPLY_LABELS[m.kind || ""] || __("Apply");
@@ -789,6 +870,8 @@ function turnRunning(message: ChatMessage): boolean {
 
 /** A turn's snapshot restores onto its own page, and a chat goes on across pages. */
 function canRevert(message: ChatMessage): boolean {
+	// a dashboard chat restores the page on the server
+	if (!props.onPage) return !!message.metadata?.revertSnapshot && !!message.metadata?.pageId;
 	const page = message.metadata?.pageId;
 	return !!message.metadata?.revertSnapshot && (!page || page === chat.pageId.value);
 }
@@ -828,7 +911,6 @@ const visibleMessages = computed(() =>
 // (name, vibe, sections, emphasis) so the agent can proceed with the fewest
 // follow-up questions. It's an editable starting point, not a command.
 // A wide, characterful pool sampled 3-at-a-time so the panel feels fresh.
-type Suggestion = { label: string; prompt: string };
 const pageHasContent = computed(() => (canvasStore.activeCanvas?.getRootBlock()?.children?.length ?? 0) > 0);
 //// Neoffice — the examples are translated (__) and placed here, not in Goa, Mumbai and Pune: a Swiss
 //// business reads them in its own language and its own country (neoffice-maintenance#1200).
@@ -990,7 +1072,15 @@ function sample3(pool: Suggestion[]): Suggestion[] {
 // Picked once per mount (a computed would reshuffle on every reactive read).
 const buildPicks = sample3(BUILD_POOL);
 const editPicks = sample3(EDIT_POOL);
-const promptSuggestions = computed(() => (pageHasContent.value ? editPicks : buildPicks));
+const promptSuggestions = computed(() => {
+	if (props.suggestions || !props.onPage) return props.suggestions ?? [];
+	return pageHasContent.value ? editPicks : buildPicks;
+});
+//// Neoffice — translated: the upstream panel is English only (neoffice-maintenance#1200)
+const emptyTitle = computed(() => {
+	if (!props.onPage) return __("What should we do?");
+	return pageHasContent.value ? __("What should we change?") : __("Tell me what you're building");
+});
 const promptInput = ref<InstanceType<typeof Textarea> | null>(null);
 function useSuggestion(suggestion: Suggestion) {
 	prompt.value = suggestion.prompt;
@@ -1014,7 +1104,7 @@ const cardPlugins = (message: ChatMessage): string[] =>
 watch(
 	() => builderStore.aiPromptDraft,
 	(draft) => {
-		if (draft === null) return;
+		if (draft === null || !props.onPage) return;
 		builderStore.aiPromptDraft = null;
 		prompt.value = draft;
 		nextTick(() => promptInput.value?.focus());
@@ -1064,6 +1154,9 @@ function formatDuration(ms: number): string {
 	return mins % 60 ? `${hrs}h ${mins % 60}m` : `${hrs}h`;
 }
 
+// the Chat tab stays mounted behind the editor's other tabs; any other host unmounts the panel
+const isOpen = () => !props.onPage || builderStore.leftPanelActiveTab === "Chat";
+
 // --- "/" commands ----------------------------------------------------------
 const menu = useCommandMenu(prompt);
 const { isOpen: menuOpen, level: menuLevel } = menu;
@@ -1087,7 +1180,7 @@ useKeyboardShortcut({
 	combo: "Escape",
 	description: __("Close Bob's Menu"),
 	group: __("General"),
-	enabled: () => menuOpen.value && builderStore.leftPanelActiveTab === "Chat",
+	enabled: () => menuOpen.value && isOpen(),
 	handler: (event) => menu.onKeydown(event),
 });
 
@@ -1097,7 +1190,8 @@ const composerPlaceholder = computed(() => {
 	if (menuLevel.value && !menuLevel.value.input) return __("Type to filter");
 	if (isSubmitting.value && queuedNotes.value.length) return __("Press ↑ to edit what {0} hasn't read", [assistantLabel]);
 	if (isSubmitting.value) return __("Add a note for {0} while the work goes on", [assistantLabel]);
-	//// Neoffice — the field says whom one writes to, as the ERP bar does ("Écrire à Nora…")
+	if (props.placeholder) return props.placeholder;
+	//// Neoffice — the field says whom one writes to, as the ERP bar does ("Écrire à Nora…"), on the page and off it
 	return __("Write to {0}…", [assistantLabel]);
 });
 
@@ -1234,7 +1328,7 @@ onMounted(() => {
 	// is actually usable rather than inferring it from Builder Settings alone.
 	builderStore.refreshAIState();
 });
-useAIStatePoll(() => builderStore.leftPanelActiveTab === "Chat", builderStore);
+useAIStatePoll(isOpen, builderStore);
 
 //// Neoffice — a dashboard "Create with AI" lands here with ?nora=site: once the session is
 //// loaded, send the site playbook's opening line as the user's first message (only on a chat
@@ -1291,12 +1385,17 @@ function handlePaste(event: ClipboardEvent) {
 	chat.attachFiles(files);
 }
 
-const imageInput = ref<HTMLInputElement | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 
 function pickFiles(event: Event) {
 	const input = event.target as HTMLInputElement;
 	chat.attachFiles(Array.from(input.files || []));
 	input.value = "";
+}
+
+/** Only files: dragging text or a block over the composer attaches nothing. */
+function handleDragOver(event: DragEvent) {
+	if (event.dataTransfer?.types.includes("Files")) isDragging.value = true;
 }
 
 function handleDrop(event: DragEvent) {
@@ -1307,8 +1406,20 @@ function handleDrop(event: DragEvent) {
 const MAX_VISIBLE_CHIPS = 3;
 const expandedMessages = ref(new Set<string>());
 
+// Every message since attached blocks left the screen context has attached_blocks. Older ones keep them in
+// the screen context, or before that in selectedBlockContext.
+function sentBlocks(message: ChatMessage): { id: string; label: string }[] {
+	const { metadata } = message;
+	return (
+		metadata?.attached_blocks ??
+		metadata?.screen_context?.selected_blocks ??
+		metadata?.selectedBlockContext ??
+		[]
+	);
+}
+
 function getVisibleChips(message: ChatMessage) {
-	const blocks: { id: string; label: string }[] = message.metadata?.selectedBlockContext || [];
+	const blocks = sentBlocks(message);
 	if (expandedMessages.value.has(message.id)) return blocks;
 	return blocks.slice(0, MAX_VISIBLE_CHIPS);
 }

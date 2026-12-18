@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import frappe
 
+from builder.ai.agent.workspace import TurnBlocked
 from builder.site_ai.nora import site_changes, site_chat
 
 
@@ -127,9 +128,9 @@ class TestSites(unittest.TestCase):
 
 class TestOpenPage(unittest.TestCase):
 	def ctx(self, **fields):
-		return SimpleNamespace(
-			user="nora@example.com", site_profile="Main", switch_page=lambda page_id: "", tree=None, **fields
-		)
+		# a tool gets the turn's ToolContext: the page and the site are its workspace's (upstream 1.41)
+		workspace = SimpleNamespace(site_profile="Main", switch_page=lambda turn, page_id: "", tree=None)
+		return SimpleNamespace(user="nora@example.com", workspace=workspace, **fields)
 
 	def test_another_sites_page_is_refused(self):
 		with (
@@ -170,33 +171,31 @@ class TestOpenPage(unittest.TestCase):
 
 
 class TestSwitchPage(unittest.TestCase):
-	def runner(self):
-		runner = site_chat.SiteChatRunner.__new__(site_chat.SiteChatRunner)
-		runner.page_id, runner.tree, runner.pending_state, runner.revert_snapshot = (
+	def workspace(self):
+		workspace = site_chat.SiteWorkspace.__new__(site_chat.SiteWorkspace)
+		workspace.page_id, workspace.tree, workspace.pre_turn_state, workspace.revert_snapshot = (
 			"home",
 			"home-tree",
 			None,
 			"snap-home",
 		)
-		runner.site_snapshots = {}
-		return runner
+		workspace.site_snapshots = {}
+		return workspace
 
 	def test_a_failed_switch_leaves_the_open_page_as_it_was(self):
-		runner = self.runner()
-		runner.load_page = (
-			lambda page_id: "FAILED: page contact is being edited by another AI task right now."
-		)
-		self.assertTrue(runner.switch_page("contact").startswith("FAILED"))
+		workspace = self.workspace()
+		with patch.object(workspace, "open_working_page", side_effect=TurnBlocked("another turn holds it")):
+			self.assertTrue(workspace.switch_page(None, "contact").startswith("FAILED"))
 		self.assertEqual(
-			(runner.page_id, runner.tree, runner.revert_snapshot), ("home", "home-tree", "snap-home")
+			(workspace.page_id, workspace.tree, workspace.revert_snapshot), ("home", "home-tree", "snap-home")
 		)
 
 	def test_the_first_snapshot_of_a_page_is_kept(self):
-		runner = self.runner()
-		runner.load_page = lambda page_id: ""
-		runner.switch_page("contact")
-		self.assertEqual(runner.page_id, "contact")
-		self.assertEqual(runner.site_snapshots, {"home": "snap-home"})
+		workspace = self.workspace()
+		with patch.object(workspace, "open_working_page"):
+			workspace.switch_page(None, "contact")
+		self.assertEqual(workspace.page_id, "contact")
+		self.assertEqual(workspace.site_snapshots, {"home": "snap-home"})
 
 
 class TestResume(unittest.TestCase):
@@ -240,14 +239,15 @@ class TestWholeSiteChanges(unittest.TestCase):
 		self.assertFalse(site_chat.changed_since("System Settings", frappe.utils.add_to_date(None, days=1)))
 
 	def test_the_pages_cards_survive_a_failure_of_the_whole_sites(self):
-		runner = site_chat.SiteChatRunner.__new__(site_chat.SiteChatRunner)
-		runner.site_before, runner.site_profile, runner.site_started = {}, None, frappe.utils.now_datetime()
+		workspace = site_chat.SiteWorkspace.__new__(site_chat.SiteWorkspace)
+		workspace.site_before, workspace.site_profile = {}, None
+		workspace.site_started = frappe.utils.now_datetime()
 		with (
-			patch.object(runner, "pages_written_meanwhile", return_value=[]),
-			patch.object(runner, "site_wide_kinds", side_effect=frappe.ValidationError("boom")),
+			patch.object(workspace, "pages_written_meanwhile", return_value=[]),
+			patch.object(workspace, "site_wide_kinds", side_effect=frappe.ValidationError("boom")),
 			patch.object(site_chat.frappe, "log_error") as logged,
 		):
-			self.assertEqual(runner.site_changes(), [])
+			self.assertEqual(workspace.site_changes(), [])
 		logged.assert_called_once()
 
 

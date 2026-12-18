@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.desk.form.load import getdoc
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 from frappe.website.serve import get_response, get_response_content
 
@@ -70,7 +70,7 @@ def insert_page(route, heading):
 	).insert()
 
 
-class TestBuilderPage(FrappeTestCase):
+class TestBuilderPage(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		cls.page = frappe.get_doc(
@@ -2535,7 +2535,7 @@ def get_html_for(html, type, value, index=None, only_content=False, list_all=Fal
 # //// Neoffice — added class (no upstream equivalent). get_html_for() now looks
 # //// only inside div.builder-page-content; without this, the site chrome could
 # //// vanish from the product and every test in this file would still pass.
-class TestBuilderPageSiteChrome(FrappeTestCase):
+class TestBuilderPageSiteChrome(IntegrationTestCase):  # //// Neoffice — upstream renamed the base class
 	"""The site chrome our fork renders around every published page."""
 
 	# Built once, not per test: frappe caches the route -> docname resolution, so

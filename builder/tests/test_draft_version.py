@@ -1,12 +1,17 @@
 # //// Neoffice — added file (no upstream equivalent): the agent writes a page's draft only over
-# //// the draft it read (neoffice-maintenance#395).
+# //// the draft it read (neoffice-maintenance#395). Since upstream 1.41 the save and the mirror to the canvas
+# //// are the page workspace's (PageWorkspace.save_draft, publish, edit, rebase), not the runner's.
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 from builder.ai import page_writer
+from builder.ai.agent.page.workspace import PAGE_CHANGED_ELSEWHERE, PageWorkspace
+from builder.ai.agent.tree import WorkingTree
+from builder.ai.session import page_home
 
 MINE = {"blockId": "root", "originalElement": "body", "children": [{"blockId": "mine", "children": []}]}
 THEIRS = '[{"blockId": "root", "originalElement": "body", "children": [{"blockId": "theirs", "children": []}]}]'
@@ -48,72 +53,154 @@ class TestSaveDraftBlocksOverWhatItRead(unittest.TestCase):
 		self.assertIsNone(page_writer.save_draft_blocks(self.page.name, MINE, expected='[{"color": "#ffffff"}]'))
 
 
-class TestPersistTree(unittest.TestCase):
-	def runner(self, base="what the tree read"):
-		from builder.ai.agent.loop import WorkingTree
+NEW_ROOT = {"blockId": "root", "children": [{"blockId": "theirs", "children": []}]}
+OPS = [{"tool_name": "update_block", "args": {"block_id": "b1"}}]
+VERSION = "2026-09-13 11:00:00.000001"
 
-		return SimpleNamespace(page_id="page-1", tree=WorkingTree(MINE, base=base), emit=MagicMock())
 
+class WorkspaceCase(IntegrationTestCase):
+	"""A page workspace on a page not in the database: page_writer is patched, the workspace holds its id."""
+
+	def setUp(self):
+		self.workspace = PageWorkspace(page_home("page-1"))
+		self.workspace.tree = WorkingTree(MINE, base="what the tree read")
+		self.turn = SimpleNamespace(events=MagicMock())
+		for name in ("savepoint", "rollback"):
+			patcher = patch.object(frappe.db, name)
+			setattr(self, name, patcher.start())
+			self.addCleanup(patcher.stop)
+
+
+class TestSaveDraft(WorkspaceCase):
 	def test_a_saved_round_moves_the_base(self):
-		from builder.ai.agent import loop
-
-		runner = self.runner()
 		with patch("builder.ai.page_writer.save_draft_blocks", return_value="what the round wrote") as save:
-			self.assertTrue(loop.AgentRunner.persist_tree(runner))
+			self.assertTrue(self.workspace.save_draft(self.turn))
 		save.assert_called_once_with("page-1", MINE, expected="what the tree read")
-		self.assertEqual(runner.tree.base, "what the round wrote")
-		runner.emit.assert_not_called()
+		self.savepoint.assert_called_once_with("save_draft")
+		self.assertEqual(self.workspace.tree.base, "what the round wrote")
+		self.turn.events.emit.assert_not_called()
 
 	def test_a_page_changed_elsewhere_reloads_and_refetches(self):
-		from builder.ai.agent import loop
+		with (
+			patch("builder.ai.page_writer.save_draft_blocks", return_value=None),
+			patch("builder.ai.page_writer.load_page_draft", return_value=(NEW_ROOT, THEIRS)),
+		):
+			self.assertFalse(self.workspace.save_draft(self.turn))
+		self.assertEqual(self.workspace.tree.root, NEW_ROOT)
+		self.assertEqual(self.workspace.tree.base, THEIRS)
+		self.turn.events.emit.assert_called_once_with("refetch", resources=["page", "page_data", "canvas"])
+		self.assertIn("NOT SAVED", PAGE_CHANGED_ELSEWHERE)
 
-		runner = self.runner()
-		new_root = {"blockId": "root", "children": [{"blockId": "theirs", "children": []}]}
-		with patch("builder.ai.page_writer.save_draft_blocks", return_value=None), patch("builder.ai.page_writer.load_page_draft", return_value=(new_root, THEIRS)):
-			self.assertFalse(loop.AgentRunner.persist_tree(runner))
-		self.assertEqual(runner.tree.root, new_root)
-		self.assertEqual(runner.tree.base, THEIRS)
-		runner.emit.assert_called_once_with("refetch", resources=["page", "page_data", "canvas"], after_commit=False)
-		self.assertIn("NOT SAVED", loop.PAGE_CHANGED_ELSEWHERE)
+	def test_without_a_turn_the_tree_is_reloaded_and_nothing_is_said(self):
+		with (
+			patch("builder.ai.page_writer.save_draft_blocks", return_value=None),
+			patch("builder.ai.page_writer.load_page_draft", return_value=(NEW_ROOT, THEIRS)),
+		):
+			self.assertFalse(self.workspace.save_draft())
+		self.assertEqual((self.workspace.tree.root, self.workspace.tree.base), (NEW_ROOT, THEIRS))
+
+	def test_a_save_that_fails_puts_the_tree_back_as_last_saved_and_raises(self):
+		with (
+			patch("builder.ai.page_writer.save_draft_blocks", side_effect=RuntimeError("database gone")),
+			patch("builder.ai.page_writer.load_page_draft", return_value=(NEW_ROOT, THEIRS)),
+			self.assertRaises(RuntimeError),
+		):
+			self.workspace.save_draft(self.turn)
+		self.rollback.assert_called_once_with(save_point="save_draft")
+		self.assertEqual((self.workspace.tree.root, self.workspace.tree.base), (NEW_ROOT, THEIRS))
+
+	def test_a_workspace_with_no_tree_has_nothing_to_save(self):
+		self.workspace.tree = None
+		with patch("builder.ai.page_writer.save_draft_blocks") as save:
+			self.assertTrue(self.workspace.save_draft(self.turn))
+		save.assert_not_called()
 
 
-class TestMirroredBatches(unittest.TestCase):
+class TestRebase(WorkspaceCase):
+	"""A tool that wrote the draft itself (the page generator, a component sync) hands the tree its blocks."""
+
+	def test_the_tree_is_based_on_the_draft_the_database_holds_now(self):
+		with patch.object(frappe.db, "get_value", return_value=THEIRS) as read:
+			self.workspace.rebase()
+		read.assert_called_once_with("Builder Page", "page-1", "draft_blocks")
+		self.assertEqual(self.workspace.tree.base, THEIRS)
+
+	def test_a_page_without_a_draft_is_based_on_the_empty_text(self):
+		with patch.object(frappe.db, "get_value", return_value=None):
+			self.workspace.rebase()
+		self.assertEqual(self.workspace.tree.base, "")
+
+	def test_a_workspace_with_no_tree_or_no_page_is_left_alone(self):
+		self.workspace.tree = None
+		with patch.object(frappe.db, "get_value") as read:
+			self.workspace.rebase()
+			self.workspace.tree = WorkingTree(MINE, base="kept")
+			self.workspace.page_id = None
+			self.workspace.rebase()
+		read.assert_not_called()
+		self.assertEqual(self.workspace.tree.base, "kept")
+
+
+class TestMirroredBatches(WorkspaceCase):
 	"""The editor saved the agent's changes again with the version it had loaded, older than the
 	one the agent's own write had just set: "This page was changed elsewhere" after every change."""
 
-	def runner(self, saved=True):
-		tree = MagicMock(root={"blockId": "root", "children": []})
-		tree.apply = MagicMock(return_value="Applied to block b1.")
-		return SimpleNamespace(
+	def workspace_that_saves(self, saved=True):
+		for name, patcher in (
+			("save_draft", patch.object(PageWorkspace, "save_draft", return_value=saved)),
+			("ensure_revert_snapshot", patch.object(PageWorkspace, "ensure_revert_snapshot")),
+			("page_version", patch.object(PageWorkspace, "page_version", return_value=VERSION)),
+		):
+			setattr(self, name, patcher.start())
+			self.addCleanup(patcher.stop)
+		return self.workspace
+
+	def edit_script(self):
+		patcher = patch("builder.ai.agent.page.workspace.EditScript")
+		script = patcher.start()
+		self.addCleanup(patcher.stop)
+		script.return_value.run.return_value = ("Applied to block b1.", OPS)
+		return script
+
+	def test_a_saved_round_is_mirrored_to_the_canvas_of_its_page_with_the_page_version(self):
+		workspace = self.workspace_that_saves()
+		self.assertTrue(workspace.publish(self.turn, OPS))
+		self.turn.events.emit.assert_called_once_with(
+			"tool_batch",
+			channel=page_home("page-1"),
 			page_id="page-1",
-			tree=tree,
-			emit=MagicMock(),
-			emit_to_page=MagicMock(),  # upstream 1.40: canvas events go to the page they change
-			applied_operations=[],
-			tool_failures=[],
-			ensure_revert_snapshot=MagicMock(),
-			persist_tree=MagicMock(return_value=saved),
-			page_version=MagicMock(return_value="2026-09-13 11:00:00.000001"),
+			operations=OPS,
+			after_commit=True,
+			page_modified=VERSION,
 		)
-
-	def test_a_saved_round_is_mirrored_with_the_page_version(self):
-		from builder.ai.agent import loop
-
-		runner = self.runner()
-		ops = [{"tool_name": "update_block", "args": {"block_id": "b1"}}]
-		_, applied = loop.AgentRunner.apply_client_ops(runner, ops)
-		self.assertEqual(applied, ops)
-		runner.emit_to_page.assert_called_once_with(
-			"tool_batch", operations=ops, after_commit=True, page_modified="2026-09-13 11:00:00.000001"
-		)
+		self.assertEqual(workspace.applied_operations, OPS)
 
 	def test_a_round_on_a_page_changed_elsewhere_is_not_mirrored(self):
-		from builder.ai.agent import loop
+		workspace = self.workspace_that_saves(saved=False)
+		self.assertFalse(workspace.publish(self.turn, OPS))
+		self.turn.events.emit.assert_not_called()
+		self.assertEqual(workspace.applied_operations, [])
 
-		runner = self.runner(saved=False)
-		ops = [{"tool_name": "update_block", "args": {"block_id": "b1"}}]
-		results, applied = loop.AgentRunner.apply_client_ops(runner, ops)
-		self.assertEqual(applied, [])
-		self.assertEqual(results[id(ops[0])], loop.PAGE_CHANGED_ELSEWHERE)
-		runner.emit_to_page.assert_not_called()
-		runner.emit.assert_not_called()
+	def test_an_edit_on_a_page_changed_elsewhere_tells_the_model_it_was_not_saved(self):
+		workspace = self.workspace_that_saves(saved=False)
+		self.edit_script()
+		self.assertEqual(workspace.edit(self.turn, "@b1 {color: red}"), PAGE_CHANGED_ELSEWHERE)
+		self.turn.events.emit.assert_not_called()
+		self.assertEqual(workspace.applied_operations, [])
+
+	def test_an_edit_that_is_saved_gives_the_scripts_own_answer_and_is_mirrored(self):
+		workspace = self.workspace_that_saves()
+		self.edit_script()
+		self.assertEqual(workspace.edit(self.turn, "@b1 {color: red}"), "Applied to block b1.")
+		self.assertEqual(self.turn.events.emit.call_args.args, ("tool_batch",))
+		self.assertEqual(workspace.applied_operations, OPS)
+
+	def test_nothing_applied_is_nothing_to_save_or_mirror(self):
+		workspace = self.workspace_that_saves()
+		self.assertTrue(workspace.publish(self.turn, []))
+		self.save_draft.assert_not_called()
+		self.turn.events.emit.assert_not_called()
+
+
+if __name__ == "__main__":
+	unittest.main()

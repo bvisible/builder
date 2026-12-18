@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from builder.api import create_page_from_bundle, duplicate_page, identify_persona
 from builder.utils import count_blocks
@@ -35,7 +35,7 @@ def new_page(**fields):
 	return frappe.get_doc({"doctype": "Builder Page", "page_title": "Telemetry", **fields}).insert()
 
 
-class TestPageLifecycleEvents(FrappeTestCase):
+class TestPageLifecycleEvents(IntegrationTestCase):
 	def test_counts_a_legacy_single_root_block(self):
 		self.assertEqual(count_blocks(ROOT_WITH_CHILD), 2)
 		self.assertEqual(count_blocks(None), 0)
@@ -111,7 +111,7 @@ class TestPageLifecycleEvents(FrappeTestCase):
 		self.assertEqual(captured(capture, "builder_page_unpublished"), [])
 
 
-class TestIdentifyPersona(FrappeTestCase):
+class TestIdentifyPersona(UnitTestCase):
 	# //// Neoffice — on a bench without Pulse, the answers go nowhere and nothing may break.
 	def test_without_pulse_the_answers_are_dropped_quietly(self):
 		if HAS_PULSE:

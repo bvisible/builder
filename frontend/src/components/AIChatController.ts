@@ -1,19 +1,21 @@
 import type Block from "@/block";
 import builderTokens from "@/data/builderToken";
+import { webPages } from "@/data/webPage";
 import { type AIChatHandlers, attachAIChatListeners, detachAIChatListeners } from "@/components/ai/realtime";
 import { type AffectedItems, type PageCanvas, ToolDispatcher } from "@/components/ai/toolDispatch";
 import { type Credits, creditsFor } from "@/components/ai/commands/shared";
-import { contextUsageOf } from "@/components/ai/contextUsage";
-import { ChatAttachments, sentImages } from "@/components/ai/attachments";
+import { shortModelLabels } from "@/components/ai/modelLabel";
+import { ChatAttachments, sentDocuments, sentImages } from "@/components/ai/attachments";
 import { ChatScroll } from "@/components/ai/chatScroll";
 import type { BuildPage } from "@/components/ai/pageChanges";
-import type { AIProvider, AITurnStep, ChatMessage } from "@/components/ai/types";
+import type { AILiveTurn, AIProvider, AITurnStep, ChatMessage } from "@/components/ai/types";
 import { buildLocalMessage } from "@/components/ai/blockFields";
 import type BuilderCanvas from "@/components/BuilderCanvas.vue";
 import useBuilderStore from "@/stores/builderStore";
 import useCanvasStore from "@/stores/canvasStore";
 import usePageStore from "@/stores/pageStore";
 import { confirm, getErrorMessage } from "@/utils/helpers";
+import { blockLabel, getScreenContext } from "@/utils/sharedScreen";
 import { useBuilderToken } from "@/utils/useBuilderToken";
 import { useLocalStorage } from "@vueuse/core";
 import { createResource, toast } from "frappe-ui";
@@ -53,9 +55,6 @@ export class AIChatController {
 
 	readonly sessionId = ref("");
 	readonly messages = ref<ChatMessage[]>([]);
-	readonly contextUsage = computed(() =>
-		contextUsageOf(this.messages.value.findLast((m) => m.metadata?.debug)?.metadata?.debug),
-	);
 	readonly isLoadingSession = ref(false);
 	// only the newest load may commit; older responses are stale
 	private loadSessionEpoch = 0;
@@ -155,14 +154,21 @@ export class AIChatController {
 	private streamRenderTimer: ReturnType<typeof setTimeout> | null = null;
 	private lastStreamRenderAt = 0;
 
-	readonly pageId = computed(() => this.route.params.pageId as string);
+	/** Empty for a chat off the editor: its turns run on the site, with no canvas. */
+	readonly pageId = computed(() => (this.onPage ? (this.route.params.pageId as string) : ""));
 	readonly isUnsavedPage = computed(() => !this.pageId.value || this.pageId.value === "new");
+	readonly canChat = computed(() => !this.onPage || !this.isUnsavedPage.value);
+	/** Where the chat lives, such as "page:<id>" or "dashboard". Its events come on this channel. */
+	readonly home = computed(() => {
+		if (!this.onPage) return this.panelHome();
+		return this.pageId.value ? `page:${this.pageId.value}` : "";
+	});
 	// Every enabled provider's models, in the order the registry returns them —
 	// which providers exist is site configuration (Builder AI Provider), not a
 	// fixed list, so the picker must not name one.
 	readonly currentProviderModels = computed(() => this.availableModels.value.flatMap((p) => p.models || []));
 	readonly selectedBlocks = computed<Block[]>(
-		() => (this.canvasStore.activeCanvas?.selectedBlocks || []) as Block[],
+		() => ((this.onPage && this.canvasStore.activeCanvas?.selectedBlocks) || []) as Block[],
 	);
 	/** Blocks the user explicitly attached to the next message — canvas selection
 	 * by itself sends nothing. */
@@ -177,7 +183,7 @@ export class AIChatController {
 		for (const block of this.attachableBlocks.value) {
 			this.attachedBlocks.value.push({
 				id: block.blockId,
-				label: block.getBlockDescription?.() || block.blockName || block.element || "block",
+				label: blockLabel(block),
 			});
 		}
 	};
@@ -185,10 +191,9 @@ export class AIChatController {
 	detachBlock = (id: string) => {
 		this.attachedBlocks.value = this.attachedBlocks.value.filter((b) => b.id !== id);
 	};
+	readonly modelLabels = computed(() => shortModelLabels(this.availableModels.value));
 	readonly modelLabel = computed(
-		() =>
-			this.currentProviderModels.value.find((m) => m.name === this.selectedModel.value)?.label ||
-			"Select model",
+		() => this.modelLabels.value.get(this.selectedModel.value) ?? "Select model",
 	);
 	/** The provider of the picked model, when it is a gateway that can report credits. */
 	readonly selectedGateway = computed(
@@ -215,7 +220,7 @@ export class AIChatController {
 	});
 	/** A turn saves the canvas first, and with a component open on the canvas that
 	 * would write the component over the page draft. */
-	readonly isEditingPage = computed(() => this.canvasStore.editingMode === "page");
+	readonly isEditingPage = computed(() => !this.onPage || this.canvasStore.editingMode === "page");
 	readonly canSubmit = computed(
 		() =>
 			!!this.prompt.value.trim() &&
@@ -226,7 +231,12 @@ export class AIChatController {
 			!this.selectedModelUnusable.value,
 	);
 
-	constructor() {
+	/** `onPage`: the chat is on the page open in the editor, and edits its canvas.
+	 * Off the editor, `panelHome` gives the chat's home. */
+	constructor(
+		readonly onPage: boolean,
+		private readonly panelHome: () => string = () => "dashboard",
+	) {
 		this.dispatcher = new ToolDispatcher(this.pageStore, this.pageCanvas);
 
 		watch(
@@ -250,13 +260,13 @@ export class AIChatController {
 		//// over and no event came, the transcript is reloaded from the server.
 		watch(this.isSubmitting, (running) => (running ? this.startTurnWatchdog() : this.stopTurnWatchdog()));
 
-		watch(this.pageId, async (newPageId, oldPageId) => {
-			if (oldPageId) detachAIChatListeners(this.builderStore.realtime, oldPageId, this.handlers);
-			if (!newPageId) return;
-			attachAIChatListeners(this.builderStore.realtime, newPageId, this.handlers);
+		watch(this.home, async (newHome, oldHome) => {
+			if (oldHome) detachAIChatListeners(this.builderStore.realtime, oldHome, this.handlers);
+			if (!newHome) return;
+			attachAIChatListeners(this.builderStore.realtime, newHome, this.handlers);
 			this.resetTransientState();
 			this.pageGone.value = null; //// Neoffice — see pageGone
-			// A page switch starts from that page's own chats, unless it was opened from
+			// A move to another home starts from its own chats, unless it was opened from
 			// this chat (a page Bob changed), which then goes on there.
 			const carried = this.carriedSessionId;
 			this.carriedSessionId = "";
@@ -265,7 +275,7 @@ export class AIChatController {
 			this.sessionId.value = "";
 			this.sessions.value = [];
 			this.messages.value = [];
-			if (newPageId === "new") return;
+			if (!this.canChat.value) return;
 			await this.loadSession(carried || undefined);
 			// A build may be mid-stream on this page (opened from another chat's link,
 			// or a refresh mid-generation): replay the buffered stream as live preview.
@@ -407,28 +417,29 @@ export class AIChatController {
 	 * most recently used, or a blank chat when there is none. A page can hold
 	 * several parallel sessions; see switchSession/newSession. */
 	async loadSession(sessionId?: string) {
-		if (!this.pageId.value || !this.builderStore.isAIEnabled || this.isUnsavedPage.value) return;
+		if (!this.canChat.value || !this.builderStore.isAIEnabled) return;
 		if (this.pageGone.value) return; //// Neoffice — see pageGone
 		const target = sessionId || this.pendingSessionId || this.sessionId.value || undefined;
 		const epoch = ++this.loadSessionEpoch;
-		const pageId = this.pageId.value;
+		const home = this.home.value;
 		this.pendingSessionId = target ?? null;
 		this.isLoadingSession.value = true;
 		try {
 			const result = await createResource({
 				url: "builder.ai.api.get_ai_session",
 				makeParams: () => ({
-					page_id: pageId,
+					home,
 					model: this.selectedModel.value,
 					session_id: target,
 				}),
 			}).submit();
-			if (epoch !== this.loadSessionEpoch || this.pageId.value !== pageId) return;
+			if (epoch !== this.loadSessionEpoch || this.home.value !== home) return;
 			const session = result as {
 				session_id: string;
-				page_id?: string;
+				home: string;
 				messages: ChatMessage[];
 				is_running?: boolean;
+				live_turn?: AILiveTurn;
 			};
 			// a chat being opened starts at its latest; a refresh keeps the reader's place
 			const opened = session.session_id !== this.sessionId.value;
@@ -436,8 +447,8 @@ export class AIChatController {
 			this.messages.value = (session.messages || []).map(
 				(m) => ({ ...m, role: m.role === "user" ? "user" : "assistant" }) as ChatMessage,
 			);
-			// a turn running from another page reports there, so this one can't follow it
-			if (session.is_running && session.page_id === pageId) this.beginResumedTurn();
+			// a turn running from another home reports there, so this one can't follow it
+			if (session.is_running && session.home === home) this.beginResumedTurn(session.live_turn);
 			if (opened) this.scroll.toLatest();
 			else this.scroll.follow();
 			this.loadSessions();
@@ -451,13 +462,11 @@ export class AIChatController {
 
 	/** Refresh the session-switcher list (fire-and-forget; the panel renders it). */
 	loadSessions = async () => {
-		if (!this.pageId.value || this.isUnsavedPage.value) return;
-		const pageId = this.pageId.value;
-		const rows = await createResource({ url: "builder.ai.api.list_page_ai_sessions" })
-			.submit({ page_id: pageId })
+		if (!this.canChat.value) return;
+		const rows = await createResource({ url: "builder.ai.api.list_ai_sessions" })
+			.submit({})
 			.catch(() => null);
-		if (rows && this.pageId.value === pageId)
-			this.sessions.value = rows as Array<{ name: string; title: string | null }>;
+		if (rows) this.sessions.value = rows as Array<{ name: string; title: string | null }>;
 	};
 
 	switchSession = async (sessionId: string) => {
@@ -471,7 +480,7 @@ export class AIChatController {
 
 	/** A blank chat. The server only creates its session with the first message. */
 	newSession = () => {
-		if (!this.pageId.value || this.isUnsavedPage.value) return;
+		if (!this.canChat.value) return;
 		this.sessionIntentEpoch++;
 		this.invalidateSessionLoads();
 		this.resetTransientState();
@@ -481,26 +490,23 @@ export class AIChatController {
 
 	deleteSession = async () => {
 		if (!this.sessionId.value) return;
-		if (!(await confirm("Delete this chat? Its messages are removed; the page itself is untouched."))) return;
+		if (!(await confirm("The page stays as it is.", "Delete this chat?"))) return;
 		const intent = ++this.sessionIntentEpoch;
-		const pageId = this.pageId.value;
+		const home = this.home.value;
 		await createResource({ url: "builder.ai.api.delete_ai_session" })
 			.submit({ session_id: this.sessionId.value })
 			.catch(() => null);
-		if (intent !== this.sessionIntentEpoch || this.pageId.value !== pageId) return;
+		if (intent !== this.sessionIntentEpoch || this.home.value !== home) return;
 		this.resetTransientState();
 		this.sessionId.value = "";
 		await this.loadSession(); // falls back to the next most recent (or a blank chat)
 	};
 
-	/** Files dropped, pasted or picked into the composer. */
+	/** Files dropped, pasted or picked into the composer. Every model reads documents; only a vision
+	 * model takes images and video. */
 	attachFiles = (files: File[]) => {
 		if (!files.length) return;
-		if (!this.isVisionModel.value) {
-			toast.error(`${this.modelLabel.value} can't read images or video. Pick another model to attach them.`);
-			return;
-		}
-		this.attachments.add(files);
+		this.attachments.add(files, { vision: this.isVisionModel.value, model: this.modelLabel.value });
 	};
 
 	// --- realtime handlers ------------------------------------------------
@@ -652,11 +658,13 @@ export class AIChatController {
 		}
 		//// Neoffice — "canvas": a server tool rewrote the open page's blocks (generate_site turned
 		//// the blank host page into the home page), so the editor reloads the page itself.
-		if (resources.includes("canvas") && this.pageId.value) {
+		//// (a dashboard chat has no canvas here: onPage)
+		if (this.onPage && resources.includes("canvas") && this.pageId.value) {
 			await this.pageStore.setPage(this.pageId.value, true);
 			return;
 		}
-		if (resources.includes("page_data") || resources.includes("page")) {
+		// a dashboard chat's working page is on no canvas here
+		if (this.onPage && (resources.includes("page_data") || resources.includes("page"))) {
 			const pageId = this.pageId.value;
 			const pageLoadToken = this.pageStore.pageLoadToken;
 			const page = await this.pageStore.fetchActivePage(pageId).catch(() => null);
@@ -940,17 +948,18 @@ export class AIChatController {
 		}
 	};
 
-	/** Running state for a turn the server started itself, after a confirmed action.
+	/** Running state for a turn the server started itself, after a confirmed action, or
+	 * one already running when the chat loads: `steps` and `text` are what it did and wrote so far.
 	 * Must run after loadSession, which would drop the placeholder. */
-	beginResumedTurn = () => {
-		const assistantMessage = buildLocalMessage("assistant", "", { status: "running" });
+	beginResumedTurn = ({ steps = [], text = "" }: AILiveTurn = {}) => {
+		const assistantMessage = buildLocalMessage("assistant", text, { status: "running", steps });
 		this.messages.value.push(assistantMessage);
 		this.turnCount++;
 		this.clearTurnTimers();
 		this.pendingAssistantId.value = assistantMessage.id;
 		this.previewBlocks.value = null;
-		this.summaryContent.value = "";
-		this.liveSteps.value = [];
+		this.summaryContent.value = text;
+		this.liveSteps.value = [...steps];
 		this.dispatcher.reset();
 		this.isSubmitting.value = true;
 		this.scroll.follow();
@@ -1060,32 +1069,33 @@ export class AIChatController {
 	};
 
 	submitPrompt = async () => {
-		if (!this.canSubmit.value || !this.pageId.value || this.isUnsavedPage.value) return;
+		if (!this.canSubmit.value || !this.canChat.value) return;
 		// submitting pins the current chat over any session choice still in flight
 		this.sessionIntentEpoch++;
-		const pageId = this.pageId.value;
+		const home = this.home.value;
 		const sessionId = this.sessionId.value;
 		const turn = ++this.turnCount;
 		this.liveSend = turn;
 		this.clearTurnTimers();
-		// a page or chat switch resets liveSend, and this send must then stand down
-		const stillOwned = () => this.pageId.value === pageId && this.liveSend === turn;
+		// a home or chat switch resets liveSend, and this send must then stand down
+		const stillOwned = () => this.home.value === home && this.liveSend === turn;
 
 		const userText = this.prompt.value.trim();
 		this.prompt.value = "";
 
-		// Only explicitly attached blocks travel with the message.
-		const selectedBlockContext = this.attachedBlocks.value.map((b) => ({ id: b.id, label: b.label }));
-		const selectedIds = this.attachedBlocks.value.map((b) => b.id);
+		// the blocks the request is about: a block selected on the canvas is not attached until the user says so
+		const attachedBlocks = this.attachedBlocks.value.map((b) => ({ id: b.id, label: b.label }));
 		this.attachedBlocks.value = [];
-		const images = this.attachments.take();
+		const screenContext = getScreenContext(home);
+		const { images, documents } = this.attachments.take();
 
 		const displayText = this.pendingDisplayText;
 		this.pendingDisplayText = null;
 
-		const contextMeta: Record<string, any> = {};
-		if (selectedBlockContext.length) contextMeta.selectedBlockContext = selectedBlockContext;
+		const contextMeta: Record<string, any> = { attached_blocks: attachedBlocks };
+		if (screenContext) contextMeta.screen_context = screenContext;
 		if (images.length) contextMeta.attachedImages = sentImages(images);
+		if (documents.length) contextMeta.attachedDocuments = sentDocuments(documents);
 		if (displayText) contextMeta.displayText = displayText;
 
 		const userMessage = buildLocalMessage("user", userText, contextMeta);
@@ -1105,20 +1115,20 @@ export class AIChatController {
 			// The server edits the page authoritatively from draft_blocks — flush any
 			// unsaved canvas changes first so the turn (and its revert snapshot) starts
 			// from exactly what the user sees.
-			await this.pageStore.savePage();
+			if (this.onPage) await this.pageStore.savePage();
 			if (!stillOwned()) return;
 			const result = await createResource({
 				url: "builder.ai.api.run",
 				makeParams: () => ({
 					prompt: userText,
-					page_id: pageId,
+					home,
+					...(screenContext ? { screen_context: screenContext } : {}),
+					...(attachedBlocks.length ? { attached_blocks: attachedBlocks } : {}),
 					model: this.selectedModel.value,
 					session_id: sessionId,
-					...(selectedIds.length ? { selected_block_ids: selectedIds } : {}),
-					...(selectedBlockContext.length ? { selected_block_context: selectedBlockContext } : {}),
 					...(images.length ? { images } : {}),
+					...(documents.length ? { documents } : {}),
 					...(displayText ? { display_text: displayText } : {}),
-					canvas_theme: this.builderStore.canvasDarkMode ? "dark" : "light",
 					...(this.selectedEffort.value ? { effort: this.selectedEffort.value } : {}),
 				}),
 			}).submit();
@@ -1157,11 +1167,14 @@ export class AIChatController {
 		// a running turn is still writing the draft the snapshot would replace, and
 		// restoring reloads the page onto the active canvas, a component's while one is open
 		if (!snapshot || !this.sessionId.value || this.isSubmitting.value || !this.isEditingPage.value) return;
+		// an edit auto-publish put out goes back out the same way
+		const live = Boolean(message.metadata?.autoPublished);
 		const confirmed = await confirm(
 			//// Neoffice — translated: the panel speaks the person's language (Nora's conversation in the Chat tab, 13.11)
-			__(
-				"Revert this AI edit? The page (blocks and scripts) returns to how it was just before this turn, and this message and everything after it are removed from the chat. Your live page won't change until you publish.",
-			),
+			live
+				? __("The page and the chat go back to before this message, and so does your live page.")
+				: __("The page and the chat go back to before this message."),
+			__("Revert this edit?"),
 		);
 		if (!confirmed) return;
 		// 1. Rewind the conversation server-side (delete this turn + everything after).
@@ -1171,7 +1184,16 @@ export class AIChatController {
 		// 2. Restore the page draft + scripts from the pre-turn snapshot. restore_snapshot
 		// re-applies blocks, page data and the client-script set/content, then re-fetches
 		// the page (which refreshes activePageScripts), so scripts revert in the same step.
-		await this.pageStore.restoreSnapshot(snapshot);
+		// A dashboard chat has no canvas to reload, so its working page restores on the server.
+		if (this.onPage) await this.pageStore.restoreSnapshot(snapshot, "none", live);
+		else {
+			await webPages.runDocMethod.submit({
+				name: message.metadata?.pageId,
+				method: "restore_snapshot",
+				snapshot,
+				live,
+			});
+		}
 		// 3. Reload the (now truncated) chat — restoreSnapshot doesn't touch the session.
 		await this.loadSession();
 		this.scroll.toLatest();
@@ -1201,14 +1223,12 @@ export class AIChatController {
 	}
 
 	async mount() {
-		if (this.pageId.value)
-			attachAIChatListeners(this.builderStore.realtime, this.pageId.value, this.handlers);
+		if (this.home.value) attachAIChatListeners(this.builderStore.realtime, this.home.value, this.handlers);
 		if (this.builderStore.isAIEnabled) this.loadModels();
 		await this.loadSession();
 	}
 
 	unmount() {
-		if (this.pageId.value)
-			detachAIChatListeners(this.builderStore.realtime, this.pageId.value, this.handlers);
+		if (this.home.value) detachAIChatListeners(this.builderStore.realtime, this.home.value, this.handlers);
 	}
 }

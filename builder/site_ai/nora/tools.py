@@ -320,7 +320,7 @@ def run_generate_site(ctx, args: dict) -> str:
         from builder.site_ai.nora.prompts import page_profile
 
         try:
-            profile = (args or {}).get("website_profile") or page_profile(getattr(ctx, "page_id", None))
+            profile = (args or {}).get("website_profile") or page_profile(getattr(getattr(ctx, "workspace", ctx), "page_id", None))
             if examples.first_site(profile) and not examples.shown(session_id):
                 return turned_back(session_id, args, examples.EXAMPLES_FIRST)
         except Exception as e:
@@ -494,7 +494,7 @@ def run_get_site_chrome(ctx, args: dict) -> str:
     from builder.site_ai.nora.prompts import page_profile
     from builder.site_ai.nora.site_builder import available_includes
 
-    profile = page_profile(ctx.page_id) or None
+    profile = page_profile(ctx.workspace.page_id) or None
     settings = get_chrome_settings(profile)
     chrome = {k: settings.get(k) for k in CHROME_READ_FIELDS if k in settings}
     site_name = settings.get("logo_text") or ""
@@ -520,7 +520,7 @@ def run_update_site_chrome(ctx, args: dict) -> str:
     payload = chrome_payload((args or {}).get("settings") or {})
     if not payload:
         return "FAILED: nothing to change (only the fields listed by get_site_chrome are accepted)."
-    profile = page_profile(ctx.page_id) or None
+    profile = page_profile(ctx.workspace.page_id) or None
     try:
         update_chrome_settings(payload, profile)
     except Exception as e:
@@ -528,7 +528,7 @@ def run_update_site_chrome(ctx, args: dict) -> str:
         return f"FAILED: {str(e)[:200]}"
     frappe.db.commit()
     try:
-        ctx.emit("refetch", resources=["canvas"], after_commit=False)
+        ctx.events.emit("refetch", resources=["canvas"], after_commit=False)
     except Exception:
         pass
     return "DONE: " + ", ".join(sorted(payload)) + " updated on " + (f"profile '{profile}'" if profile else "the main site") + "; the header and footer of every page follow."
