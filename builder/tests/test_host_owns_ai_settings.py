@@ -140,10 +140,11 @@ class TestTheDoctypeKeepsAClientFromWritingAProvider(unittest.TestCase):
 		with as_user(CLIENT, managed=True):
 			for ptype in ("write", "create", "delete"):
 				self.assertIs(hook(doc=None, ptype=ptype, user=CLIENT), False, ptype)
-			self.assertIsNone(hook(doc=None, ptype="read", user=CLIENT))
-			self.assertIsNone(hook(doc=None, ptype="write", user="Administrator"))
+			# « nothing against it » is None on Frappe 15 and True on 16: only False refuses on both
+			self.assertIsNot(hook(doc=None, ptype="read", user=CLIENT), False)
+			self.assertIsNot(hook(doc=None, ptype="write", user="Administrator"), False)
 		with as_user(CLIENT, managed=False):
-			self.assertIsNone(hook(doc=None, ptype="write", user=CLIENT))
+			self.assertIsNot(hook(doc=None, ptype="write", user=CLIENT), False)
 
 	def test_it_is_registered_for_the_provider_doctype(self):
 		from builder import hooks

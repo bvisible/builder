@@ -14,6 +14,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import set_request
+from frappe.website import utils as website_utils
 from frappe.website.serve import get_response
 
 page = importlib.import_module("builder.www.404")
@@ -37,6 +38,12 @@ def _like_production(no_cache=False):
 	if getattr(frappe.local, "no_cache", False):
 		return False
 	return not no_cache
+
+
+def _kept_page():
+	"""The not-found page the site keeps: in one hash on Frappe 15, under its own name on 16."""
+	prefix = getattr(website_utils, "WEBSITE_PAGE_CACHE_PREFIX", None)
+	return frappe.cache.get_value(f"{prefix}404") if prefix else frappe.cache.hget("website_page", "404")
 
 
 def _render(path):
@@ -124,7 +131,7 @@ class TestACachedNotFoundPageHoldsNothingOfASignedInPerson(FrappeTestCase):
 		frappe.set_user("Administrator")
 
 	def _forget(self):
-		frappe.cache.hdel("website_page", "404")
+		frappe.cache.delete_keys("website_page")
 		# the addresses frappe remembers as not found (NotFoundPage.can_cache_404)
 		frappe.cache.delete_value("website_404")
 
@@ -134,7 +141,7 @@ class TestACachedNotFoundPageHoldsNothingOfASignedInPerson(FrappeTestCase):
 		self.assertEqual(status, 404)
 		self.assertIn(FULL_NAME.split()[0], frappe.db.get_value("User", USER, "full_name"))
 		self.assertFalse(
-			frappe.cache.hget("website_page", "404"), "a signed-in rendering went into the page cache"
+			_kept_page(), "a signed-in rendering went into the page cache"
 		)
 
 		frappe.set_user("Guest")
@@ -142,7 +149,7 @@ class TestACachedNotFoundPageHoldsNothingOfASignedInPerson(FrappeTestCase):
 		self.assertEqual(status, 404)
 		self.assertFalse(from_cache)
 		self.assertTrue(
-			frappe.cache.hget("website_page", "404"), "a visitor's rendering did not go into the cache"
+			_kept_page(), "a visitor's rendering did not go into the cache"
 		)
 		for trace in (USER, FULL_NAME.split()[0], FULL_NAME.split()[1]):
 			self.assertNotIn(trace, html)
