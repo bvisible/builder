@@ -19,7 +19,9 @@ dependencies = [
     # //// of Projet-Builder-v15); the range would let an install resolve below the fix. Upstream's reason for the
     # //// range was: Frappe develop pins its own litellm, v15's boto3~=1.34 needs <1.98, and 1.104+ caps filelock
     # //// below its CVE fixes.
-    "litellm==1.100.4",
+    # //// Neoffice — 16 only: Frappe 16 pins litellm==1.103.2 itself, so the two pins must be the same or nothing
+    # //// installs. Also past CVE-2026-114612. version-15 keeps 1.100.4.
+    "litellm==1.103.2",
     "json-repair>=0.30",
     # //// Neoffice — runtime dependencies of builder/site_ai/** (litellm and json-repair come from
     # //// upstream above). The `ollama` client is gone: nothing imports it (site_ai's Ollama provider was removed
