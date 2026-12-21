@@ -53,6 +53,13 @@ Repository = "https://github.com/frappe/builder.git"
 requires = ["flit_core >=3.4,<4"]
 build-backend = "flit_core.buildapi"
 
+[tool.bench]
+# //// Neoffice — Pilot's import check (run by `pilot get-app`, so by the CI benches that install this fork) reads every
+# //// .py file of the package and resolves `from core import …` / `from design_system import …` as top-level modules.
+# //// The vendored design-data scripts import each other that way because they are command-line scripts, run from their
+# //// own directory, never imported as a package. The check cannot resolve them and refuses the app: skip that folder.
+validation-ignore = ["builder/site_ai/design_data/scripts/*"]
+
 [tool.bench.frappe-dependencies]
 # 15.121.3 and 16.36.1 are the first releases whose @framework/ui ships telemetry and
 # TrialBanner. Bench, Pilot and Frappe Cloud share no syntax for a floor per major, so
