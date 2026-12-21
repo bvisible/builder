@@ -386,3 +386,6 @@ def redirect(old: str, new: str) -> None:
 		}
 	).insert(ignore_permissions=True)
 	frappe.cache.delete_value("website_redirects")
+	# //// Neoffice — Frappe 16 reads the rules from the settings it keeps in memory; a rule written beside them was not seen until
+	# //// something else emptied that memory, and the old address of a page stayed a 404.
+	frappe.clear_document_cache("Website Settings", "Website Settings")

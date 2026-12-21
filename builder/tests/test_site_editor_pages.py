@@ -166,6 +166,7 @@ class TestSiteEditorPages(FrappeTestCase):
 	def test_a_published_page_that_moves_leaves_a_redirect(self):
 		name = self.information("Essai ancienne adresse")
 		pages.publish(name)
+		frappe.get_website_settings("route_redirects")  # //// Neoffice — the settings are in memory, as after any visit
 
 		pages.save(name, {"route": "essai-nouvelle-adresse"})
 
@@ -173,6 +174,8 @@ class TestSiteEditorPages(FrappeTestCase):
 			"Website Route Redirect", {"source": "/essai-ancienne-adresse"}, "target"
 		)
 		self.assertEqual(target, "/essai-nouvelle-adresse")
+		served = [rule.source for rule in frappe.get_website_settings("route_redirects")]
+		self.assertIn("/essai-ancienne-adresse", served)
 
 	def move_in(self, route: str = "essai-moved-in", **values) -> str:
 		values = {
