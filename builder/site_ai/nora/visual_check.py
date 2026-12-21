@@ -513,7 +513,8 @@ def forget_page_caches(route: str) -> None:
     except Exception:
         pass
     try:
-        frappe.cache.delete_value("website_page")
+        # //// Neoffice — every name that begins with it: Frappe 15 keeps the pages in one hash, Frappe 16 one name a page
+        frappe.cache.delete_keys("website_page")
     except Exception:
         pass
 

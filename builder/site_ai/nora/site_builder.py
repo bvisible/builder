@@ -2373,7 +2373,8 @@ def point_home_at(profile: str | None, page_name: str) -> None:
         if profile and frappe.db.exists("DocType", "Website Profile"):
             frappe.db.set_value("Website Profile", profile, "home_page", page_name)
             frappe.cache.delete_value("nt_website_profiles_by_host")
-            frappe.cache.delete_value("website_page")
+            # //// Neoffice — every name that begins with it: Frappe 15 keeps the pages in one hash, Frappe 16 one name a page
+            frappe.cache.delete_keys("website_page")
             # //// Neoffice — and the route lookup (2026-09-17): cached for an hour, it answered
             # //// "home" for this profile with a page deleted at the start of the build
             from builder.builder.doctype.builder_page.builder_page import find_page_with_path
@@ -2611,7 +2612,8 @@ def apply_navigation(config, created: list[dict], site_type: str, description: s
             frappe.db.set_value("Website Profile", profile, "home_page", home_name)
         remember_site_language(profile, lang)
         frappe.cache.delete_value("nt_website_profiles_by_host")
-        frappe.cache.delete_value("website_page")
+        # //// Neoffice — every name that begins with it: Frappe 15 keeps the pages in one hash, Frappe 16 one name a page
+        frappe.cache.delete_keys("website_page")
     elif home_name:
         frappe.db.set_value("Website Settings", "Website Settings", "home_page", "home")
         frappe.db.set_value("Builder Settings", "Builder Settings", "home_page", "home")
