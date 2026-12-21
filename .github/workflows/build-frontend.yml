@@ -5,7 +5,7 @@ on:
   # //// (a merge, a lockfile-only change) or when the bot's artifact push lost a race.
   workflow_dispatch:
   push:
-    branches: [version-15, version-15-amont-1.33]
+    branches: [version-16]
     paths:
       - 'frontend/**'
       - 'package.json'
@@ -38,22 +38,18 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: yarn
           cache-dependency-path: yarn.lock
 
-      # //// Neoffice — upstream v1.35 builds the editor against @framework/ui, a package that lives
-      # //// in frappe's own repository (ui/) and is linked from the folder beside this checkout
-      # //// (frontend/package.json: link:../../frappe/ui; yarn.lock: link:../frappe/ui). A bench has it
-      # //// at apps/frappe/ui; a CI checkout has nothing there, so frappe's version-15 branch (the
-      # //// branch that carries ui/) is fetched, only that folder. Our frappe fork does not carry
-      # //// ui/ yet, hence the upstream repository. Drop this step once it does.
-      - name: Fetch @framework/ui (frappe/ui)
+      # //// Neoffice — version-16: the interface is built against the frappe it runs on, OUR version-16, beside this checkout as in a
+      # //// bench: its `ui` package, and the two files of frappe that package reads (countries, flags).
+      - name: Frappe version-16 next to this app
         run: |
-          git clone --depth 1 --filter=blob:none --sparse --branch version-15 \
-            https://github.com/frappe/frappe.git "${GITHUB_WORKSPACE}/../frappe"
-          git -C "${GITHUB_WORKSPACE}/../frappe" sparse-checkout set ui
-          test -f "${GITHUB_WORKSPACE}/../frappe/ui/package.json"
+          git clone --depth 1 --filter=blob:none --sparse --branch version-16 \
+            https://github.com/bvisible/frappe.git "$GITHUB_WORKSPACE/../frappe"
+          git -C "$GITHUB_WORKSPACE/../frappe" sparse-checkout set ui frappe/geo frappe/public/js/frappe/utils
+          test -f "$GITHUB_WORKSPACE/../frappe/ui/package.json"
 
       - name: Install (workspace)
         run: yarn install --frozen-lockfile
