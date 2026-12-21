@@ -1,0 +1,1 @@
+export{E as useBlockEventHandlers}from"../../../../PageBuilder~51-D4NhdRDN.js";

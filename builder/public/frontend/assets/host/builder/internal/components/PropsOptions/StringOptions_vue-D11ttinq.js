@@ -1,1 +1,0 @@
-export{y as default}from"../../../../../LeftPanelTabs~47-CtfmhsLh.js";
