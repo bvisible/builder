@@ -1638,8 +1638,7 @@ class TestShopIncludes(unittest.TestCase):
 				"builder.site_ai.nora.site_builder._profile_is_b2b", return_value=False
 			), patch("builder.site_ai.nora.site_builder._profile_sells", return_value=sells), patch(
 				"builder.site_ai.nora.site_builder.frappe"
-			) as mock_frappe:
-				mock_frappe.get_installed_apps.return_value = ["frappe", "builder", "webshop"]
+			), patch("builder.site_ai.nora.site_builder.has_shop", return_value=True):
 				apply_navigation(config, created, "vitrine", "boardsport store", "A Storefront", "en")
 			return [(c.args[1]["label"], c.args[1]["url"]) for c in config.append.call_args_list if c.args[0] == "menu_items"]
 
@@ -1661,8 +1660,9 @@ class TestShopIncludes(unittest.TestCase):
 			config.get.return_value = None
 			with patch("builder.site_ai.nora.site_builder._other_business", return_value=False), patch(
 				"builder.site_ai.nora.site_builder._profile_is_b2b", return_value=b2b
-			), patch("builder.site_ai.nora.site_builder.frappe") as mock_frappe:
-				mock_frappe.get_installed_apps.return_value = ["frappe", "builder", "webshop"]
+			), patch("builder.site_ai.nora.site_builder.frappe"), patch(
+				"builder.site_ai.nora.site_builder.has_shop", return_value=True
+			):
 				apply_navigation(config, created, "vitrine_user", "distributor", "Espace B2B", "fr")
 			return [(c.args[1]["label"], c.args[1]["url"]) for c in config.append.call_args_list if c.args[0] == "menu_items"]
 
