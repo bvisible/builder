@@ -32,6 +32,8 @@ DELIBERATE_IDENTITIES = {
 	("de", "Letter"): (
 		"the label of the letter spacing in the typography panel; the core's 'Brief' is a mail letter"
 	),
+	("fr", "Vertical"): "a direction or a spacing, masculine in our panels; Frappe 16 says 'Verticale'",
+	("fr", "assistant"): "the author of a message in the chat; Frappe 16 says 'Assistante'",
 }
 
 FIELD = re.compile(r'(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)\s+(".*")\s*$')
