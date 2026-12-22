@@ -19,6 +19,7 @@ loaded) and returns None while the shop does not serve the site, or a dict:
     orders_url     "My orders"
     wishlist_url   the wishlist, a guest being asked to sign in first
     head_html      what a page that is not the shop's must load so its cart can be read (the shop's SDK)
+    cart_closed    true when the shop refuses its cart to this reader (a shop for businesses, a visitor)
 
 On the shop's own pages the script opens the shop's windows (events `open-cart`, `open-search`, `open-auth`);
 elsewhere it goes to the URLs above.

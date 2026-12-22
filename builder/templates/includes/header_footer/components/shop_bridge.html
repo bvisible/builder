@@ -88,7 +88,10 @@
 			}
 		}
 
+		{#- A shop that refuses its cart to this reader answers 403: nothing is asked. #}
+		{% if not shop.cart_closed -%}
 		if (document.readyState === "complete") readCart();
 		else window.addEventListener("load", readCart);
+		{%- endif %}
 	})();
 </script>

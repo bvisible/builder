@@ -132,6 +132,11 @@ class TestHeaderShopBridge(unittest.TestCase):
 		self.assertNotIn("--header-height", script)
 		self.assertNotIn("ResizeObserver", script)
 
+	def test_the_cart_is_not_asked_for_where_the_shop_refuses_it(self):
+		asks = 'addEventListener("load", readCart)'
+		self.assertIn(asks, render_header(shop=SHOP))
+		self.assertNotIn(asks, render_header(shop={**SHOP, "cart_closed": True}))
+
 	def test_the_bridge_is_the_one_a_shop_app_registers(self):
 		with patch("frappe.get_hooks", return_value=["builder.tests.test_header_shop_bridge.fake_bridge"]):
 			self.assertEqual(get_shop_bridge(shop_page=True), {"name": "fake", "shop_page": True})
