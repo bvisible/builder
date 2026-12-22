@@ -21,6 +21,8 @@ import frappe
 # //// Neoffice — see the module header.
 from frappe import _
 
+from builder.shop_routes import has_shop  # //// Neoffice — see _installed_apps
+
 # //// Neoffice — no module-level `no_cache` (neoffice-maintenance#2727): it kept every not-found page out of frappe's
 # //// page cache, so each robot probe (/.env, /wp-login.php…) rendered the whole site chrome again, ~200 ms of a
 # //// worker. get_context decides instead, page by page (see `_kept_out_of_the_cache`).
@@ -87,9 +89,11 @@ def get_context(context):
 # //// Neoffice — see the module header.
 def _installed_apps() -> set:
 	try:
-		return set(frappe.get_installed_apps())
+		installed = set(frappe.get_installed_apps())
 	except Exception:
 		return set()
+	# //// Neoffice — the webshop's routes are the shop's, whichever shop app serves the site
+	return installed | {"webshop"} if has_shop() else installed
 
 
 # //// Neoffice — neoffice-maintenance#2727.

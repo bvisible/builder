@@ -73,6 +73,8 @@ jinja = {
 		"builder.site_editor.sales_terms.neo_sales_terms_html",
 		"builder.hf_utils.header_footer.render_site_footer",
 		"builder.page_header.render_page_header",
+		# //// Neoffice — the shop's products list, for the links its includes draw (templates/includes/header_footer)
+		"builder.shop_routes.get_listing_route",
 		"builder.page_header.render_builder_page_header",
 		# //// Neoffice — the band after a navigation the page draws itself (templates/generators/webpage.html, #2115)
 		"builder.page_header.place_page_band",

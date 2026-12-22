@@ -11,6 +11,8 @@ The output_language parameter controls the language of generated CONTENT (titles
 import frappe
 from typing import TYPE_CHECKING
 
+from builder.shop_routes import get_listing_route  # //// Neoffice — see get_page_generation_prompt
+
 if TYPE_CHECKING:
     from builder.site_ai.schemas.design_brief import DesignBrief
 
@@ -694,7 +696,10 @@ TECHNICAL CONSTRAINT: Shortcodes must be in a full-width container, not inside g
         }
 
         if page_type in page_instructions:
-            context += _drop_unavailable_shortcodes(page_instructions[page_type])
+            # //// Neoffice — the shop's own products list (shop_routes.py), whichever shop serves the site
+            context += _drop_unavailable_shortcodes(page_instructions[page_type]).replace(
+                "/all-products", get_listing_route()
+            )
 
         # Hero/header consistency: the homepage gets a full-bleed background-image
         # hero; EVERY interior page opens with the SAME compact header. Each page

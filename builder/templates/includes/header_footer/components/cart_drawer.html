@@ -25,7 +25,8 @@
 				<path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
 			</svg>
 			<p>{{ _("Your cart is empty") }}</p>
-			<a href="/all-products" class="builder-cart-drawer__shop-btn">{{ _("Start Shopping") }}</a>
+			{# //// Neoffice — the shop's own products list: the webshop's /all-products is gone where another shop serves the site #}
+			<a href="{{ get_listing_route() }}" class="builder-cart-drawer__shop-btn">{{ _("Start Shopping") }}</a>
 		</div>
 
 		<div id="builder-cart-items" class="builder-cart-drawer__items"></div>

@@ -21,6 +21,7 @@ import frappe
 from frappe import _
 from frappe.utils import now
 
+from builder.shop_routes import get_listing_route, has_shop  # //// Neoffice — see _webshop_installed
 from builder.site_ai.nora import (
     legal,  # //// Neoffice — the legal pages, see legal.py
     thinking,  # //// Neoffice — how hard the host's model thinks at each step, see thinking.py
@@ -111,7 +112,7 @@ SECTION_PLANS = {
     "team": ["an intro", "the team members the brief names, as cards with photo placeholders", "a CTA to contact"],
     "blog": ["an intro", "three article teasers with placeholder photos", "a newsletter or CTA band"],
     "testimonials": ["an intro", "the testimonials the brief gives, one card each (without any: an invitation to share one, never a made-up quote)", "a CTA"],
-    "shop": ["an intro to the catalogue", "featured products with placeholders", "why buy here", "a CTA to the products list at /all-products"],
+    "shop": ["an intro to the catalogue", "featured products with placeholders", "why buy here", "a CTA to the shop's products list"],
     "pricing": ["an intro", "the prices the brief gives, as plans or a list (without prices in the brief: how prices are set and how to get one, no amount)", "what is included", "FAQ", "a CTA"],
     "portfolio": ["an intro", "a project grid with placeholder photos", "the way of working", "a CTA"],
     "features": ["an intro", "the features as an alternating rows layout with icons", "a comparison, or figures the brief gives", "a CTA"],
@@ -1310,10 +1311,8 @@ def _profile_sells(profile: str | None) -> bool:
 
 
 def _webshop_installed() -> bool:
-    try:
-        return "webshop" in frappe.get_installed_apps()
-    except Exception:
-        return False
+    # //// Neoffice — a shop of any app counts: a site run on another shop sold nothing in what Nora wrote
+    return has_shop()
 
 
 # //// Neoffice — added ACCOUNT_REQUEST_ROUTE and _account_request_route() below (8756214d
@@ -2528,21 +2527,21 @@ def apply_navigation(config, created: list[dict], site_type: str, description: s
     # //// once here instead.
     if not _other_business(profile, site_name):
         if site_type in ("ecommerce", "ecommerce_search"):
-            config.append("menu_items", {"label": _("Shop", lang=lang), "url": "/all-products", "is_external": False, "open_in_new_tab": False})
+            config.append("menu_items", {"label": _("Shop", lang=lang), "url": get_listing_route(), "is_external": False, "open_in_new_tab": False})
         elif _profile_is_b2b(profile) and _webshop_installed():
             # a B2B site is a shop window whatever its site type (see _profile_is_b2b)
-            config.append("menu_items", {"label": _("Catalogue", lang=lang), "url": "/all-products", "is_external": False, "open_in_new_tab": False})
+            config.append("menu_items", {"label": _("Catalogue", lang=lang), "url": get_listing_route(), "is_external": False, "open_in_new_tab": False})
         elif _profile_sells(profile) and _webshop_installed():
             # //// Neoffice — a B2C storefront of the same business sells too (see _profile_sells)
-            config.append("menu_items", {"label": _("Shop", lang=lang), "url": "/all-products", "is_external": False, "open_in_new_tab": False})
+            config.append("menu_items", {"label": _("Shop", lang=lang), "url": get_listing_route(), "is_external": False, "open_in_new_tab": False})
     # //// Neoffice — a shop's menu opens on the home (2026-09-15): the Shop entry came first, and a
     # //// shop before the home is not a menu anyone writes. A showcase keeps its logo as the way
     # //// home; a storefront names both, Home then Shop.
-    if config.menu_items and str(getattr(config.menu_items[0], "url", "") or "") == "/all-products":
+    if config.menu_items and str(getattr(config.menu_items[0], "url", "") or "") == get_listing_route():
         shop = config.menu_items[0]
         config.menu_items = []
         config.append("menu_items", {"label": _("Home", lang=lang), "url": "/", "is_external": False, "open_in_new_tab": False})
-        config.append("menu_items", {"label": shop.label, "url": "/all-products", "is_external": False, "open_in_new_tab": False})
+        config.append("menu_items", {"label": shop.label, "url": get_listing_route(), "is_external": False, "open_in_new_tab": False})
     # the logo is the way home, the legal pages belong to the footer, and the page the call to action leads to is the button's (menu_pages)
     for page in menu_pages(created, config.get("cta_url") or ""):
         config.append("menu_items", {"label": page["title"], "url": page["route"], "is_external": False, "open_in_new_tab": False})
@@ -3669,7 +3668,7 @@ def build_site(ctx, spec: dict) -> str:
                     routes = ["/" if p["route"] in ("home", "index") else "/" + p["route"].lstrip("/") for p in pages]
                     routes.append("/login")
                     if _webshop_installed() and not _other_business(profile, site_name):
-                        routes.append("/all-products")
+                        routes.append(get_listing_route())
                     if _profile_is_b2b(profile) and _account_request_route():
                         routes.append(_account_request_route())
                     wired = wire_dead_ctas(blocks, routes, cta[1])

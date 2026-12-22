@@ -4,6 +4,7 @@
 
 from unittest.mock import patch
 
+import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from builder import empty_includes, missing_includes
@@ -109,3 +110,49 @@ class TestReplacedIncludes(FrappeTestCase):
 			component = components.component_of('{% include "' + OLD + '" %}')
 
 		self.assertEqual(component.path, NEW)
+
+
+class TestTheSwitchOfATakenOverBlock(FrappeTestCase):
+	"""The site's switch (`enabled`) belongs to the site: it follows the block to the app that takes its place."""
+
+	def setUp(self):
+		self.addCleanup(frappe.db.rollback)
+		frappe.db.delete(components.REGISTRY)
+
+	def make_old_row(self, enabled):
+		frappe.get_doc(
+			{
+				"doctype": components.REGISTRY,
+				"shortcode_name": "Products carousel (webshop)",
+				"category": "Other",
+				"source_app": "webshop",
+				"template_path": OLD,
+				"enabled": enabled,
+			}
+		).insert(ignore_permissions=True)
+
+	def sync(self):
+		# The site's own apps stay installed: a row is inserted, and its hooks name the theme and ERPNext.
+		installed = list(dict.fromkeys([*frappe.get_installed_apps(), "webshop"]))
+		with patch("frappe.get_installed_apps", return_value=installed), declaring(replacement()):
+			return components.sync_registry()
+
+	def test_a_block_the_site_turned_off_stays_off_under_the_new_app(self):
+		self.make_old_row(enabled=0)
+
+		self.sync()
+
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, {"template_path": NEW}, "enabled"), 0)
+		self.assertFalse(frappe.db.exists(components.REGISTRY, {"template_path": OLD}))
+
+	def test_a_block_left_on_stays_on(self):
+		self.make_old_row(enabled=1)
+
+		self.sync()
+
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, {"template_path": NEW}, "enabled"), 1)
+
+	def test_a_block_with_no_old_row_is_born_on(self):
+		self.sync()
+
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, {"template_path": NEW}, "enabled"), 1)

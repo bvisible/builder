@@ -216,7 +216,7 @@ BRIDGE: list[Component] = [
 			# //// Neoffice — False, what the include does when the option is left out (2026-11-01): declared True, the editor showed the box ticked, an
 			# //// untouched box wrote nothing in the tag, and the carousel drew its products without a photo under a box that said otherwise
 			{"name": "hide_without_image", "label": "Hide products without a photo", "type": "bool", "default": False, "about": "leave out a product with no photograph"},
-			{"name": "view_more_link", "label": "'View more' link", "type": "str", "default": "", "about": "where the 'View more' button goes, e.g. /all-products"},
+			{"name": "view_more_link", "label": "'View more' link", "type": "str", "default": "", "about": "where the 'View more' button goes, e.g. the address of the shop's products list"},
 			{"name": "view_more_text", "label": "'View more' text", "type": "str", "default": "View More", "about": "what that button reads, in the site's language"},
 		],
 		needs_shop=True,
@@ -449,7 +449,11 @@ def sync_registry() -> dict:
 	One row must never fail a migrate: this runs inside `bench migrate` on every instance of the fleet. The savepoint
 	keeps one bad row from poisoning the transaction the rest of the migrate needs; it costs a line in the Error Log."""
 	wanted = {c.path: registry_row(c) for c in catalogue()}
-	existing = frappe.get_all(REGISTRY, fields=["name", "template_path"], order_by="creation")
+	existing = frappe.get_all(REGISTRY, fields=["name", "template_path", "enabled"], order_by="creation")
+	# //// Neoffice — a component that takes another's place (`replaces`) inherits that row's switch: a block a site
+	# //// turned off stays off, where the owner's row is dropped as stale and the new one would be born switched on.
+	switches = {row.template_path: row.enabled for row in existing}
+	inherited = {new: switches[old] for old, new in replaced_includes().items() if old in switches}
 	kept: dict[str, str] = {}
 	stale: list[str] = []
 	for row in existing:
@@ -468,7 +472,10 @@ def sync_registry() -> dict:
 		try:
 			current = kept.get(path)
 			if current is None:
-				frappe.get_doc(dict(row, doctype=REGISTRY)).insert(ignore_permissions=True)
+				values = dict(row, doctype=REGISTRY)
+				if path in inherited:
+					values["enabled"] = inherited[path]
+				frappe.get_doc(values).insert(ignore_permissions=True)
 				done["added"] += 1
 				continue
 			if current != name:
