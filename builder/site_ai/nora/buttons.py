@@ -32,7 +32,7 @@ TARGETS = [
     (re.compile(r"connect|connexion|login|log in|sign in", re.I), ("login",)),
     (re.compile(r"compte|account|revendeur|reseller|dealer|partenaire|partner|r[ée]seau|network|rejoin|join", re.I), ("revendeur", "reseller", "partner", "partenaire", "compte", "account")),
     (re.compile(r"marque|brand", re.I), ("marque", "brand")),
-    (re.compile(r"catalogue|catalog|produit|product|boutique|shop|collection|commander|order", re.I), ("all-products", "produit", "product", "boutique", "shop", "catalogue")),
+    (re.compile(r"catalogue|catalog|produit|product|boutique|shop|collection|commander|order", re.I), ("all-products", "products", "produit", "product", "boutique", "shop", "catalogue")),
     (re.compile(r"contact|devis|quote|rendez-vous|appointment", re.I), ("contact",)),
     (re.compile(r"agence|agency|propos|about|[ée]quipe|team|histoire|story", re.I), ("propos", "about", "equipe", "team")),
     # « activités » is what a care or leisure site calls its services: "Découvrir nos activités" went to the contact form

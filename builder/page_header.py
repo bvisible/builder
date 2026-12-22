@@ -30,6 +30,8 @@ from frappe import _
 # //// rendered through `| safe`, so the title and subtitle printed raw markup.
 from frappe.utils import escape_html
 
+from builder.shop_routes import get_listing_route  # //// Neoffice — the shop's own products list
+
 # The band is a preset plus a fill — the same shape as the header and the
 # footer, and for the same reason.
 #
@@ -188,14 +190,21 @@ def _is_shop_page(context, path: str) -> bool:
 def _shop_trail(context, current: str) -> list:
 	"""Home, Shop, the last two categories, then the page: the trail of the shop's own breadcrumb."""
 	listing = {t.lower() for t in _SHOP_LISTING_TITLES} | {_(t).lower() for t in _SHOP_LISTING_TITLES}
-	crumbs = [{"label": _("Home"), "url": "/"}, {"label": _("Shop"), "url": "/all-products"}]
+	# //// Neoffice — the Shop crumb leads to the shop's own products list, and that list is no parent of a page
+	listing_route = get_listing_route()
+	crumbs = [{"label": _("Home"), "url": "/"}, {"label": _("Shop"), "url": listing_route}]
 	parents = []
 	for parent in context.get("parents") or []:
 		# //// Neoffice — a parent's label in the page's language: the portal's routes set « Invoices »,
 		# //// « Quotations », « Orders » in English (erpnext hooks), shown as is (neoffice-maintenance#2934).
 		label = _(str(parent.get("label") or parent.get("title") or parent.get("name") or ""))
 		route = str(parent.get("route") or parent.get("url") or "").strip("/")
-		if label and route not in _SHOP_LISTING_ROUTES and label.strip().lower() not in listing:
+		if (
+			label
+			and route not in _SHOP_LISTING_ROUTES
+			and route != listing_route.strip("/")
+			and label.strip().lower() not in listing
+		):
 			parents.append({"label": label, "url": "/" + route})
 	crumbs += parents[-2:]
 	if current and current.strip().lower() not in listing:

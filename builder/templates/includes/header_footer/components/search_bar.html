@@ -348,7 +348,8 @@
 				<div class="builder-search-empty__text">{{ _("No results found") }}</div>
 				<div class="builder-search-empty__hint">{{ _("Try different keywords") }}</div>
 			</div>
-			<a href="/all-products?search=${encodeURIComponent(query)}" class="builder-search-view-all">
+			{# //// Neoffice — the shop's own products list: the webshop's /all-products is gone where another shop serves the site #}
+			<a href="{{ get_listing_route() }}?search=${encodeURIComponent(query)}" class="builder-search-view-all">
 				{{ _("Search all products") }}
 				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 					<line x1="5" y1="12" x2="19" y2="12"></line>
@@ -483,7 +484,8 @@
 
 		// Add "View all" link
 		html += `
-			<a href="/all-products?search=${encodeURIComponent(query)}" class="builder-search-view-all">
+			{# //// Neoffice — the shop's own products list: the webshop's /all-products is gone where another shop serves the site #}
+			<a href="{{ get_listing_route() }}?search=${encodeURIComponent(query)}" class="builder-search-view-all">
 				{{ _("View all results") }}
 				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 					<line x1="5" y1="12" x2="19" y2="12"></line>
@@ -521,7 +523,8 @@
 				const query = this.value.trim();
 				if (query.length >= 1) {
 					hideResults();
-					window.location.href = `/all-products?search=${encodeURIComponent(query)}`;
+					{# //// Neoffice — the shop's own products list: the webshop's /all-products is gone where another shop serves the site #}
+					window.location.href = `{{ get_listing_route() }}?search=${encodeURIComponent(query)}`;
 				}
 			}
 		});
