@@ -139,9 +139,31 @@ def has_pictured_brands(profile=None) -> bool:
 
 
 def _offered_brands(profile=None):
-	"""{brand: count} of what the site of `profile` shows (webshop's rule), or None when the
-	installed webshop does not have that rule yet. The profile is the site being built or
-	browsed: set for the call, the request's own restored after."""
+	"""{brand: count} of what the site of `profile` shows, or None when nothing can say.
+
+	//// Neoffice — the shop that serves the site answers first (2026-12-23). A shop app registers, in its
+	//// hooks.py:
+	////
+	////     offered_brands_provider = ["<app>.<module>.<function>"]
+	////
+	//// The function takes the name of a Website Profile (empty: the request's own) and returns
+	//// {brand: how many products the site shows of it}, or None while the shop does not serve the site.
+	//// Before this, only webshop's rule could answer, and a site served by another shop app came out as
+	//// "no brand", the brand carousel hidden over brands its visitors can browse. A provider that fails
+	//// is logged and leaves the question to webshop's rule, as a header that cannot be drawn is not
+	//// worth a page that cannot be built.
+
+	Without a provider's answer, webshop's rule (brand_pages.offered_brands) answers when the installed
+	webshop has it. The profile is the site being built or browsed: set for the call, the request's own
+	restored after."""
+	for path in frappe.get_hooks("offered_brands_provider") or []:
+		try:
+			brands = frappe.get_attr(path)(profile)
+		except Exception:
+			frappe.log_error("Offered brands provider failed", frappe.get_traceback())
+			continue
+		if brands is not None:
+			return brands
 	try:
 		from webshop.webshop.product_data_engine.brand_pages import offered_brands
 	except ImportError:
