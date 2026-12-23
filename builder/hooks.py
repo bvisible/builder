@@ -102,14 +102,14 @@ after_install = "builder.install.after_install"
 after_migrate = "builder.install.after_migrate"
 after_app_install = "builder.install.after_app_install"
 
-# //// Neoffice — added block: update_website_context (legacy chrome + the blog wearing the
+# //// Neoffice — added block: update_website_context (the site's own chrome + the blog wearing the
 # //// site design), before_request (a disabled plugin serves no route), the content-hashed
 # //// web_include_css, and the Builder Shortcode fixtures. None of it exists upstream.
 # Website
 # -------
 
-# Legacy site chrome (navbar/footer/CSS) for migrated client sites; no-op unless
-# site_config sets builder_legacy_site_chrome (see builder/overrides/site_chrome.py).
+# //// Neoffice — points frappe's base.html at the site's own header and footer (builder/overrides/site_chrome.py).
+# //// The legacy chrome that sat behind the site_config key builder_legacy_site_chrome is removed (2026-12-23).
 update_website_context = [
 	"builder.overrides.site_chrome.inject_site_chrome",
 	# the blog wears the site's design: our templates, chosen after the app's
