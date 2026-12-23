@@ -5,7 +5,7 @@ import itertools
 import json
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from builder.empty_includes import (
 	ANNOUNCEMENT_MAX_CHARS,
@@ -551,8 +551,11 @@ class TestCarouselsNeedPictures(unittest.TestCase):
 		previous = getattr(frappe.local, "website_profile", None)
 		frappe.local.website_profile = "Site A"
 		try:
-			with patch("webshop.webshop.product_data_engine.brand_pages.offered_brands",
-			           side_effect=lambda: seen.append(frappe.local.website_profile) or {"Brand One": 1}):
+			# //// Neoffice — no shop app answers here: this is webshop's rule, whatever the site runs.
+			with patch("frappe.get_hooks", return_value=[]), patch(
+				"webshop.webshop.product_data_engine.brand_pages.offered_brands",
+				side_effect=lambda: seen.append(frappe.local.website_profile) or {"Brand One": 1},
+			):
 				self.assertEqual({"Brand One": 1}, _offered_brands("Site B"))
 			self.assertEqual(["Site B"], seen)
 			self.assertEqual("Site A", frappe.local.website_profile)
@@ -576,3 +579,116 @@ class TestCarouselsNeedPictures(unittest.TestCase):
 			switch = next((p for p in component.params if p["name"] == "hide_without_image"), None)
 			self.assertIsNotNone(switch, component.path)
 			self.assertFalse(switch["default"], component.path)
+
+
+# //// Neoffice — added tests (2026-12-23): the shop that serves the site says which brands it shows
+# //// (hook `offered_brands_provider`); webshop's rule answers only when no shop does.
+class TestOfferedBrandsAreAskedOfTheShop(unittest.TestCase):
+	PROVIDER = "some_shop.brands.of_site"
+
+	def webshop_rule(self, answer):
+		"""A webshop that answers with `answer` (a mock the test reads), whatever is installed here."""
+		import sys
+		import types
+
+		rule = MagicMock(return_value=answer)
+		modules = {}
+		for name in (
+			"webshop",
+			"webshop.webshop",
+			"webshop.webshop.product_data_engine",
+			"webshop.webshop.product_data_engine.brand_pages",
+		):
+			modules[name] = types.ModuleType(name)
+		modules["webshop.webshop.product_data_engine.brand_pages"].offered_brands = rule
+		patcher = patch.dict(sys.modules, modules)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		return rule
+
+	def no_webshop(self):
+		import sys
+
+		patcher = patch.dict(
+			sys.modules,
+			{
+				"webshop": None,
+				"webshop.webshop": None,
+				"webshop.webshop.product_data_engine": None,
+				"webshop.webshop.product_data_engine.brand_pages": None,
+			},
+		)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def provider(self, function):
+		hooks = patch("frappe.get_hooks", return_value=[self.PROVIDER])
+		attr = patch("frappe.get_attr", return_value=function)
+		hooks.start()
+		attr.start()
+		self.addCleanup(hooks.stop)
+		self.addCleanup(attr.stop)
+
+	def test_the_shop_that_serves_the_site_answers_for_the_site_asked_about(self):
+		from builder.empty_includes import _offered_brands
+
+		old_rule = self.webshop_rule({"Webshop Brand": 9})
+		asked = MagicMock(return_value={"Brand One": 3})
+		self.provider(asked)
+
+		self.assertEqual({"Brand One": 3}, _offered_brands("Site B"))
+		asked.assert_called_once_with("Site B")
+		old_rule.assert_not_called()
+
+	def test_a_shop_with_no_brand_says_so_and_webshop_is_not_asked(self):
+		from builder.empty_includes import _offered_brands
+
+		old_rule = self.webshop_rule({"Webshop Brand": 9})
+		self.provider(lambda profile: {})
+
+		self.assertEqual({}, _offered_brands("Site B"))
+		old_rule.assert_not_called()
+
+	def test_a_shop_that_does_not_serve_the_site_leaves_the_question_to_webshop(self):
+		from builder.empty_includes import _offered_brands
+
+		old_rule = self.webshop_rule({"Webshop Brand": 9})
+		self.provider(lambda profile: None)
+
+		self.assertEqual({"Webshop Brand": 9}, _offered_brands("Site B"))
+		old_rule.assert_called_once_with()
+
+	def test_a_shop_that_fails_is_logged_and_webshop_answers(self):
+		from builder.empty_includes import _offered_brands
+
+		old_rule = self.webshop_rule({"Webshop Brand": 9})
+		self.provider(MagicMock(side_effect=ValueError("no such table")))
+
+		with patch("frappe.log_error") as log:
+			self.assertEqual({"Webshop Brand": 9}, _offered_brands("Site B"))
+
+		# the title first, the traceback second (it would be cut to 140 signs as a title)
+		self.assertEqual("Offered brands provider failed", log.call_args.args[0])
+		self.assertIn("no such table", log.call_args.args[1])
+		old_rule.assert_called_once_with()
+
+	def test_no_shop_and_no_webshop_leave_the_instance_wide_question(self):
+		from builder.empty_includes import _offered_brands
+
+		self.no_webshop()
+		with patch("frappe.get_hooks", return_value=[]):
+			self.assertIsNone(_offered_brands("Site B"))
+
+	def test_the_check_of_the_carousel_follows_the_shop(self):
+		from builder.empty_includes import has_pictured_brands
+
+		self.no_webshop()
+		self.provider(lambda profile: {"Brand One": 3, "Brand Two": 1})
+		with patch("frappe.db.count", return_value=1) as count:
+			self.assertIs(True, has_pictured_brands("Site B"))
+		self.assertIn(["name", "in", ["Brand One", "Brand Two"]], count.call_args.args[1])
+
+		self.provider(lambda profile: {})
+		with patch("frappe.db.count") as count:
+			self.assertIs(False, has_pictured_brands("Site B"))
+		count.assert_not_called()
