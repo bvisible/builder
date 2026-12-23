@@ -17,8 +17,8 @@ builder.builder.doctype.builder_client_script.patches.trigger_asset_compression
 builder.builder.patches.add_composite_index_to_web_page_view
 builder.builder.patches.migrate_ai_session_messages_to_doctype
 builder.builder.patches.refactor_builder_variables
-# //// Neoffice — installs the chrome Web Templates frappe's base.html renders.
-builder.builder.patches.add_llm_chrome_web_templates
+# //// Neoffice — the patch that installed the legacy site chrome's Web Templates is removed with that chrome (2026-12-23);
+# //// the two templates stay in the databases that have them.
 builder.builder.patches.reset_builder_page_clicks
 builder.builder.patches.seed_ai_providers_and_models
 builder.builder.patches.move_ai_keys_to_providers

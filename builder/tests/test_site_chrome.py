@@ -1,5 +1,5 @@
-# //// Neoffice — added file (no upstream equivalent): the legacy chrome injector serves visitors
-# //// only, and its render errors keep their traceback (builder/overrides/site_chrome.py).
+# //// Neoffice — added file (no upstream equivalent): the chrome the site's pages get from builder/overrides/site_chrome.py,
+# //// and the footer's legal row.
 import unittest
 from unittest.mock import patch
 
@@ -8,40 +8,31 @@ import frappe
 from builder.overrides import site_chrome
 
 
-class TestLegacyChrome(unittest.TestCase):
-	def setUp(self):
-		conf = patch.dict(frappe.conf, {"builder_legacy_site_chrome": 1})
-		conf.start()
-		self.addCleanup(conf.stop)
-		shown = patch("builder.website_switch.hidden_from_visitor", return_value=False)
-		shown.start()
-		self.addCleanup(shown.stop)
+class TestTheLegacyChromeIsGone(unittest.TestCase):
+	"""The legacy site chrome (a site_config key, the webshop's page helper, a CSS stack) is removed: the hook does what
+	it does for every site, key or no key."""
 
-	def test_a_render_with_no_request_gets_no_chrome(self):
-		"""The website search index renders the routes from a job: no visitor there, and a navbar
-		whose Jinja reads the request failed, twice a day on a migrated client site."""
+	def test_the_module_keeps_no_legacy_part(self):
+		for name in ("get_builder_component_html", "LEGACY_FIXES_CSS"):
+			self.assertFalse(hasattr(site_chrome, name), name)
+
+	def test_the_key_changes_nothing(self):
 		context = frappe._dict()
-		with (
-			patch.object(frappe.local, "request", None, create=True),
-			patch.object(site_chrome, "get_builder_component_html") as component,
-		):
-			site_chrome.inject_site_chrome(context)
-		component.assert_not_called()
-		self.assertNotIn("navbar_html", context)
+		for conf in ({}, {"builder_legacy_site_chrome": 1}):
+			with (
+				patch.dict(frappe.conf, conf),
+				patch.object(site_chrome, "_inject_config_chrome") as config,
+				patch.object(frappe, "call", side_effect=AssertionError("no helper of another app is asked")),
+			):
+				site_chrome.inject_site_chrome(context)
+			config.assert_called_once_with(context)
 
-	def test_a_render_error_keeps_its_traceback(self):
-		"""The message alone said "request": the frame that read it was lost."""
-		data = {"success": True, "content": "{{ broken }}", "page_data": {}}
-		with (
-			patch.object(frappe, "call", return_value=data),
-			patch("frappe.utils.jinja.render_template", side_effect=AttributeError("request")),
-			patch.object(frappe, "log_error") as log,
-		):
-			site_chrome.get_builder_component_html("navbar")
-		title, message = log.call_args.args
-		self.assertEqual(title, "Legacy chrome Jinja render error")
-		self.assertIn("Component navbar: request", message)
-		self.assertIn("Traceback", message)
+	def test_the_patch_that_installed_its_templates_is_gone(self):
+		import importlib.util
+
+		self.assertIsNone(importlib.util.find_spec("builder.builder.patches.add_llm_chrome_web_templates"))
+		with open(frappe.get_app_path("builder", "patches.txt"), encoding="utf-8") as patches:
+			self.assertNotIn("add_llm_chrome_web_templates", patches.read())
 
 
 # //// Neoffice — added tests (2026-09-15): the footer's legal row. A site that HAS a privacy
