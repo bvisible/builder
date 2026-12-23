@@ -1,9 +1,8 @@
 import os
 import time
 
-import duckdb
+# //// Neoffice — neither `import duckdb` nor `import pandas` here: see DuckDBConnection.__enter__
 import frappe
-import pandas as pd
 from frappe.model.base_document import get_controller
 
 DUCKDB_TABLE = "web_page_views"
@@ -22,6 +21,12 @@ class DuckDBConnection:
 		self.retry_delay = retry_delay
 
 	def __enter__(self):
+		# //// Neoffice — upstream imports duckdb and pandas at the top of this module, which `builder.api` imports: every
+		# //// web worker loaded both (some 40 MB) for a page of statistics almost nobody opens, and duckdb starts threads as
+		# //// it loads, so that a web server that loads its code before its workers are born died as it stopped (23.12.2026).
+		# //// They are loaded where they are used.
+		import duckdb
+
 		duckdb_path = os.path.join(frappe.get_site_path(), "builder_analytics.duckdb")
 		for attempt in range(self.retries):
 			try:
@@ -129,6 +134,8 @@ def get_all_records(doctype: str, fields: list[str]) -> list:
 
 def setup_table(table_name: str, doctype: str, fields: list[str]):
 	"""(Re)build a DuckDB table as a full snapshot of `doctype`."""
+	import pandas as pd  # //// Neoffice — loaded where it is used, see DuckDBConnection.__enter__
+
 	with DuckDBConnection() as db:
 		df = pd.DataFrame(get_all_records(doctype, fields), columns=fields)
 		db.register("df", df)
