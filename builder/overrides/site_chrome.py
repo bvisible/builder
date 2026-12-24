@@ -48,6 +48,10 @@ def _inject_config_chrome(context):
 	# The page header renders inside a Web Template, which has its own scope and
 	# cannot see this dict. Stash it where render_page_header can find it.
 	frappe.local.page_header_context = context
+	# //// Neoffice — added hook `page_header_off` (24.12.2026): an app whose page prints its own title says so here. Its own
+	# //// update_website_context runs after this one when the app is installed after the Builder, too late for the trail below.
+	if any(frappe.get_attr(method)(context) for method in frappe.get_hooks("page_header_off")):
+		context["show_page_header"] = False
 	# its breadcrumb trail goes into <head>: inside the Site Header web template the JSON-LD
 	# <script> is hoisted without its type (page_header.render_page_header). A Builder page
 	# draws its own band, trail included, from webpage.html.
