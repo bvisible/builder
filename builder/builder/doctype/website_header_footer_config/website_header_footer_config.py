@@ -207,7 +207,9 @@ class WebsiteHeaderFooterConfig(Document):
 	# Header icons whose component calls into the shop. Rendered on a bench
 	# without it, they raise at render time and take the whole page with them —
 	# the same failure as a Jinja include from an app that is not there.
-	SHOP_ICONS = ("user", "wishlist", "cart", "search_bar", "search_bar_full")
+	# //// Neoffice — "user" left this list (24.12.2026): a customer signs in to their orders and invoices on a site with no
+	# //// shop too, and user_header.html reads the visitor from Frappe's own cookies there.
+	SHOP_ICONS = ("wishlist", "cart", "search_bar", "search_bar_full")
 
 	def get_visible_icons(self) -> dict:
 		"""Which icons the header shows — minus the ones this bench cannot serve.

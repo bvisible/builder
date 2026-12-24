@@ -429,9 +429,18 @@ class TestAccountMenuTemplate(unittest.TestCase):
 		return env.from_string(source).render(**context)
 
 	def test_a_shop_keeps_its_orders_and_its_wishlist(self):
-		page = self.render(site_legal=lambda: {"sells": True})
+		page = self.render(site_legal=lambda: {"sells": True}, get_user_header_info=dict)
 		self.assertIn('href="/orders"', page)
 		self.assertIn('href="/wishlist"', page)
+
+	def test_a_site_whose_shop_is_not_the_webshop_asks_nothing_of_it(self):
+		# //// Neoffice — added (24.12.2026): without that app its API and its wishlist page answer nothing.
+		page = self.render(site_legal=lambda: {"sells": True})
+		self.assertIn('href="/orders"', page)
+		self.assertNotIn('href="/wishlist"', page)
+		self.assertNotIn("get_user_header_info", page)
+		self.assertIn("readCookie('user_id')", page)
+		self.assertIn("get_user_header_info", self.render(get_user_header_info=dict))
 
 	def test_a_showcase_site_has_neither(self):
 		page = self.render(site_legal=lambda: {"sells": False, "privacy_url": "/privacy-policy"})

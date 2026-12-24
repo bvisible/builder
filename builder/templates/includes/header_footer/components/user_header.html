@@ -32,7 +32,9 @@
 			{%- set neo_legal = site_legal() if site_legal is defined else {} -%}
 			{%- if not neo_legal or neo_legal.sells is not defined or neo_legal.sells %}
 			<a href="{{ shop.orders_url if shop else '/orders' }}" class="builder-user-header__dropdown-item">{{ _("My orders") }}</a>
+			{%- if shop or get_user_header_info is defined %}
 			<a href="{{ shop.wishlist_url if shop else '/wishlist' }}" class="builder-user-header__dropdown-item">{{ _("My wishlist") }}</a>
+			{%- endif %}
 			{%- endif %}
 			<div class="builder-user-header__dropdown-divider"></div>
 			<a href="javascript:void(0);" id="builder-user-logout" class="builder-user-header__dropdown-item builder-user-header__dropdown-item--logout">{{ _("Logout") }}</a>
@@ -195,9 +197,10 @@
 	let dropdownOpen = false;
 
 	// Load user info via API (bypasses page cache)
-{%- if shop %}
-	// //// Neoffice — a shop serves the site: the visitor is read from the cookies Frappe leaves (user_id, full_name),
-	// //// as this page is cached for every visitor alike and the webshop's API is not the shop's.
+{#- //// Neoffice — `get_user_header_info` is the webshop's, a template global where that app is installed (24.12.2026) #}
+{%- if shop or get_user_header_info is not defined %}
+	// //// Neoffice — another shop serves the site, or none does: the visitor is read from the cookies Frappe leaves
+	// //// (user_id, full_name), as this page is cached for every visitor alike and the webshop's API is not there to ask.
 	function readCookie(name) {
 		var match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
 		return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : '';

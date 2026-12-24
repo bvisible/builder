@@ -177,7 +177,8 @@ class TestHeaderShopBridge(unittest.TestCase):
 				bare = config.get_visible_icons()
 
 		self.assertTrue(icons["cart"] and icons["user"] and icons["wishlist"])
-		self.assertFalse(bare["cart"] or bare["user"] or bare["wishlist"])
+		self.assertFalse(bare["cart"] or bare["wishlist"])
+		self.assertTrue(bare["user"], "a customer signs in to their documents on a site with no shop too")
 
 
 class TestTheSitesStyleOnAShopsPages(unittest.TestCase):
