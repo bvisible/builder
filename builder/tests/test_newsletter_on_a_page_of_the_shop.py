@@ -21,9 +21,9 @@ const element = (id) => (made[id] ??= {
 	id, dataset: {}, style: {}, value: "reader@example.com", textContent: "", handlers: {},
 	addEventListener(name, handler) { this.handlers[name] = handler; },
 });
-globalThis.document = { getElementById: element };
+globalThis.document = { getElementById: element, documentElement: { lang: "de-CH" } };
 globalThis.fetch = (url, options) => {
-	sent.push({ url, token: options.headers["X-Frappe-CSRF-Token"] });
+	sent.push({ url, token: options.headers["X-Frappe-CSRF-Token"], language: JSON.parse(options.body)._lang });
 	return Promise.resolve({ json: () => Promise.resolve({ message: { success: true, message: "Thank you" } }) });
 };
 """
@@ -52,6 +52,7 @@ class TestNewsletterOnAPageOfTheShop(unittest.TestCase):
 		self.assertIsNone(played["error"])
 		self.assertEqual([token], [request["token"] for request in played["sent"]])
 		self.assertEqual("Thank you", played["said"])
+		self.assertEqual(["de-CH"], [request["language"] for request in played["sent"]])
 		self.assertFalse(played["disabled"])
 
 	def test_the_form_answers_where_frappe_does_not_exist(self):
