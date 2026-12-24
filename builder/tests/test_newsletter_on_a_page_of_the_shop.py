@@ -52,7 +52,7 @@ class TestNewsletterOnAPageOfTheShop(unittest.TestCase):
 		self.assertIsNone(played["error"])
 		self.assertEqual([token], [request["token"] for request in played["sent"]])
 		self.assertEqual("Thank you", played["said"])
-		self.assertEqual(["de-CH"], [request["language"] for request in played["sent"]])
+		self.assertEqual(["de"], [request["language"] for request in played["sent"]])
 		self.assertFalse(played["disabled"])
 
 	def test_the_form_answers_where_frappe_does_not_exist(self):
