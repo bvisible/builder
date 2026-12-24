@@ -808,7 +808,7 @@
 
 	// Update cart item via API
 	function updateCartItem(itemCode, qty, itemEl, isRemove = false) {
-		const csrfToken = frappe?.csrf_token || '';
+		const csrfToken = window.frappe?.csrf_token || ''; {# //// Neoffice — bare, the name throws where Frappe's script is absent #}
 
 		fetch('/api/method/webshop.webshop.utils.cart_helpers.update_cart', {
 			method: 'POST',

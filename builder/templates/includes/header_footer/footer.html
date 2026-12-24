@@ -290,6 +290,9 @@
 	if (!form) return;
 
 	const emailGroup = form.dataset.emailGroup;
+	{# //// Neoffice — the shop's pages draw this footer without `frappe`: read bare, the name threw and the button stayed on
+	   //// « Subscribing... ». They keep the token of the session in their own configuration. #}
+	const csrfToken = () => window.frappe?.csrf_token || window.commera_storefront_config?.csrf_token || '';
 
 	form.addEventListener('submit', function(e) {
 		e.preventDefault();
@@ -307,7 +310,7 @@
 			headers: {
 				'Content-Type': 'application/json',
 				'Accept': 'application/json',
-				'X-Frappe-CSRF-Token': frappe?.csrf_token || ''
+				'X-Frappe-CSRF-Token': csrfToken()
 			},
 			body: JSON.stringify({
 				email: email,
@@ -415,7 +418,9 @@
 		}
 		button.disabled = true;
 		var headers = { "Content-Type": "application/json", Accept: "application/json" };
-		if (window.frappe && window.frappe.csrf_token) headers["X-Frappe-CSRF-Token"] = window.frappe.csrf_token;
+		{# //// Neoffice — on a page of the shop the token is in the shop's configuration, see the footer's form above #}
+		var token = (window.frappe && window.frappe.csrf_token) || (window.commera_storefront_config || {}).csrf_token;
+		if (token) headers["X-Frappe-CSRF-Token"] = token;
 		fetch("/api/method/builder.api.subscribe_to_newsletter", {
 			method: "POST", headers: headers, credentials: "same-origin",
 			body: JSON.stringify({ email: input.value.trim() })

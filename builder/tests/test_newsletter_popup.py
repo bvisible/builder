@@ -23,10 +23,23 @@ def render_footer(**config):
 	base = {"newsletter_email_group": "Shop Newsletter", "newsletter_popup": 1}
 	base.update(config)
 	context = {
-		"config": frappe._dict(base), "template": "Simple", "logo": None, "description": "", "copyright_text": "",
-		"social_links": [], "show_newsletter": 0, "show_opening_hours": 0, "opening_hours_display": "Compact",
-		"opening_hours": None, "newsletter_title": base.get("newsletter_title"), "newsletter_placeholder": None,
-		"powered_by": None, "footer_columns": {}, "legal_links": [], "logo_height": "Medium", "footer_html": None,
+		"config": frappe._dict(base),
+		"template": "Simple",
+		"logo": None,
+		"description": "",
+		"copyright_text": "",
+		"social_links": [],
+		"show_newsletter": base.get("show_newsletter", 0),
+		"show_opening_hours": 0,
+		"opening_hours_display": "Compact",
+		"opening_hours": None,
+		"newsletter_title": base.get("newsletter_title"),
+		"newsletter_placeholder": None,
+		"powered_by": None,
+		"footer_columns": {},
+		"legal_links": [],
+		"logo_height": "Medium",
+		"footer_html": None,
 	}
 	return frappe.render_template("builder/templates/includes/header_footer/footer.html", context)
 
@@ -49,7 +62,7 @@ class TestNewsletterPopup(unittest.TestCase):
 		self.assertIn("By subscribing, you agree to receive our newsletter.", html)
 		self.assertIn("/api/method/builder.api.subscribe_to_newsletter", html)
 		# the group is the site's: the window never names one in its request
-		script = html[html.index('<dialog class="site-newsletter-popup"'):]
+		script = html[html.index('<dialog class="site-newsletter-popup"') :]
 		self.assertNotIn("email_group:", script)
 
 	def test_the_title_falls_back_to_the_newsletter_title(self):
@@ -89,7 +102,10 @@ class TestNewsletterPopup(unittest.TestCase):
 	def test_a_button_wearing_the_design_system_class_keeps_its_padding(self):
 		"""The page reset zeroes a <button>'s padding at one element's weight: .u-btn must reach
 		a <button> at that weight too, or the window's Subscribe loses its padding."""
-		with open(os.path.join(HERE, "templates", "includes", "header_footer", "theme_variables.html"), encoding="utf-8") as f:
+		with open(
+			os.path.join(HERE, "templates", "includes", "header_footer", "theme_variables.html"),
+			encoding="utf-8",
+		) as f:
 			sheet = f.read()
 		rule = re.search(r":where\(\.u-btn\),\s*button:where\(\.u-btn\) \{(.*?)\}", sheet, re.S)
 		self.assertIsNotNone(rule)
@@ -109,8 +125,13 @@ class TestNewsletterPopup(unittest.TestCase):
 			return {"Email Group": MagicMock(), "Email Template": template}[args[0]]
 
 		with (
-			patch("builder.hf_utils.header_footer.get_header_footer_config", return_value={"newsletter_email_group": "Shop Newsletter"}),
-			patch.object(frappe.db, "exists", side_effect=lambda doctype, filters=None: doctype == "Email Group"),
+			patch(
+				"builder.hf_utils.header_footer.get_header_footer_config",
+				return_value={"newsletter_email_group": "Shop Newsletter"},
+			),
+			patch.object(
+				frappe.db, "exists", side_effect=lambda doctype, filters=None: doctype == "Email Group"
+			),
 			patch.object(frappe.db, "get_value", return_value="Welcome Template"),
 			patch.object(frappe, "get_doc", side_effect=get_doc),
 			patch.object(frappe, "sendmail", side_effect=RuntimeError("outgoing account down")),
@@ -124,4 +145,3 @@ class TestNewsletterPopup(unittest.TestCase):
 		self.assertIn("Shop Newsletter", message)
 		self.assertIn("visitor@example.com", message)
 		self.assertIn("outgoing account down", message)
-
