@@ -5800,3 +5800,15 @@ msgstr "Abschnittstrenner"
 #: builder/templates/includes/google_map.html:56
 msgid "Open in OpenStreetMap"
 msgstr "In OpenStreetMap öffnen"
+
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
+msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent once the visitor has confirmed the address, so a welcome code goes there."
+msgstr "Ein Fenster, das einem Besucher, der zum ersten Mal kommt, einmal und nach wenigen Sekunden den Newsletter anbietet. Es verwendet die oben genannte E-Mail-Gruppe; die Vorlage der Willkommens-E-Mail dieser Gruppe wird verschickt, sobald der Besucher die Adresse bestätigt hat, daher gehört dorthin ein Willkommenscode."
+
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
+msgid "What the visitor reads after the sentence that asks to confirm by the link of our email. Example: Your code comes right after."
+msgstr "Was der Besucher nach dem Satz liest, der ihn bittet, über den Link in unserer E-Mail zu bestätigen. Beispiel: Ihr Code folgt direkt danach."
+
+#: builder/api.py
+msgid "Check your inbox: a link there confirms your subscription."
+msgstr "Schauen Sie in Ihren Posteingang: Ein Link dort bestätigt Ihr Abonnement."

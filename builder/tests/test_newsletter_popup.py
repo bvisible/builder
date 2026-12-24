@@ -111,37 +111,31 @@ class TestNewsletterPopup(unittest.TestCase):
 		self.assertIsNotNone(rule)
 		self.assertIn("padding:", rule.group(1))
 
-	def test_a_welcome_email_that_fails_is_logged_not_swallowed(self):
-		"""The visitor reads "check your inbox" whatever happens: a welcome email (a code, in a shop)
-		that never left must reach the Error Log, with the group and the address."""
+	def test_the_address_goes_through_the_one_door_of_the_newsletter(self):
+		"""No row is written here: the theme mails the link to confirm, and keeps the proof of the consent."""
 		import builder.api as api
 
 		raw = api.subscribe_to_newsletter.__wrapped__  # past the rate limit
-		template = frappe._dict(response_="Your welcome code", subject="Welcome")
-
-		def get_doc(*args, **kwargs):
-			if isinstance(args[0], dict):
-				return MagicMock()  # the Email Group Member
-			return {"Email Group": MagicMock(), "Email Template": template}[args[0]]
-
+		door = MagicMock()
 		with (
 			patch(
 				"builder.hf_utils.header_footer.get_header_footer_config",
 				return_value={"newsletter_email_group": "Shop Newsletter"},
 			),
-			patch.object(
-				frappe.db, "exists", side_effect=lambda doctype, filters=None: doctype == "Email Group"
-			),
-			patch.object(frappe.db, "get_value", return_value="Welcome Template"),
-			patch.object(frappe, "get_doc", side_effect=get_doc),
-			patch.object(frappe, "sendmail", side_effect=RuntimeError("outgoing account down")),
-			patch.object(frappe, "log_error") as log_error,
+			patch.object(frappe.db, "exists", return_value=True),
+			patch.object(frappe, "get_installed_apps", return_value=["frappe", "neoffice_theme"]),
+			patch.object(frappe, "get_attr", return_value=door) as get_attr,
+			patch.object(frappe, "get_doc") as get_doc,
 		):
-			result = raw("visitor@example.com")
+			result = raw(" Visitor@Example.com ", email_group="A list a stranger named")
+		get_attr.assert_called_once_with("neoffice_theme.newsletter.api.request_subscription")
+		door.assert_called_once_with(
+			"visitor@example.com", "Shop Newsletter", language=frappe.local.lang, source="site-footer"
+		)
+		get_doc.assert_not_called()
 		self.assertTrue(result["success"])
-		log_error.assert_called_once()
-		title, message = log_error.call_args.args
-		self.assertEqual("Newsletter welcome email not sent", title)
-		self.assertIn("Shop Newsletter", message)
-		self.assertIn("visitor@example.com", message)
-		self.assertIn("outgoing account down", message)
+		self.assertIn("Check your inbox", result["message"])
+
+	def test_the_window_asks_to_confirm_before_the_sentence_of_the_owner(self):
+		"""« Your code is on its way », alone, hid that the code waits for the link."""
+		self.assertIn("[reply.message, dialog.dataset.success]", render_footer(newsletter_popup=1))

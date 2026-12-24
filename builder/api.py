@@ -2309,58 +2309,14 @@ def subscribe_to_newsletter(email: str, email_group: str = None):
 	if not frappe.db.exists("Email Group", email_group):
 		frappe.throw(_("Email Group not found"))
 
-	# Check if already subscribed
-	if frappe.db.exists("Email Group Member", {"email_group": email_group, "email": email}):
-		return {
-			"success": True,
-			"message": _("You are already subscribed to our newsletter"),
-			"already_subscribed": True
-		}
-
-	# Add to Email Group
-	try:
-		doc = frappe.get_doc({
-			"doctype": "Email Group Member",
-			"email_group": email_group,
-			"email": email
-		})
-		doc.insert(ignore_permissions=True)
-
-		# Update subscriber count
-		frappe.get_doc("Email Group", email_group).update_total_subscribers()
-
-		# Send welcome email if configured
-		welcome_template = frappe.db.get_value("Email Group", email_group, "welcome_email_template")
-		if welcome_template:
-			try:
-				template = frappe.get_doc("Email Template", welcome_template)
-				message = frappe.render_template(template.response_, {"email": email, "email_group": email_group})
-				frappe.sendmail(email, subject=template.subject, message=message)
-			except Exception:
-				# //// Neoffice — logged, no longer swallowed (2026-09-29). The subscription stands and the
-				# //// visitor still reads "check your inbox"; a welcome email that never left (in a shop,
-				# //// the welcome code) was invisible to everyone. The Error Log names the address, so the
-				# //// shop can send it by hand.
-				frappe.log_error(
-					"Newsletter welcome email not sent",
-					f"Email Group: {email_group}\nTemplate: {welcome_template}\nSubscriber: {email}\n\n{frappe.get_traceback()}",
-				)
-
-		return {
-			"success": True,
-			"message": _("Thank you for subscribing to our newsletter!"),
-			"already_subscribed": False
-		}
-
-	except frappe.DuplicateEntryError:
-		return {
-			"success": True,
-			"message": _("You are already subscribed to our newsletter"),
-			"already_subscribed": True
-		}
-	except Exception as e:
-		frappe.log_error("Newsletter subscription failed", str(e))
-		frappe.throw(_("Failed to subscribe. Please try again later."))
+	# //// Neoffice — the address was written at once, with no mail and no proof of consent. The newsletter has one door,
+	# //// the theme's: it mails a link, writes the Newsletter Consent Log, and the group's welcome mail (the code of a
+	# //// shop) leaves once the link is used. The answer is the same for a subscriber: it tells a stranger nothing.
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		frappe.throw(_("No Email Group configured for newsletter"))
+	ask = frappe.get_attr("neoffice_theme.newsletter.api.request_subscription")
+	ask(email, email_group, language=frappe.local.lang, source="site-footer")
+	return {"success": True, "message": _("Check your inbox: a link there confirms your subscription.")}
 
 
 # =============================================================================

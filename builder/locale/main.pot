@@ -422,7 +422,7 @@ msgstr ""
 #. Header Footer Variant'
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:707
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:719
-msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent at once, so a welcome code goes there."
+msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent once the visitor has confirmed the address, so a welcome code goes there."
 msgstr ""
 
 #: frontend/src/components/BuilderAIChatPanel.vue:837
@@ -12862,7 +12862,7 @@ msgstr ""
 #. 'Website Header Footer Variant'
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:735
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:747
-msgid "What the visitor reads once subscribed. Example: Check your inbox, your code is on its way."
+msgid "What the visitor reads after the sentence that asks to confirm by the link of our email. Example: Your code comes right after."
 msgstr ""
 
 #. Description of the 'Window Success Message' (Small Text) field in DocType
@@ -14549,4 +14549,8 @@ msgstr ""
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json:840
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json:852
 msgid "VAT Number"
+msgstr ""
+
+#: builder/api.py
+msgid "Check your inbox: a link there confirms your subscription."
 msgstr ""
