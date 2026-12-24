@@ -2,6 +2,7 @@
 # //// site (2026-12-15). The bar is one: the same markup on a Builder page and on the shop's pages, its cart, search
 # //// and account leading to the shop that owns them, never to the webshop's API.
 import unittest
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
@@ -49,6 +50,19 @@ def render_header(shop=None, shop_page=False, **icons):
 	return frappe.render_template("builder/templates/includes/header_footer/header.html", context)
 
 
+@contextmanager
+def the_webshops_app():
+	"""The template global the webshop's app brings: the CI of this app does not install that one. A macro keeps the
+	globals of its first drawing, so the templates are read again on the way in and out."""
+	jenv = frappe.get_jenv()
+	jenv.cache.clear()
+	try:
+		with patch.dict(jenv.globals, {"get_user_header_info": dict}):
+			yield
+	finally:
+		jenv.cache.clear()
+
+
 def fake_bridge(shop_page=False):
 	return {"name": "fake", "shop_page": shop_page}
 
@@ -59,7 +73,8 @@ def broken_bridge(shop_page=False):
 
 class TestHeaderShopBridge(unittest.TestCase):
 	def test_without_a_shop_the_bar_is_the_webshops(self):
-		html = render_header()
+		with the_webshops_app():
+			html = render_header()
 
 		for call in WEBSHOP_CALLS[:3]:
 			self.assertIn(call, html)
