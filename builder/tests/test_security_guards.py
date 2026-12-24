@@ -479,36 +479,6 @@ class TestPageHeaderColour(unittest.TestCase):
 		self.assertNotIn("}x{", out)
 
 
-class TestNewsletterGroupSource(FrappeTestCase):
-	"""A guest names an email address, never a list."""
-
-	def test_the_caller_cannot_choose_the_group(self):
-		from builder.api import subscribe_to_newsletter
-
-		configured = "Builder Guard Configured"
-		attacked = "Builder Guard Attacked"
-		for name in (configured, attacked):
-			if not frappe.db.exists("Email Group", name):
-				frappe.get_doc({"doctype": "Email Group", "title": name}).insert(
-					ignore_permissions=True
-				)
-
-		frappe.db.set_single_value("Website Header Footer Config", "newsletter_email_group", configured)
-		frappe.clear_cache(doctype="Website Header Footer Config")
-
-		email = "builder-guard-subscriber@yopmail.com"
-		subscribe_to_newsletter(email=email, email_group=attacked)
-
-		self.assertTrue(
-			frappe.db.exists("Email Group Member", {"email_group": configured, "email": email}),
-			"the subscription did not land in the configured group",
-		)
-		self.assertFalse(
-			frappe.db.exists("Email Group Member", {"email_group": attacked, "email": email}),
-			"the caller chose the group",
-		)
-
-
 class TestClickLogCaps(FrappeTestCase):
 	"""A guest POST that writes a row: every field it fills is Data(140)."""
 

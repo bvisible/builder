@@ -5799,3 +5799,15 @@ msgstr "Separatori di sezione"
 #: builder/templates/includes/google_map.html:56
 msgid "Open in OpenStreetMap"
 msgstr "Apri in OpenStreetMap"
+
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
+msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent once the visitor has confirmed the address, so a welcome code goes there."
+msgstr "Una finestra che propone la newsletter a un visitatore che arriva per la prima volta, una sola volta, dopo alcuni secondi. Utilizza il gruppo di e-mail indicato sopra; il modello di e-mail di benvenuto di tale gruppo viene inviato non appena il visitatore ha confermato l'indirizzo, quindi è lì che va inserito un codice di benvenuto."
+
+#: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
+msgid "What the visitor reads after the sentence that asks to confirm by the link of our email. Example: Your code comes right after."
+msgstr "Ciò che il visitatore legge dopo la frase che gli chiede di confermare tramite il link della nostra e-mail. Esempio: il Suo codice segue subito dopo."
+
+#: builder/api.py
+msgid "Check your inbox: a link there confirms your subscription."
+msgstr "Controlli la Sua casella di posta: il link che vi trova conferma la Sua iscrizione."

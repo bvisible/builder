@@ -353,7 +353,7 @@
 {# //// Neoffice — the newsletter window (2026-09-29): a first-time visitor is offered the newsletter
    //// once, after a few seconds (newsletter_popup on the chrome config). A shop asked for a welcome
    //// code for subscribers. It posts to builder.api.subscribe_to_newsletter, which takes the Email
-   //// Group from the site and sends that group's welcome email template at once: the code goes in
+   //// Group from the site and mails a link to confirm; that group's welcome email template leaves after it: the code goes in
    //// that template, never in the page. Closed, it stays closed for 30 days; subscribed, for good.
    //// Never over the cart, the checkout, the login or an account page. #}
 {%- if config.get("newsletter_popup") and config.newsletter_email_group -%}
@@ -432,7 +432,7 @@
 				subscribed = true;
 				write({ subscribed: true });
 				form.hidden = true;
-				say(dialog.dataset.success || reply.message);
+				say([reply.message, dialog.dataset.success].filter(Boolean).join(" "));  // the code of the owner's sentence comes after the link
 			})
 			.catch(function () {
 				say({{ _("Failed to subscribe. Please try again.") | to_safe_json }}, true);

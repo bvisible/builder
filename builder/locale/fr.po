@@ -11519,8 +11519,8 @@ msgstr "Un formulaire doit comporter exactement une question d'adresse e-mail, p
 #. Header Footer Variant'
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json
-msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent at once, so a welcome code goes there."
-msgstr "Une fenêtre qui propose la newsletter à un visiteur qui arrive pour la première fois, une seule fois, après quelques secondes. Elle utilise le groupe d'e-mails ci-dessus ; le modèle d'e-mail de bienvenue de ce groupe part aussitôt, c'est donc là qu'il faut placer un code de bienvenue."
+msgid "A window that offers the newsletter to a first-time visitor, once, after a few seconds. It uses the Email Group above; the Email Group's welcome email template is sent once the visitor has confirmed the address, so a welcome code goes there."
+msgstr "Une fenêtre qui propose la newsletter à un visiteur qui arrive pour la première fois, une seule fois, après quelques secondes. Elle utilise le groupe d'e-mails ci-dessus ; le modèle d'e-mail de bienvenue de ce groupe part une fois que le visiteur a confirmé son adresse, c'est donc là qu'il faut placer un code de bienvenue."
 
 #: frontend/src/components/Modals/SiteFormDialog.vue:188
 msgid "Add a question"
@@ -12053,8 +12053,8 @@ msgstr "Voir la page en ligne"
 #. 'Website Header Footer Variant'
 #: builder/builder/doctype/website_header_footer_config/website_header_footer_config.json
 #: builder/builder/doctype/website_header_footer_variant/website_header_footer_variant.json
-msgid "What the visitor reads once subscribed. Example: Check your inbox, your code is on its way."
-msgstr "Ce que le visiteur lit une fois inscrit. Exemple : consultez votre boîte de réception, votre code est en route."
+msgid "What the visitor reads after the sentence that asks to confirm by the link of our email. Example: Your code comes right after."
+msgstr "Ce que le visiteur lit après la phrase qui lui demande de confirmer par le lien de notre e-mail. Exemple : votre code arrive juste après."
 
 #: frontend/src/components/Modals/SiteFormDialog.vue:249
 msgid "What the visitor receives"
@@ -15669,3 +15669,7 @@ msgstr "{0} · {1}, maintenant {2}"
 #, python-brace-format
 msgid "{0}: reply « continue » and I'll pick up where I left off."
 msgstr "{0} : répondez « continue » et je reprendrai là où je me suis arrêté."
+
+#: builder/api.py
+msgid "Check your inbox: a link there confirms your subscription."
+msgstr "Consultez votre boîte de réception : un lien y confirme votre abonnement."
