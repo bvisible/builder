@@ -315,8 +315,9 @@
 			body: JSON.stringify({
 				email: email,
 				email_group: emailGroup,
-				// //// Neoffice — the answer and the mail in the language of the page, not in the browser's.
-				_lang: document.documentElement.lang
+				// //// Neoffice — the answer and the mail in the language of the page, not in the browser's: « de-CH » is the
+				// //// page's word, and the site knows the language by « de ».
+				_lang: document.documentElement.lang.split("-")[0]
 			})
 		})
 		.then(response => response.json())
@@ -425,7 +426,7 @@
 		if (token) headers["X-Frappe-CSRF-Token"] = token;
 		fetch("/api/method/builder.api.subscribe_to_newsletter", {
 			method: "POST", headers: headers, credentials: "same-origin",
-			body: JSON.stringify({ email: input.value.trim(), _lang: document.documentElement.lang })  // //// Neoffice — see the footer's form
+			body: JSON.stringify({ email: input.value.trim(), _lang: document.documentElement.lang.split("-")[0] })  // //// Neoffice — see the footer's form
 		})
 			.then(function (response) { return response.json().then(function (data) { return { ok: response.ok, data: data }; }); })
 			.then(function (result) {
