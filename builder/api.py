@@ -1484,7 +1484,9 @@ def get_site_contact_context(website_profile=None) -> dict:  # //// Neoffice mul
 					address.address_line1,
 					address.address_line2,
 					f"{address.get('pincode') or ''} {address.get('city') or ''}".strip(),
-					address.get("country"),
+					# //// Neoffice — the country in the language of the site (2026-12-25): the name of the record is ERPNext's
+					# //// English one, and the legal notice of a French site gave its publisher's address in « Switzerland »
+					_(address.country, lang=_site_language(website_profile)) if address.get("country") else None,
 				]
 				data["address"] = ", ".join(p for p in parts if p)
 				if not data.get("phone") and address.get("phone"):
@@ -1517,6 +1519,14 @@ def get_site_contact_context(website_profile=None) -> dict:  # //// Neoffice mul
 		pass
 
 	return data
+
+
+# //// Neoffice — added helper (see the country in get_site_contact_context): the language the site is written in, None (the
+# //// session's) when it has none of its own
+def _site_language(website_profile: str | None) -> str | None:
+	from builder.site_ai.nora.site_builder import page_language
+
+	return page_language(website_profile)
 
 
 # //// Neoffice — added helper (see the marker in get_site_contact_context)

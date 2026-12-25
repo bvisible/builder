@@ -1,8 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent): how hard the host's own model thinks at each step of a site build.
 """How hard the host's own model thinks at each step of a site build.
 
-The host's model (Qwen4-35B-A3B since 2026-12-04) thinks at the level a request names: `reasoning_effort` off, low,
-high or xhigh, read from `chat_template_kwargs`. Its two lanes are the same model behind two gates:
+The host's model (Mistral 5 Nano since 2026-12-22) thinks at the level a request names: `reasoning_effort` none, low
+or high, read from `chat_template_kwargs`. Its two lanes are the same model behind two gates:
 
 - the plain lane (`nora/<id>`, site_config `nora_base_url`) forces thinking off on every request without tools,
   whatever the caller asks: the "high" a page asks for (llm.TASK_PARAMS["complex"]) never reached the model;
@@ -11,8 +11,12 @@ high or xhigh, read from `chat_template_kwargs`. Its two lanes are the same mode
   reasoning included; a request that carries `X-Nora-Family: site` and asks for more is served up to 12 000 (since
   2026-12-11, for the pages of 4 000 to 5 000 tokens this builder writes).
 
-Neither lane carries on from a cut answer (the engine does not read `continue_final_message`): a page cut at the plain
-lane's 4 096 tokens is asked again, shorter.
+**No thinking is said `none` on the wire (`WIRE`), never `off`** (2026-12-25). `off` was the word of the model before; this
+one does not know it and thinks as if nothing had been asked: 9 000 of the 12 000 tokens went into reasoning nobody
+reads, 3 000 were left for the page, and every page of the site was cut in its middle.
+
+Neither lane carries on from a cut answer (the engine does not read `continue_final_message`): a page cut at its
+ceiling is asked again, shorter (`resumes`, site_builder._stream_text).
 
 `SETTING` says how hard the model thinks at each step, at every site (no site_config key, 15.12.2026):
 
@@ -28,6 +32,9 @@ from __future__ import annotations
 
 STEPS = ("brief", "plan", "page")
 LEVELS = ("off", "low", "high", "xhigh")
+# //// Neoffice — how a level is written to the engine when its word is not ours (see the module's docstring): a word the
+# //// engine does not know is not refused, it is read as "think"
+WIRE = {"off": "none"}
 # Measured on the test instance with the reasoning lane's "site" ceiling of 12 000 tokens (2026-12-11): thinking at
 # "high" over the design brief and the site plan, and writing the pages on that lane without thinking, gave richer
 # sites than the plain lane, with no page cut at 4 096 tokens and written again shorter, for about a sixth more time.
@@ -42,6 +49,13 @@ PRIORITY = 20  # the box's convention for work done in the background: served af
 def level(step: str) -> str | None:
 	"""The level `SETTING` names for `step`, or None for a step it does not name."""
 	return SETTING.get(step)
+
+
+def resumes(model: str) -> bool:
+	"""//// Neoffice — whether the model carries on from an answer cut at its ceiling. The host's own does not
+	(2026-12-25): given back the start of its page as its own message, it wrote the page again, went on at another
+	indentation or said three words, and the two parts glued together were no page any more."""
+	return (model or "").partition("/")[0] not in (PLAIN_PREFIX, THINK_PREFIX)
 
 
 def route(step: str, model: str) -> tuple[str, dict]:
@@ -60,7 +74,7 @@ def route(step: str, model: str) -> tuple[str, dict]:
 	if not ModelRegistry.find(lane):
 		return model, {}
 	return lane, {
-		"extra_body": {"chat_template_kwargs": {"reasoning_effort": wanted}, "priority": PRIORITY},
+		"extra_body": {"chat_template_kwargs": {"reasoning_effort": WIRE.get(wanted, wanted)}, "priority": PRIORITY},
 		"extra_headers": dict(FAMILY),
 	}
 

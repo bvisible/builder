@@ -239,7 +239,7 @@ def with_the_persons_answers(session_id: str | None, args: dict) -> dict:
 # //// builds and leaves out what it carried goes back to the model once, which calls again with the recap (or says the person changed it).
 CARRIED = (
     "language", "language_confirmed", "example_site", "example_use", "website_profile", "instance_business", "site_type", "primary_color",
-    "secondary_color", "style_direction", "palette_mode", "background_mode", "copy_density", "logo_image",
+    "secondary_color", "style_direction", "palette_mode", "background_mode", "copy_density", "visitor_address", "logo_image",
     "footer_logo_image", "inspiration_urls", "inspiration_images", "photos", "categories", "brands", "keep_texts",
 )
 TURNED_BACK_SECONDS = 6 * 3600
@@ -412,6 +412,8 @@ generate_site = Tool(
             # //// brief, a site came out with a near-black hero nobody had asked for.
             "background_mode": {"type": "string", "enum": ["auto", "light", "dark"], "description": "The GROUND of every section. 'light' = white or off-white sections with dark ink everywhere (a photograph may still be dark); 'dark' = deep near-black sections with light ink. Ask the client — this is the single choice that decides how the whole site reads. Default 'auto' leaves it to the design brief."},
             "copy_density": {"type": "string", "enum": ["auto", "standard", "minimal"], "description": "'minimal' when the photographs must carry the site and the copy step back: headlines of a few words, a line at most under each, no paragraphs. Default 'auto', which turns minimal by itself when the brief or the chosen direction asks for little text ('less is more', 'through the image')."},
+            # //// Neoffice — said by name (2026-12-25): inside the positioning text, « on tutoie » was read by nobody (site_plan.address_line)
+            "visitor_address": {"type": "string", "enum": ["formal", "informal"], "description": "How the site speaks to its visitor, in a language that has two ways: 'informal' (« tu », « du ») when the person asked for it or writes their own texts that way; 'formal' (« vous », « Sie »), the default, otherwise."},
             "website_profile": {"type": "string", "description": "The Website Profile (site) to build for; the open page's profile when omitted."},
             # //// Neoffice — a rebuild reuses the brief it already wrote (2026-09-15): it is the
             # //// build's most expensive call, and rebuilding pages is not rethinking the design.

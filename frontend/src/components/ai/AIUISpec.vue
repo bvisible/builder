@@ -549,7 +549,9 @@ function submitCollected(actionLabel?: string) {
 				// answer), and the role→hex pairs read the same to the model as ever.
 				lines.push(
 					`${atomLabel(i) || "Colours"}: ${picked
-						.map((s) => `${s.label}: ${s.hex}${s.suggested ? " (suggested)" : ""}`)
+						// //// Neoffice — a lone slot takes the question's own label (colorSlotDefs): said once (2026-12-25), the
+						// //// answered card read « Your colours: Your colours: #fbbc00 »
+						.map((s) => `${s.label === atomLabel(i) ? "" : `${s.label}: `}${s.hex}${s.suggested ? " (suggested)" : ""}`)
 						.join(", ")}`,
 				);
 				values.push(picked.map((s) => s.hex).join(" "));

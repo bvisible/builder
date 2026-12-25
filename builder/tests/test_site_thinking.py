@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent): how hard the host's model thinks at each step of a build.
-"""The host's model (Qwen4-35B-A3B since 2026-12-04) thinks at the level a request names in `chat_template_kwargs`,
+"""The host's model (Mistral 5 Nano since 2026-12-22) thinks at the level a request names in `chat_template_kwargs`,
 but its plain lane forces thinking off on every request without tools: the "high" the page writer asked for never
 reached it (2026-12-11). `thinking.SETTING` sends a step to the reasoning lane of the same model with a level and the
 builder's family (the lane's "site" ceiling), at every site: no site_config key says it (15.12.2026). No model is
@@ -44,7 +44,22 @@ class TestRoute(unittest.TestCase):
 		self.assertEqual(self.route("plan"), lane_call("high"))
 
 	def test_the_page_goes_to_the_reasoning_lane_with_thinking_off(self):
-		self.assertEqual(self.route("page"), lane_call("off"))
+		self.assertEqual(self.route("page"), lane_call("none"))
+
+	def test_no_thinking_is_said_in_the_engine_s_own_word(self):
+		"""`off` is not a word of the engine: it does not refuse it, it thinks. Asked that way, a page spent 9 000 of its
+		12 000 tokens on reasoning and was cut in its middle (2026-12-25)."""
+		for step in thinking.STEPS:
+			_, extra = self.route(step)
+			sent = extra["extra_body"]["chat_template_kwargs"]["reasoning_effort"]
+			self.assertNotEqual(sent, "off", step)
+			self.assertEqual(sent, "none" if thinking.level(step) == "off" else thinking.level(step), step)
+
+	def test_the_host_s_model_is_not_asked_to_carry_on_from_a_cut_page(self):
+		for model in ("nora/nora", "nora-think/nora"):
+			self.assertFalse(thinking.resumes(model), model)
+		for model in ("managed/kimi-k3", "openrouter/anthropic/claude-sonnet-5", "m"):
+			self.assertTrue(thinking.resumes(model), model)
 
 	def test_a_call_already_on_the_reasoning_lane_stays_there_at_the_same_level(self):
 		self.assertEqual(self.route("brief", model="nora-think/nora"), lane_call("high"))
@@ -62,7 +77,7 @@ class TestRoute(unittest.TestCase):
 		for value in OLD_KEY_VALUES:
 			conf = {"nora_site_thinking": value}
 			self.assertEqual(self.route("brief", conf=conf), lane_call("high"), value)
-			self.assertEqual(self.route("page", conf=conf), lane_call("off"), value)
+			self.assertEqual(self.route("page", conf=conf), lane_call("none"), value)
 
 	def test_a_model_that_is_not_the_hosts_is_left_alone(self):
 		for model in ("managed/kimi-k3", "openrouter/anthropic/claude-sonnet-5", "nora", ""):

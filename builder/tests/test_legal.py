@@ -377,5 +377,19 @@ class TestTheFactsOfASite(unittest.TestCase):
 			self.assertTrue(legal.uses_of("A Profile", "ecommerce")["shop"])
 
 
+class TestItsHeadingsRead(unittest.TestCase):
+	def test_they_take_the_ink_of_their_text(self):
+		"""The page is one block of text in the site's ink. Its headings said no colour, and frappe's website bundle paints every
+		h2 in #171717: on a black site they were black on black, and both pages were refused by the check (2026-12-25)."""
+		import re
+		from pathlib import Path
+
+		import builder
+
+		page = (Path(builder.__file__).parent / "templates" / "generators" / "webpage.html").read_text()
+		rule = re.search(r"\.neo-text h2, \.neo-text h3 \{([^}]*)\}", page).group(1)
+		self.assertRegex(rule, r"(?:^|;)\s*color:\s*inherit\b")
+
+
 if __name__ == "__main__":
 	unittest.main()
