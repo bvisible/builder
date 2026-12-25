@@ -48,7 +48,8 @@ class MemoryContext(ContextProvider):
 		the cached context block, so remembering costs nothing per-round."""
 		from builder.ai.agent.tools.memory import memory_context
 
-		return memory_context()
+		# //// Neoffice — the facts of the site the page belongs to (tools/memory.py): upstream reads one registry for the whole instance
+		return memory_context(getattr(turn.workspace, "page_id", None))
 
 
 class PluginsContext(ContextProvider):

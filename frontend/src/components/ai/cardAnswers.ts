@@ -76,7 +76,13 @@ export function cardAnswers(elements: UIElement[], reply?: string, lead?: string
 	// not a labelled line — the answer is what comes before the colon.
 	if (questions.length === 1) {
 		const first = text.split("\n")[0];
-		const answer = (first.includes(":") ? first.slice(0, first.indexOf(":")) : first).trim();
+		// //// Neoffice — cut at the colon only what was tapped (2026-12-25). A person may answer the card by typing: upstream cut
+		// //// their sentence at its first colon, and as the bubble under an answered card is hidden, a whole brief read back as
+		// //// « I need six pages ». What is not the label of an option is theirs, and is shown whole.
+		const labels = (questions[0].el.options || []).map((o: any) => String(o?.label ?? o).trim());
+		const before = (first.includes(":") ? first.slice(0, first.indexOf(":")) : first).trim();
+		const tapped = labels.find((label: string) => label && (first === label || first.startsWith(`${label}:`)));
+		const answer = labels.length ? tapped || text : before;
 		const question = labelOfQuestion(elements, questions[0].i, lead);
 		if (question && answer) return [{ question, answer }];
 	}

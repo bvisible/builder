@@ -3546,6 +3546,13 @@ def build_site(ctx, spec: dict) -> str:
                     fixed, dropped = repair_includes(blocks, [*available_includes(page["type"], site["site_type"], site["profile"], site["site_name"], lang=site.get("lang") or "fr", generator=True), *recipe_includes(page, site)])
                     if fixed or dropped:
                         ai_log("info", "Includes repaired", page=page["title"], rewritten=fixed, removed=dropped)
+                    # //// Neoffice — and nothing around a live component limits its height (layout.components_keep_their_height): a booking was
+                    # //// written into a box of 360 px with a scroll of its own (2026-12-25)
+                    from builder.site_ai.nora.layout import components_keep_their_height
+
+                    freed = components_keep_their_height(blocks)
+                    if freed:
+                        ai_log("info", "Height limits taken off around live components", page=page["title"], edits=freed)
                     # //// Neoffice — where the site keeps forms, the contact form the page was written with becomes a Site
                     # //// Form of the website (neoffice-maintenance#1593, 2026-10-20): its questions are then edited in the
                     # //// editor, the desk or by the assistant, which markup in a page cannot be. The pages of one build that

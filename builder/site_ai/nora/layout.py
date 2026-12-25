@@ -301,6 +301,60 @@ def titles_follow_a_centred_form(blocks: list) -> int:
 # //// Neoffice ▲▲▲
 
 
+# //// Neoffice ▼▼▼ — added (2026-12-25): a component drawn by the site (a booking, a form, the products of a shop) was written into a
+# //// box of 360 px with a scroll of its own: the visitor of a landing page saw two of the forty times on offer, cut in half, inside a
+# //// page that scrolls too. The writer cannot know how tall a component is, so nothing around it says so.
+INCLUDE_IN_A_BLOCK = re.compile(r"\{%-?\s*include\s")
+A_LENGTH = re.compile(r"^\s*(?:\d|calc\(|min\(|max\(|clamp\()")
+OF_ITS_PARENT = re.compile(r"^\s*\d+(?:\.\d+)?%\s*$")
+
+
+def components_keep_their_height(blocks: list) -> int:
+    """Nothing around a live component limits its height: from the block that holds the include up to its section, on every screen, a
+    `maxHeight` goes, a `height` written as a length becomes the least one on a box around it (and goes on the component's own block),
+    and a scroll of its own on the vertical goes. A height given as a share of its parent is left. Returns the edit count."""
+    edits = 0
+
+    def free(block: dict, own: bool) -> int:
+        done = 0
+        for key in ("baseStyles", "tabletStyles", "mobileStyles", "rawStyles"):
+            styles = block.get(key)
+            if not isinstance(styles, dict):
+                continue
+            for limit in ("maxHeight", "max-height"):
+                if A_LENGTH.match(str(styles.get(limit, ""))):
+                    del styles[limit]
+                    done += 1
+            height = str(styles.get("height", ""))
+            if A_LENGTH.match(height) and not OF_ITS_PARENT.match(height):
+                del styles["height"]
+                if not own:
+                    styles.setdefault("minHeight", height)
+                done += 1
+            for scroll in ("overflow", "overflowY", "overflow-y"):
+                if str(styles.get(scroll, "")).strip().lower() in ("auto", "scroll"):
+                    del styles[scroll]
+                    done += 1
+        return done
+
+    def visit(block, above: list) -> None:
+        nonlocal edits
+        if not isinstance(block, dict):
+            return
+        html = block.get("innerHTML")
+        if isinstance(html, str) and INCLUDE_IN_A_BLOCK.search(html):
+            edits += free(block, True) + sum(free(box, False) for box in above)
+        for child in block.get("children") or []:
+            visit(child, [*above, block])
+
+    for block in blocks or []:
+        visit(block, [])
+    return edits
+
+
+# //// Neoffice ▲▲▲
+
+
 def wrap_phone_rows(blocks: list) -> int:
     """A flex row that cannot wrap squeezes its items on a phone: a number and its sentence side by
     side, the sentence 116 px wide on four lines and the page refused as "starved" (2026-10-19).
