@@ -20,7 +20,11 @@ import re
 FACTS_RULE = (
     "FACTS: state only what this brief gives (BRAND, POSITIONING, CATEGORIES, BUSINESS DATA). Never invent a price, "
     "a duration, a date or a year, a figure or a percentage, a rating, a testimonial or a review, a client, a partner, "
-    "an award, or an insurance, legal or medical claim: a visitor takes each for true. A section that needs a fact "
+    "an award, or an insurance, legal or medical claim: a visitor takes each for true. "
+    # //// Neoffice — nor how full or how sought after it is (2026-12-25): a page of an activity for children said its places « go fast on
+    # //// Wednesdays and Saturdays », which nobody had said and which the visitor books on.
+    "Never say either how full or how sought after the business is (places that go fast, the last ones, the busiest day, the most popular "
+    "offer) unless the brief says it. A section that needs a fact "
     "the brief does not give is written without it (how to get a price, what a first visit covers) or left out. "
     "Never write a placeholder in brackets ([email address], [phone]): a detail the brief does not give is left "
     "out, and its label with it. Never write an e-mail address, a web address or a phone number that BUSINESS "

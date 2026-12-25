@@ -39,8 +39,14 @@ class TestButtonVariants(unittest.TestCase):
 		band = {"element": "section", "baseStyles": {"backgroundColor": "var(--site-secondary)"}, "children": [button("Contactez-nous", "u-btn--primary"), button("Catalogue", "u-btn--secondary", "b2")]}
 		repair_button_variants([band], PALETTE)
 		self.assertEqual(band["children"][0]["classes"], ["u-btn", "u-btn--outline"])
-		# an outlined secondary reads everywhere
-		self.assertEqual(band["children"][1]["classes"], ["u-btn", "u-btn--secondary"])
+		# an outlined secondary is drawn in the action colour, the colour of this very band: « Contactez-nous » closed a yellow
+		# band in yellow, and the page was written again three times without a way out (2026-12-25)
+		self.assertEqual(band["children"][1]["classes"], ["u-btn", "u-btn--outline"])
+
+	def test_an_outlined_secondary_is_left_alone_where_it_reads(self):
+		page = {"element": "section", "children": [button("Catalogue", "u-btn--secondary", "b2")]}
+		repair_button_variants([page], PALETTE)
+		self.assertEqual(page["children"][0]["classes"], ["u-btn", "u-btn--secondary"])
 
 	def test_a_primary_button_on_a_primary_section_becomes_secondary(self):
 		hero = {"element": "section", "baseStyles": {"backgroundColor": "var(--site-primary)"}, "children": [button("Contactez-nous", "u-btn--primary")]}
@@ -98,6 +104,13 @@ class TestRenderedVariants(unittest.TestCase):
 		self.assertEqual(band["children"][0]["classes"], ["u-btn", "u-btn--outline"])
 		# on the dark page itself the pink button reads
 		self.assertEqual(page["children"][0]["classes"], ["u-btn", "u-btn--primary"])
+
+	def test_an_outlined_secondary_on_a_band_of_its_line_colour_takes_the_text_colour_at_render(self):
+		band = self.band(button("Contact", "u-btn--secondary"))
+		self.assertEqual(settle_rendered_variants([band], PALETTE), 1)
+		self.assertEqual(band["children"][0]["classes"], ["u-btn", "u-btn--outline"])
+		page = {"element": "section", "children": [button("Contact", "u-btn--secondary")]}
+		self.assertEqual(settle_rendered_variants([page], PALETTE), 0)
 
 	def test_a_variant_worn_beside_it_is_not_doubled(self):
 		hero = self.band(button("Catalogue", "u-btn--secondary", "b1"), button("Contact", "u-btn--primary", "b2"), background="var(--site-primary)")
@@ -196,6 +209,28 @@ class TestCallsToAction(unittest.TestCase):
 		self.assertEqual(ours["attributes"]["href"], "/contact?from=home")
 		self.assertEqual(external["attributes"]["href"], "https://example.ch/")
 		self.assertEqual(len(edits), 1)
+
+	def test_a_link_that_ends_on_a_page_of_the_site_goes_to_that_page(self):
+		"""The four cards of a home linked /sessions/adultes, /sessions/enfants… and the pages were /adultes, /enfants…: they all
+		led to the contact form or the about page (2026-12-25)."""
+		from builder.site_ai.nora.buttons import repair_data_routes, repair_foreign_links
+
+		routes = ["/", "/adultes", "/team-building", "/about", "/contact"]
+		adults = {"element": "a", "attributes": {"href": "/sessions/adultes"}, "innerHTML": "Découvrir"}
+		team = {"element": "a", "attributes": {"href": "/sessions/team-building/"}, "innerHTML": "Découvrir"}
+		other = {"element": "a", "attributes": {"href": "/sessions/seniors"}, "innerHTML": "Découvrir"}
+		repair_foreign_links([adults, team, other], routes, "/contact", categories=["Adultes", "Team building"])
+		self.assertEqual("/adultes", adults["attributes"]["href"])
+		self.assertEqual("/team-building", team["attributes"]["href"])
+		self.assertEqual("/contact", other["attributes"]["href"])
+		script, _edits = repair_data_routes('data.cards = [{"route": "/sessions/adultes"}]', routes, "/contact")
+		self.assertIn('"/adultes"', script)
+
+	def test_a_name_two_pages_end_on_decides_nothing(self):
+		from builder.site_ai.nora.buttons import named_page
+
+		self.assertIsNone(named_page("/x/tarifs", ["/adultes/tarifs", "/enfants/tarifs"]))
+		self.assertIsNone(named_page("/", ["/", "/contact"]))
 
 	def test_the_target_follows_the_words(self):
 		self.assertEqual(guess_target("Demander un compte revendeur", ROUTES, "/contact"), "/espace-revendeurs")

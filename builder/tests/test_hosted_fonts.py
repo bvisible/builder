@@ -187,3 +187,26 @@ class TestNoPublicTemplateNamesGoogle(unittest.TestCase):
 			if "https://fonts.googleapis.com" in path.read_text() or "https://fonts.gstatic.com" in path.read_text()
 		]
 		self.assertEqual(found, [])
+
+
+class TestAFamilyOfOneWeight(unittest.TestCase):
+	"""Archivo Black exists in 400 only. Asked for in 700, the browser thickened it by itself and left hairlines in every title."""
+
+	FACE = "@font-face {\n  font-family: '%s';\n  font-style: normal;\n  font-weight: %s;\n  src: url(https://fonts.gstatic.com/x.woff2);\n}\n"
+
+	def css(self, query, *faces):
+		return hosted_fonts.one_weight_for_all(f"https://fonts.googleapis.com/css2?{query}&display=swap", "".join(self.FACE % face for face in faces))
+
+	def test_it_is_drawn_as_it_is_at_every_weight(self):
+		css = self.css("family=Archivo+Black:wght@400;500;600;700&family=DM+Sans:wght@400;700", ("Archivo Black", 400), ("DM Sans", 400), ("DM Sans", 700))
+		self.assertEqual(1, css.count("font-weight: 100 900;"))
+		self.assertIn("font-family: 'Archivo Black';\n  font-style: normal;\n  font-weight: 100 900;", css)
+		self.assertIn("font-weight: 700;", css)
+
+	def test_a_family_asked_for_in_one_weight_is_left_alone(self):
+		css = self.css("family=Open+Sans:wght@400", ("Open Sans", 400))
+		self.assertIn("font-weight: 400;", css)
+
+	def test_the_italic_axis_and_a_variable_face_are_read_too(self):
+		self.assertIn("100 900", self.css("family=Anton:ital,wght@0,400;0,700", ("Anton", 400)))
+		self.assertIn("font-weight: 400 700;", self.css("family=Inter:wght@400;700", ("Inter", "400 700")))

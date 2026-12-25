@@ -116,7 +116,7 @@ def copy_stylesheet(google_url: str, folder: str, name: str) -> None:
 		files[remote] = hashlib.sha1(remote.encode()).hexdigest()[:16] + extension
 		return f"url(/files/{FONT_DIR}/{files[remote]})"
 
-	css = _FONT_URL.sub(to_local, response.text)
+	css = _FONT_URL.sub(to_local, one_weight_for_all(google_url, response.text))
 	if not files:
 		raise ValueError("the stylesheet names no font file")
 	missing = [(remote, os.path.join(folder, file_name)) for remote, file_name in files.items()]
@@ -132,6 +132,34 @@ def copy_stylesheet(google_url: str, folder: str, name: str) -> None:
 		with ThreadPoolExecutor(max_workers=min(8, len(missing))) as pool:
 			list(pool.map(fetch, missing))
 	write_file(os.path.join(folder, name), css.encode())
+
+
+def one_weight_for_all(google_url: str, css: str) -> str:
+	"""A family that exists in one weight, drawn as it is at every weight the page asks for.
+
+	Google answers "Archivo Black, 400 to 700" with the only weight there is, 400. A heading in 700 then has no face of its own,
+	and the browser thickens the letters by itself: the strokes run into each other and leave hairlines across the e and the s of
+	every title (2026-12-25). Said to cover every weight, the face is used as its designer drew it. Only a family that was asked
+	for in more weights than it has; one asked for in a single weight keeps what the page chose."""
+	asked = {}
+	for family in parse_qs(urlparse(google_url).query).get("family", []):
+		name, _, axis = family.partition(":")
+		asked[name] = {value.split(",")[-1] for value in axis.partition("@")[2].split(";") if value}
+	faces = re.findall(r"@font-face\s*\{[^}]*\}", css)
+	name_of = re.compile(r"font-family:\s*['\"]?([^'\";]+)")
+	weight_of = re.compile(r"font-weight:\s*([^;]+);")
+	has = {}
+	for face in faces:
+		if (name := name_of.search(face)) and (weight := weight_of.search(face)):
+			has.setdefault(name.group(1).strip(), set()).add(weight.group(1).strip())
+	alone = {name for name, weights in has.items() if len(weights) == 1 and next(iter(weights)).isdigit() and asked.get(name, set()) - weights}
+
+	def widen(match):
+		face = match.group(0)
+		name = name_of.search(face)
+		return weight_of.sub("font-weight: 100 900;", face) if name and name.group(1).strip() in alone else face
+
+	return re.sub(r"@font-face\s*\{[^}]*\}", widen, css) if alone else css
 
 
 def write_file(path: str, content: bytes) -> None:

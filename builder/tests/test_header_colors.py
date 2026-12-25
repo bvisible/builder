@@ -183,6 +183,33 @@ class TestButtonColours(unittest.TestCase):
 		self.assertIn("not secondary_button", css)
 
 
+class TestTheSecondTextColour(unittest.TestCase):
+	"""The team, the timeline, the contact details and the blog ask for `--muted-color`, which nothing declared: on a dark site each of
+	them wrote in the grey it was drawn with for white paper, 2.4:1, and the page was refused for a grey its writer cannot change
+	(2026-12-25)."""
+
+	def css(self, background, text):
+		from builder.hf_utils.header_footer import get_theme_css
+
+		theme = {"background_color": background, "text_color": text, "primary_color": "#ffbf00", "secondary_color": "#333333", "heading_font": "Inter", "body_font": "Inter"}
+		return get_theme_css(SimpleNamespace(get_theme_data=lambda: theme))
+
+	def test_a_dark_site_says_its_own_and_it_reads(self):
+		from builder.hf_utils.header_footer import _mix
+
+		css = self.css("#0b0b0d", "#f5f5f5")
+		self.assertIn("--muted-color: color-mix(in srgb, var(--text-color) 72%, var(--background-color));", css)
+		self.assertGreater(_contrast(_mix("#f5f5f5", "#0b0b0d", 0.28), "#141414"), 4.5)
+
+	def test_frappes_own_white_cards_keep_the_grey_of_white_paper(self):
+		css = self.css("#0b0b0d", "#f5f5f5")
+		card = css.split(":where(.frappe-card, .page-card, .card) {")[1].split("}")[0]
+		self.assertIn("--muted-color: #6b7280;", card)
+
+	def test_a_light_site_keeps_the_greys_the_components_were_drawn_with(self):
+		self.assertNotIn("--muted-color:", self.css("#ffffff", "#1a1a1a"))
+
+
 class TestShopPagesKeepTheChromeInk(unittest.TestCase):
 	"""The chrome never writes light-ground text over the shop's pages.
 

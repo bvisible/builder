@@ -50,6 +50,22 @@ def static_file_for(url: str, roots: Optional[dict]) -> Optional[str]:
 NOTICE_ANSWERED_SCRIPT = "try { window.localStorage.setItem('neo_data_notice', '1'); } catch (e) {}"
 
 
+# //// Neoffice — a live component is captured with its content (2026-12-25): the booking block reads its days, then its times, and draws grey places
+# //// meanwhile. On a busy machine the picture left first, the reviewer read « four empty time buttons », and a good page was written again three times
+# //// and refused. The wait ends as soon as nothing is being read, and the picture is taken anyway after LIVE_BLOCKS_WAIT.
+LIVE_BLOCKS_READ = "() => !document.querySelector('[aria-busy=\"true\"], .nb-ghosts')"
+LIVE_BLOCKS_WAIT = 15000
+
+
+async def wait_for_live_blocks(page) -> bool:
+    """True when the live components of the page have their content; False when the wait ran out. Never raises."""
+    try:
+        await page.wait_for_function(LIVE_BLOCKS_READ, timeout=LIVE_BLOCKS_WAIT)
+        return True
+    except Exception:
+        return False
+
+
 class WebsiteScreenshotter:
     """
     Captures screenshots of websites for design inspiration.
@@ -194,6 +210,10 @@ class WebsiteScreenshotter:
                             await page.wait_for_load_state("networkidle", timeout=15000)
                     except Exception:
                         pass
+
+                # //// Neoffice — our own pages only: see wait_for_live_blocks
+                if headers:
+                    await wait_for_live_blocks(page)
 
                 # Wait a bit for any animations to settle
                 await page.wait_for_timeout(1000)
@@ -918,6 +938,8 @@ async def _measure_async(url: str, widths=MEASURE_WIDTHS, static_roots: Optional
                 await page.add_style_tag(content="html,body{height:auto!important;max-height:none!important;overflow:visible!important}")
             except Exception:
                 pass
+            if headers:
+                await wait_for_live_blocks(page)  # //// Neoffice — see wait_for_live_blocks
             for width in widths:
                 try:
                     await page.set_viewport_size({"width": int(width), "height": 900})

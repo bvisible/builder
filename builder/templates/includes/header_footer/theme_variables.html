@@ -60,6 +60,12 @@
 	--text-color: {% if tp %}var(--{{ tp }}-text, {{ text_hex }}){% else %}{{ text_hex }}{% endif %};
 	--text-muted: {% if tp %}color-mix(in srgb, var(--text-color) 60%, transparent){% else %}{{ text_hex }}99{% endif %};
 	--text-light: {% if tp %}color-mix(in srgb, var(--text-color) 40%, transparent){% else %}{{ text_hex }}66{% endif %};
+{%- if surface_is_light is defined and not surface_is_light %}
+	/* //// Neoffice — the second text colour the components ask for (team, timeline, contact details, blog, search, cart), said on a dark
+	   //// site only: defined nowhere, each of them fell back on the grey it was drawn with for white paper, 2.4:1 on a dark page, and an
+	   //// « about » page was refused after four looks for a grey its writer cannot change (2026-12-25). A light site keeps those greys. */
+	--muted-color: color-mix(in srgb, var(--text-color) 72%, var(--background-color));
+{%- endif %}
 
 	/* Typography */
 	--heading-font: {% if tp %}var(--{{ tp }}-font-heading, '{{ heading_family }}'){% else %}'{{ heading_family }}'{% endif %}, sans-serif;
@@ -453,6 +459,9 @@ button:where(.u-btn) {
 	--text-color: #1f272e;
 	--text-muted: #6b7280;
 	--text-light: #6b7280;
+{%- if surface_is_light is defined and not surface_is_light %}
+	--muted-color: #6b7280; /* //// Neoffice — the light-surface one here too, see --muted-color above */
+{%- endif %}
 	--heading-color: #1f272e;
 	color: #1f272e;
 }

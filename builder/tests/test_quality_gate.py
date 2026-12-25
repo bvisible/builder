@@ -270,8 +270,8 @@ class TestTheSitePlan(unittest.TestCase):
 		handles = {"primary": "var(--t-primary)", "secondary": "var(--t-secondary)", "background": "var(--t-background)", "text": "var(--t-text)", "font-heading": "var(--t-font-heading)", "font-body": "var(--t-font-body)"}
 		with patch("builder.site_ai.nora.site_builder.available_includes", return_value=[]):
 			text = page_brief_text(site, FakeBrief(), page, handles, "", "classic-centered", "French", [], ("Contact", "/contact"))
-		self.assertIn("1. [intro] who they are — copy: two lines, warm — layout: two columns 7fr 5fr — photos: /files/team.jpg", text)
-		self.assertIn('2. [hours] when the shop is open — component: {% include "webshop/templates/includes/opening_hours.html" %}', text)
+		self.assertIn("1. [intro] (its purpose, for you: never written on the page) who they are — copy: two lines, warm — layout: two columns 7fr 5fr — photos: /files/team.jpg", text)
+		self.assertIn('2. [hours] (its purpose, for you: never written on the page) when the shop is open — component: {% include "webshop/templates/includes/opening_hours.html" %}', text)
 		self.assertIn("THIS PAGE OPENS WITH (the site's title band is drawn above it): a two-column intro", text)
 		self.assertIn("SIGNATURE MOVE, exactly this on every page: a 2px sage rule", text)
 		self.assertIn("PAGE NOTES from the plan: no team section", text)

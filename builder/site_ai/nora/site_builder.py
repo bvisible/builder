@@ -3113,6 +3113,8 @@ def build_site(ctx, spec: dict) -> str:
     categories = [str(c).strip() for c in (spec.get("categories") or []) if str(c).strip()][:8] or category_names(
         activity, spec.get("differentiators") or "", spec.get("style_direction") or ""
     )
+    # //// Neoffice — what the reviewer must not translate: the pages and the offers, as they were named (visual_check.NAMES_CONTEXT)
+    given_names = list(dict.fromkeys(str(name).strip() for name in [*(p.get("title") for p in pages), *(spec.get("categories") or [])] if str(name or "").strip()))
     ai_log("info", "Client photos ready", photos=len(client_photos), categories=categories)
     photos_used: dict[str, int] = {}
     # //// Neoffice — each category's photograph, for every page that shows the categories as tiles
@@ -3608,6 +3610,12 @@ def build_site(ctx, spec: dict) -> str:
                     gutters = fit_phone_gutters(blocks, handles.get("gutter"), handles.get("gutter-phone"))
                     if gutters:
                         ai_log("info", "Phone gutters set on containers", page=page["title"], edits=gutters)
+                    # //// Neoffice — and the words of a card never touch its edges (layout.cards_keep_their_side_padding, 2026-12-25)
+                    from builder.site_ai.nora.layout import cards_keep_their_side_padding
+
+                    padded = cards_keep_their_side_padding(blocks)
+                    if padded:
+                        ai_log("info", "Cards given their side padding", page=page["title"], edits=padded)
                     # //// Neoffice — and a heading that holds an accent word or a square is a line of text, not a flex container: each run of
                     # //// its text would be an item of its own and the accent word would fly off to the right (layout.settle_marked_headings, 2026-10-26)
                     from builder.site_ai.nora.layout import settle_marked_headings
@@ -4083,7 +4091,7 @@ def build_site(ctx, spec: dict) -> str:
                     break
                 with meter.kind(meter.READING):
                     # //// Neoffice — the page's own headlines: the render must show them (2026-09-17)
-                    look = visual_check.review_page(created[-1], profile, judge, site_name=site_name, activity=activity, language=language, expect=site["headlines_by_route"].get(page["route"]) or [page["title"]])
+                    look = visual_check.review_page(created[-1], profile, judge, site_name=site_name, activity=activity, language=language, names=given_names, expect=site["headlines_by_route"].get(page["route"]) or [page["title"]])
                 attempts += 1
                 # //// Neoffice — a measured contrast is repaired on the spot and looked at again,
                 # //// without a model call (contrast.repair_measured_contrast, 2026-09-17)
@@ -4098,7 +4106,7 @@ def build_site(ctx, spec: dict) -> str:
                         # measured and set again if the writer loses it
                         ai_log("info", "Measured contrast repaired", page=page["title"], fixes=measured_fixes[:4])
                         with meter.kind(meter.READING):
-                            look = visual_check.review_page(created[-1], profile, judge, site_name=site_name, activity=activity, language=language, expect=site["headlines_by_route"].get(page["route"]) or [page["title"]])
+                            look = visual_check.review_page(created[-1], profile, judge, site_name=site_name, activity=activity, language=language, names=given_names, expect=site["headlines_by_route"].get(page["route"]) or [page["title"]])
                 # //// Neoffice — see thin_copy_issue: the floor of the brief is measured on the stored page
                 if not look.get("error"):
                     thin_blocks, thin_script = stored_page(name)
@@ -4283,7 +4291,7 @@ def build_site(ctx, spec: dict) -> str:
                     _progress(ctx, job_id, _("Visual check: {0}").format(item["title"]), 96, {"pages_created": created})
                     with meter.kind(meter.READING):
                         # //// Neoffice — read by the judge, not the writer (2026-09-16)
-                        reviews.append(visual_check.review_page(item, profile, judge, site_name=site_name, activity=activity, language=language))
+                        reviews.append(visual_check.review_page(item, profile, judge, site_name=site_name, activity=activity, language=language, names=given_names))
             known = known_text(site, contact_prompt)
             earlier: list[str] = []
             for item in created:
@@ -4349,7 +4357,7 @@ def build_site(ctx, spec: dict) -> str:
                 # //// Neoffice — and looked at again (2026-09-17): a rewrite nobody reads is the fault
                 # //// this whole gate exists to end. A rewrite the look refuses is held like any other.
                 with meter.kind(meter.READING):
-                    again = visual_check.review_page(item_for(r["name"]), profile, judge, site_name=site_name, activity=activity, language=language, expect=page_headlines(blocks, categories) or [page["title"]])
+                    again = visual_check.review_page(item_for(r["name"]), profile, judge, site_name=site_name, activity=activity, language=language, names=given_names, expect=page_headlines(blocks, categories) or [page["title"]])
                 r.update({k: again.get(k) for k in ("professional", "issues", "overall", "gate", "chrome", "error", "http_error", "all_issues")})
                 if visual_check.refused(again) and r["name"] not in {h["name"] for h in held}:
                     essential = page["route"] in ("home", "index") or f"/{page['route']}".rstrip("/") == (cta[1] or "").rstrip("/")

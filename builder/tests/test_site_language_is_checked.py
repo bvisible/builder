@@ -53,6 +53,14 @@ class TestTheJudgeKnowsTheLanguage(unittest.TestCase):
 	def test_without_a_language_nothing_is_added(self):
 		self.assertNotIn("The site is written in", self.context_for(site_name="A Shop", activity="a shop"))
 
+	def test_the_names_of_the_pages_are_not_a_language_fault(self):
+		"""« Team building », a page of a French site and what it books, was reported as English and the home renamed it (2026-12-25)."""
+		context = self.context_for(site_name="A Hall", activity="a hall", language="French", names=["Accueil", "Team building"])
+		self.assertIn("« Team building »", context)
+		self.assertNotIn("names the business gave", self.context_for(site_name="A Hall", activity="a hall", language="French"))
+		source = inspect.getsource(site_builder.build_site)
+		self.assertEqual(source.count("names=given_names"), source.count("visual_check.review_page("))
+
 	def test_every_review_of_a_build_passes_the_language(self):
 		source = inspect.getsource(site_builder.build_site)
 		calls = source.count("visual_check.review_page(")

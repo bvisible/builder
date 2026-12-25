@@ -1300,3 +1300,29 @@ class TestEverySiteHasAnAboutPage(unittest.TestCase):
 		pages = [{"title": "Accueil", "route": "home", "type": "one_page"}]
 		self.assertEqual(pages, self.about_of(pages, site_type="one_page"))
 
+
+class TestCardsKeepTheirSidePadding(unittest.TestCase):
+	"""Six cards of a page were written with `padding: 32px 0`: the words touched the left edge of each box (2026-12-25)."""
+
+	def card(self, classes=("u-card", "u-card--flat"), **block):
+		return {"element": "div", "classes": list(classes), "children": [{"element": "h3", "innerHTML": "600"}], **block}
+
+	def passed(self, *blocks):
+		from builder.site_ai.nora.layout import cards_keep_their_side_padding
+
+		return cards_keep_their_side_padding([{"element": "section", "children": list(blocks)}])
+
+	def test_air_above_and_none_at_the_sides_gets_sides(self):
+		flat = self.card(baseStyles={"padding": "32px 0", "borderTop": "2px solid red"}, mobileStyles={"padding": "24px 0px 16px 0px"})
+		self.assertEqual(2, self.passed(flat))
+		self.assertEqual("32px 24px", flat["baseStyles"]["padding"])
+		self.assertEqual("24px 24px 16px 24px", flat["mobileStyles"]["padding"])
+
+	def test_a_picture_card_and_a_card_that_is_no_box_are_left_alone(self):
+		picture = self.card(baseStyles={"padding": "0"})
+		none_at_all = self.card(baseStyles={"padding": "0 0 24px"})
+		bare = self.card(baseStyles={"padding": "32px 0", "backgroundColor": "transparent", "border": "none"})
+		said = self.card(baseStyles={"padding": "32px 0", "paddingLeft": "8px"})
+		column = self.card(classes=("fb-1",), baseStyles={"padding": "32px 0"})
+		whole = self.card(baseStyles={"padding": "clamp(16px, 2vw, 32px)"})
+		self.assertEqual(0, self.passed(picture, none_at_all, bare, said, column, whole))

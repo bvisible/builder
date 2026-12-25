@@ -390,6 +390,9 @@ LANGUAGE_CONTEXT = (
     "fields, captions) must be in {language}. A text in another language is a [high] point: quote it in `problem`, give its "
     "{language} wording in `fix`, and set `language` to true. Names (the business, a brand, a product) are not a language fault."
 )
+# //// Neoffice — the names the person gave (2026-12-25): "Team building", the name of a page and of what it books, was read on a
+# //// French home as English, and the revision renamed the card « Cohésion d'équipe », which the menu and the page do not say.
+NAMES_CONTEXT = " These are names the business gave to its pages and to what it offers, right as they are in any language: {names}."
 
 # //// Neoffice — what a legal page is (2026-09-15; rewritten 2026-10-26). The reviewer read the bracketed blanks of a privacy policy as
 # //// "unfinished placeholders" and spent a revision erasing them, so it was told they were deliberate. They are not any more: no legal page
@@ -529,8 +532,8 @@ def forget_page_caches(route: str) -> None:
         pass
 
 
-# //// Neoffice — `language` (2026-11-18): the site's language, said to the judge (LANGUAGE_CONTEXT)
-def review_page(page: dict, profile: str | None, model: str, site_name: str = "", activity: str = "", expect: list[str] | None = None, language: str = "") -> dict:
+# //// Neoffice — `language` (2026-11-18): the site's language, said to the judge (LANGUAGE_CONTEXT); `names`: NAMES_CONTEXT
+def review_page(page: dict, profile: str | None, model: str, site_name: str = "", activity: str = "", expect: list[str] | None = None, language: str = "", names: list[str] | None = None) -> dict:
     """Measure one page in the browser, screenshot it on a desktop and on a phone, and have the
     judge read it. Never raises: a page that cannot be reviewed is reported as such.
 
@@ -609,6 +612,8 @@ def review_page(page: dict, profile: str | None, model: str, site_name: str = ""
         # //// Neoffice — see LANGUAGE_CONTEXT
         if language:
             context += LANGUAGE_CONTEXT.format(language=language)
+            if names:
+                context += NAMES_CONTEXT.format(names=", ".join(f"« {name} »" for name in names))
 
         def read(judge: str, style: str):
             # //// Neoffice — a lane of the host's own that has another lane behind it does not wait five minutes for its one
