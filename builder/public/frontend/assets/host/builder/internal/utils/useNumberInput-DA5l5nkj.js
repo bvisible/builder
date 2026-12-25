@@ -1,0 +1,1 @@
+export{h as useNumberInput}from"../../../../createRegistry~84-Bpp4Zhej.js";

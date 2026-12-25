@@ -1,0 +1,1 @@
+export{dt as promptCreateComponent,ft as promptCreateFolder,pt as promptDiscardScriptEdits,mt as promptOversizedSVG,ht as promptRenamePage,gt as promptSaveVersion,_t as promptScriptConflict,vt as promptSelectFolder,yt as promptSharedScriptSave,bt as quickSaveVersion,xt as saveVersion}from"../../../../neofficeEditorItems~97-D_SHpu8L.js";

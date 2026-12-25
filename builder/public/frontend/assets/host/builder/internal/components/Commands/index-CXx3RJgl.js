@@ -1,0 +1,1 @@
+export{a as commandGroupLabels,o as commandShortcuts,s as commands,c as resolveText,l as runCommand}from"../../../../../TemplatesDialog~75-C7CYNym3.js";

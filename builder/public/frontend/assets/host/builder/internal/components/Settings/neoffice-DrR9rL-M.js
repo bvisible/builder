@@ -1,1 +1,0 @@
-export{a as addNeofficePanes,o as registerNeofficePanes}from"../../../../../Settings~66-Ci7jXwAA.js";
