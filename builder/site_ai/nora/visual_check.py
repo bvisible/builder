@@ -486,6 +486,9 @@ def _plain(text: str) -> str:
 def rendered_the_page(measured: dict, expect: list[str] | None) -> bool | None:
     """Whether the render is the page that was written: at least one of its own headlines is in
     the text the browser saw. None when nothing is expected or nothing was measured."""
+    import html
+    import re
+
     lines = [_plain(e) for e in (expect or []) if _plain(e)]
     widths = measured.get("widths") or {}
     if not lines or not widths:
@@ -493,7 +496,14 @@ def rendered_the_page(measured: dict, expect: list[str] | None) -> bool | None:
     sample = _plain(((widths[max(widths.keys())] or {}).get("facts") or {}).get("text_sample") or "")
     if not sample:
         return None
-    return any(line[:80] in sample for line in lines)
+    # //// Neoffice — compared without their spaces (2026-12-25): a headline is read from its HTML, where a coloured word ends on a tag
+    # //// ("Un forfait <em>clair</em>, trois prix" read "clair , trois"), and an "&" is written "&amp;" there. A page whose only headline
+    # //// was one of those was taken for another page, twice, and nobody judged it.
+    def letters(text: str) -> str:
+        return re.sub(r"\s+", "", html.unescape(text))
+
+    seen = letters(sample)
+    return any(letters(line)[:80] in seen for line in lines)
 
 
 def forget_page_caches(route: str) -> None:
