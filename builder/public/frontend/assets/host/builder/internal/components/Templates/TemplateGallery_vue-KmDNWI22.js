@@ -1,0 +1,1 @@
+export{t as default}from"../../../../../TemplateGallery~74-BswbCKne.js";

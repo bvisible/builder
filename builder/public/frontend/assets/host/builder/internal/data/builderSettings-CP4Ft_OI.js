@@ -1,0 +1,1 @@
+export{Tn as builderSettings}from"../../../../createRegistry~84-CJWLkV84.js";

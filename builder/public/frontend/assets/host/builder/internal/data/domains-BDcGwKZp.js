@@ -1,0 +1,1 @@
+export{n as useDomains}from"../../../../GlobalDomains~32-BKe2Wnwk.js";

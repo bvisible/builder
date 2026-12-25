@@ -1,1 +1,0 @@
-export{Dt as shortModelLabels}from"../../../../../BuilderAIChatPanel~13-DWI_Fdkm.js";

@@ -1,1 +1,0 @@
-export{i as useSiteReadOnlyNotice}from"../../../../index~6-DuR8MrSA.js";

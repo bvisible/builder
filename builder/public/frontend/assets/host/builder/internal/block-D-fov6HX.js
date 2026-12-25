@@ -1,0 +1,1 @@
+export{Ot as default}from"../../../createRegistry~84-CJWLkV84.js";

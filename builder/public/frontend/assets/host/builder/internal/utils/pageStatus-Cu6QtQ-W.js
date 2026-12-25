@@ -1,0 +1,1 @@
+export{it as getPageStatus}from"../../../../neofficeEditorItems~97-BdC-0AyG.js";
