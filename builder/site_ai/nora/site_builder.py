@@ -3617,6 +3617,12 @@ def build_site(ctx, spec: dict) -> str:
                     padded = cards_keep_their_side_padding(blocks)
                     if padded:
                         ai_log("info", "Cards given their side padding", page=page["title"], edits=padded)
+                    # //// Neoffice — and what stands side by side keeps apart once stacked on the phone (layout.stacked_children_keep_a_gap, 2026-12-25)
+                    from builder.site_ai.nora.layout import stacked_children_keep_a_gap
+
+                    spaced = stacked_children_keep_a_gap(blocks)
+                    if spaced:
+                        ai_log("info", "Stacked children kept apart on the phone", page=page["title"], edits=spaced)
                     # //// Neoffice — and a heading that holds an accent word or a square is a line of text, not a flex container: each run of
                     # //// its text would be an item of its own and the accent word would fly off to the right (layout.settle_marked_headings, 2026-10-26)
                     from builder.site_ai.nora.layout import settle_marked_headings
@@ -3910,6 +3916,12 @@ def build_site(ctx, spec: dict) -> str:
                     emptied = neutral_empty_slots(blocks, palette, prefix)
                     if emptied:
                         ai_log("info", "Pictures with no source given a plain block", page=page["title"], edits=emptied)
+                    # //// Neoffice — and a round frame left with nothing in it goes (layout.drop_empty_frames, 2026-12-25)
+                    from builder.site_ai.nora.layout import drop_empty_frames
+
+                    frames = drop_empty_frames(blocks)
+                    if frames:
+                        ai_log("info", "Empty round frames removed", page=page["title"], edits=frames)
                     # //// Neoffice — and a card whose photograph will not be drawn is written without it, never a grey block over its
                     # //// copy (placeholders.drop_plain_card_photos, 2026-10-26: a photo card with two of them)
                     from builder.site_ai.nora.placeholders import drop_plain_card_photos
