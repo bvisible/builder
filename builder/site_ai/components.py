@@ -39,6 +39,7 @@ webshop declares its own, its entries come out of here.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 
@@ -54,7 +55,7 @@ INCLUDE_PATH = re.compile(r"\{%-?\s*include\s+['\"]([^'\"]+)['\"]\s*-?%\}")
 class Component:
 	"""One component of the catalogue."""
 
-	def __init__(self, path, label, shows, pages=(), app="", params=(), data_check="", required=False, note="", needs_shop=False, help="", category="Content", replaces="", replaces_when=""):
+	def __init__(self, path, label, shows, pages=(), app="", params=(), data_check="", required=False, note="", needs_shop=False, help="", category="Content", replaces="", replaces_when="", books=False):
 		self.path = path
 		self.label = label
 		self.shows = shows
@@ -79,6 +80,9 @@ class Component:
 		self.replaces = replaces
 		# //// Neoffice — a dotted path asked before that takeover: until it says yes, this component is not offered.
 		self.replaces_when = replaces_when
+		# //// Neoffice — the visitor BOOKS through it (2026-12-25): a page made to book that carries it needs no contact form
+		# //// beside it (page_form.ensure_form), and the plan gives it the place the form would take.
+		self.books = bool(books)
 
 	@property
 	def file(self) -> str:
@@ -118,10 +122,17 @@ class Component:
 		line = f'- {{% include "{self.path}" %}} — {self.shows}'
 		if self.params:
 			line += "\n  parameters (each one a {%- set name = value -%} written before the include, all optional): "
-			line += "; ".join(f"{p['name']} ({p['about']}" + (f", default {p['default']}" if p.get("default") not in (None, "") else "") + ")" for p in self.params)
+			line += "; ".join(f"{p['name']} ({p['about']}" + (f", default {p['default']}" if p.get("default") not in (None, "") else "") + _said_rows(p) + ")" for p in self.params)
 		if self.note:
 			line += f"\n  {self.note}"
 		return line
+
+	def offer(self) -> str:
+		"""//// Neoffice — the line the site PLAN reads (site_plan.plan_prompt): its path, what it shows, and the rows of this site it can
+		be limited to. The plan decides which page carries a component: told « one category » without the names, it could not know that the
+		site has one for the page it was planning (2026-12-25)."""
+		rows = [f"{p['name']}{said}" for p in self.params if (said := _said_rows(p, MOST_ROWS_IN_A_PLAN))]
+		return f"{self.path} — {self.shows}" + (f" ({'; '.join(rows)})" if rows else "")
 
 
 # a text a tag can carry as a literal: LITERAL (below) refuses these characters, so a person who types one is
@@ -143,6 +154,34 @@ def choices_of(param: dict) -> list[dict]:
 		else:
 			out.append({"value": str(choice), "label": str(choice)})
 	return out
+
+
+# //// Neoffice — how many of a parameter's rows a prompt names: a shop has hundreds of services, a prompt does not
+MOST_ROWS_IN_A_BRIEF = 40
+MOST_ROWS_IN_A_PLAN = 20
+
+
+def _rows_of(param: dict) -> list[dict]:
+	"""//// Neoffice — the rows of this site a parameter can name (`choices_from`), [] for a parameter that names none or a list that
+	cannot be read: a prompt is written without them, never a build stopped by them."""
+	if not param.get("choices_from"):
+		return []
+	try:
+		return choices_of(param)
+	except Exception:
+		return []
+
+
+def _said_rows(param: dict, most: int = MOST_ROWS_IN_A_BRIEF) -> str:
+	"""//// Neoffice — `, one of: "Birthdays", "Courses"`: the exact names a parameter that lists rows of the site takes (2026-12-25). The
+	generator was told « one category of services » and nothing else: it had to guess a name, and a name that is not one draws nothing."""
+	rows = _rows_of(param)
+	if not rows:
+		return ""
+	said = ", ".join(
+		f'"{row["value"]}"' + (f" ({row['label']})" if row["label"] != row["value"] else "") for row in rows[:most]
+	)
+	return f", exactly one of: {said}" + (f" and {len(rows) - most} more" if len(rows) > most else "")
 
 
 def param_label(param: dict) -> str:
@@ -285,6 +324,7 @@ def _from_hooks() -> list[Component]:
 				category=entry.get("category") or "Content",
 				replaces=entry.get("replaces") or "",  # //// Neoffice
 				replaces_when=entry.get("replaces_when") or "",  # //// Neoffice
+				books=bool(entry.get("books")),  # //// Neoffice
 			)
 		)
 	return out
@@ -532,6 +572,21 @@ def by_file(name: str) -> Component | None:
 	return next((c for c in catalogue() if c.file == name), None)
 
 
+def _row_named(param: dict, raw: str) -> str | None:
+	"""//// Neoffice — the value of a tag, held to the rows the parameter names (`choices_from`, 2026-12-25): the row's own name when the
+	generator wrote its label or another case, None when the site has no such row. Any other parameter, an empty text and a list that
+	cannot be read are left as they were written."""
+	rows = _rows_of(param)
+	if not rows or len(raw) < 2 or raw[0] not in "\"'" or raw[-1] != raw[0]:
+		return raw
+	written = html.unescape(raw[1:-1]).strip()
+	if not written or written in {row["value"] for row in rows}:
+		return raw
+	wanted = written.casefold()
+	same = next((row["value"] for row in rows if wanted in (row["value"].casefold(), row["label"].casefold())), None)
+	return _as_jinja(same) if same else None
+
+
 def clean_tag(text: str) -> str | None:
 	"""A page's tag, kept if it is catalogued and carries only declared parameters, rewritten
 	without the ones that are not, or None when the include is not in the catalogue.
@@ -544,15 +599,18 @@ def clean_tag(text: str) -> str | None:
 	component = by_file(found.group(1).rsplit("/", 1)[-1])
 	if not component:
 		return None
-	declared = {p["name"] for p in component.params}
+	declared = {p["name"]: p for p in component.params}
 	given = SET_PARAM.findall(text)
-	kept = [f"{{%- set {name} = {value} -%}}" for name, value in given if name in declared]
+	# //// Neoffice — a value that names a row of the site is that row's name, or it goes (see _row_named)
+	held = [(name, value, _row_named(declared[name], value)) for name, value in given if name in declared]
+	kept = [f"{{%- set {name} = {row} -%}}" for name, _value, row in held if row is not None]
+	as_written = all(value == row for _name, value, row in held)
 	# //// Neoffice — a tag that already means what it should is left exactly as it is: rewriting
 	# //// it to change a quote style is churn, and it inflates the count the build reports.
 	# //// Neoffice — and nothing lies around its statements (2026-11-01): the generator wrote a literal backslash-n between them, which the page
 	# //// printed as text above the form, the map and the hours
 	residue = INCLUDE_PATH.sub("", SET_PARAM.sub("", text)).strip()
-	nothing_changed = len(kept) == len(given) and found.group(1) == component.path and not residue
+	nothing_changed = len(kept) == len(given) and as_written and found.group(1) == component.path and not residue
 	return text.strip() if nothing_changed else "".join(kept) + f'{{% include "{component.path}" %}}'
 
 

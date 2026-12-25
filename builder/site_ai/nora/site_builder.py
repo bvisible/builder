@@ -27,7 +27,7 @@ from builder.site_ai.nora import (
     thinking,  # //// Neoffice — how hard the host's model thinks at each step, see thinking.py
 )
 from builder.site_ai.nora.contrast import palette_roles
-from builder.site_ai.nora.page_form import ensure_form, wants_form  # //// Neoffice — see page_form.py
+from builder.site_ai.nora.page_form import ensure_form, made_to_book, wants_form  # //// Neoffice — see page_form.py
 from builder.site_editor.sales_terms import shop_terms  # //// Neoffice — see write_page, the terms page
 
 PLACEHOLDER = "https://placehold.co/{w}x{h}/e5e7eb/9ca3af/png?text={text}"
@@ -1369,7 +1369,14 @@ def include_rule(site_type: str = "vitrine", profile: str | None = None, site_na
     return allowed
 
 
-def page_sections(page: dict, minimal: bool, contact_verified: bool = True, others=(), brands=(), sells: bool = False) -> list[str]:
+# //// Neoffice — the booking in the page, in the static plans (page_sections)
+BOOKING_SECTION = (
+    "the booking itself, with the component of the COMPONENTS section the visitor books through, set to the category or the service "
+    "this page is about (never a form, a calendar or a list of prices drawn beside it)"
+)
+
+
+def page_sections(page: dict, minimal: bool, contact_verified: bool = True, others=(), brands=(), sells: bool = False, books: bool = False) -> list[str]:
     """The sections a page is planned with: the image-led plan on an image-led site, else the
     page type's own. Without verified contact details no section asks for them: asked for them
     anyway, the model made them up (see UNVERIFIED_CONTACT).
@@ -1394,6 +1401,12 @@ def page_sections(page: dict, minimal: bool, contact_verified: bool = True, othe
         )
         if not any("product carousel" in s for s in plan):
             plan = plan[:2] + [row] + plan[2:]
+    # //// Neoffice — `books`: this page is offered a component the visitor books through (components.py, 2026-12-25). A page made to
+    # //// book carries it where the contact form stood; a page about one thing carries it when that thing is one the site books.
+    if books and page["type"] == "contact" and made_to_book(_bare(page["title"])):
+        plan = [BOOKING_SECTION if s.startswith("a contact form") else s for s in plan]
+    elif books and page["type"] == "generic":
+        plan = [*plan[:1], BOOKING_SECTION + "; only when what this page is about is one of the things it names", *plan[1:]]
     if not contact_verified:
         plan = [s for s in plan if not s.startswith(("the contact details", "how to find the place", "a CTA to call or write"))]
     others = set(others or ())
@@ -1676,7 +1689,9 @@ def page_brief_text(site: dict, brief, page: dict, handles: dict, contact_prompt
     others = list(site.get("page_types") or [])
     if page["type"] in others:
         others.remove(page["type"])
-    plan = page_sections(page, minimal, contact_verified=site.get("contact_verified", True), others=others, brands=site.get("brands") or (), sells=bool(site.get("sells")))
+    # //// Neoffice — read once, before the sections: whether the page can take a booking decides one of them
+    offered = available_includes(page["type"], site.get("site_type") or "vitrine", site.get("profile"), site.get("site_name") or "", lang=site.get("lang") or "fr", generator=True)
+    plan = page_sections(page, minimal, contact_verified=site.get("contact_verified", True), others=others, brands=site.get("brands") or (), sells=bool(site.get("sells")), books=any(c.books for c in offered))
     # //// Neoffice — the site plan's sections for this page, when a plan was written (site_plan.py,
     # //// 2026-09-16): the static list above is the fallback, not the design.
     from builder.site_ai.nora import site_plan as planner
@@ -1708,8 +1723,7 @@ def page_brief_text(site: dict, brief, page: dict, handles: dict, contact_prompt
     # //// Neoffice — the photographs a recipe already holds are not offered a second time
     held = {u for use in recipe_uses.values() for u in use.photos}
     photo_lines = "\n".join(f"{i}. {u}" + (f"  ({notes[i - 1]})" if i - 1 < len(notes) else "") for i, u in enumerate(photos, 1) if u not in held)
-    includes = available_includes(page["type"], site.get("site_type") or "vitrine", site.get("profile"), site.get("site_name") or "", lang=site.get("lang") or "fr", generator=True)
-    includes = [*includes, *[c for c in recipe_includes(page, site) if c.file not in {i.file for i in includes}]]
+    includes = [*offered, *[c for c in recipe_includes(page, site) if c.file not in {i.file for i in offered}]]
     page_role = (
         "the HOME page: open with the hero" if is_home
         else "an INTERIOR page: the site renders a title band with the page title above the content, so start directly with the first content section, no hero banner and no repeated page title"
@@ -3312,10 +3326,10 @@ def build_site(ctx, spec: dict) -> str:
         if site["plan"] is None:
             _progress(ctx, job_id, _("Planning the site"), 9)
             try:
-                includes_by_route = {
-                    p["route"]: [f"{c.path} — {c.shows}" for c in available_includes(p["type"], site_type, profile, site_name, lang=lang_code, generator=True)]
-                    for p in pages
-                }
+                offered_by_route = {p["route"]: available_includes(p["type"], site_type, profile, site_name, lang=lang_code, generator=True) for p in pages}
+                includes_by_route = {route: [c.offer() for c in found] for route, found in offered_by_route.items()}
+                # //// Neoffice — the plan is told how a booking stands in a page only where a page can take one (site_plan.plan_prompt)
+                site["books"] = any(c.books for found in offered_by_route.values() for c in found)
                 plan_logo = (frappe.utils.get_url() + logo_image) if logo_image and logo_image.startswith("/") else logo_image
                 with meter.kind(meter.WRITING):
                     site["plan"] = planner.plan_site(

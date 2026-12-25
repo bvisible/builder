@@ -49,6 +49,8 @@ SectionKind = Literal[
     "gallery",
     "contact-details",
     "contact-form",
+    # //// Neoffice — the booking itself, in the page (a component that says `books`, components.py, 2026-12-25)
+    "booking",
     "map",
     "hours",
     "cta",
@@ -226,6 +228,18 @@ def plan_prompt(site: dict, brief, pages: list[dict], includes_by_route: dict[st
         "- 4 to 7 sections per page (a legal page: intro, then one 'legal-text'), no two consecutive sections of the same kind, and a rhythm a visitor feels: a tall section, then a short one.",
         # //// Neoffice — a page made to be written to (page_form.py): a booking page planned without its form had to be given one after the writer
         "- A page made to be written to (its title says book, reserve, quote or contact) carries a 'contact-form' section with the form component offered to it, right after its opening section.",
+        # //// Neoffice — the booking in the page (2026-12-25): a page that sells one thing takes the booking of that thing, and no other
+        *(
+            [
+                "- BOOKING IN THE PAGE: some pages above are offered a component the visitor books through. A page about one thing this site "
+                "takes bookings for (its subject is one of the categories or services the component names) carries ONE 'booking' section with "
+                "that component, high on the page, and says in the page's notes the exact category or service it is set to. A page made to "
+                "book carries it in the place of the 'contact-form' section: never a form beside it. Any other page leads to the page that "
+                "books with a button, and carries none."
+            ]
+            if site.get("books")
+            else []
+        ),
         "- Every section's layout is geometry a writer can execute: columns and widths (text columns at least 18rem), alignment, background, height. A photograph is placed by URL. A live component is named by its include path and takes the section on its own.",
         "- The signature move is ONE device, described as CSS, inside its section: never a shape, a mark or a layer that leaves the section or the page.",
         "- Only facts the material gives. A section that would need a fact nobody gave (a price, a figure, a review, an opening hour) is not planned.",
