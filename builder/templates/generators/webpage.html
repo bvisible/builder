@@ -116,9 +116,11 @@
 		}
 		/* //// Neoffice — the page keeps its own height (2026-12-25): Frappe's website bundle gives `html, body` the height of the screen, and in
 		   //// this column a page whose root clips its overflow (`overflow-x: hidden`, which the generator writes) shrank to the room left between
-		   //// the header and the footer: a home of 3 800 px showed 480 of them, in a box that scrolled above the footer. */
+		   //// the header and the footer: a home of 3 800 px showed 480 of them, in a box that scrolled above the footer. `clip` cuts what sticks
+		   //// out without making that box a scroller of its own, which held the visitor's first turn of the wheel for one pixel. */
 		body > .builder-page-content {
 			flex-shrink: 0;
+			overflow-x: clip;
 		}
 		/* Ensure header/footer take full width */
 		body > .builder-body-container:first-child,

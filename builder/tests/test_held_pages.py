@@ -137,6 +137,6 @@ class TestItGoesLive(unittest.TestCase):
 
 
 class TestThePageKeepsItsHeight(unittest.TestCase):
-	def test_the_page_never_shrinks_in_the_column_of_the_screen(self):
+	def test_the_page_never_shrinks_in_the_column_of_the_screen_nor_scrolls_by_itself(self):
 		sheet = (pathlib.Path(__file__).parent.parent / "templates/generators/webpage.html").read_text(encoding="utf-8")
-		self.assertRegex(re.sub(r"\s+", " ", sheet), r"body > \.builder-page-content \{ flex-shrink: 0; \}")
+		self.assertRegex(re.sub(r"\s+", " ", sheet), r"body > \.builder-page-content \{ flex-shrink: 0; overflow-x: clip; \}")
