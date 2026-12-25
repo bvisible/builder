@@ -40,6 +40,8 @@ class AISession:
 	# Characters of the newest attached documents' text re-shown to every model: one or two documents
 	# whole (about 10k tokens), the rest by their label alone.
 	DOCUMENT_REPLAY_CHARS = 40_000
+	# //// Neoffice — characters of the person's own messages kept past the window (see earlier_words): 3 000 tokens or so
+	EARLIER_WORDS_CHARS = 12_000
 
 	def __init__(self, doc):
 		self._doc = doc
@@ -280,7 +282,8 @@ class AISession:
 		rows = frappe.db.get_all(
 			self.MESSAGE_DOCTYPE,
 			filters={"session": self._doc.name},
-			fields=["role", "content", "message_type", "status", "metadata_json"],
+			# //// Neoffice — `name`, for earlier_words
+			fields=["name", "role", "content", "message_type", "status", "metadata_json"],
 			order_by="creation desc",
 			limit_page_length=self.CONTEXT_WINDOW + 1,
 		)
@@ -313,7 +316,53 @@ class AISession:
 				out.append({"role": role, "content": [{"type": "text", "text": content}, *parts]})
 				continue
 			out.append({"role": role, "content": content})
+		# //// Neoffice ▼▼▼ what the person said does not fall out of the conversation (see earlier_words)
+		if earlier := self.earlier_words([r.get("name") for r in rows]):
+			opening = [{"role": "user", "content": earlier}]
+			if out and out[0]["role"] == "user":
+				opening.append({"role": "assistant", "content": "Understood, I keep it in mind."})
+			out = opening + out
+		# //// Neoffice ▲▲▲
 		return out
+
+	# //// Neoffice ▼▼▼ added (2026-12-25). Upstream feeds back the last ten messages and nothing before them. A guided interview is a
+	# //// question and an answer each time: past five questions the first answers were gone. A person who had given their prices, their
+	# //// hours and their address asked for the same site again, "with the same information": the model no longer had any of it, and
+	# //// started a site on two empty sentences. What the person wrote is short and is what the work is made from: it stays, in their
+	# //// words; what the assistant answered back then does not.
+	def earlier_words(self, in_window: list[str]) -> str:
+		"""The person's messages older than the window, oldest first, as one message; "" when there are none.
+
+		Within EARLIER_WORDS_CHARS: the newest are kept, and the first one always, since it says what the conversation is for."""
+		if len(in_window) <= self.CONTEXT_WINDOW:
+			return ""
+		rows = frappe.db.get_all(
+			self.MESSAGE_DOCTYPE,
+			filters={"session": self._doc.name, "role": "user", "name": ["not in", in_window]},
+			fields=["content", "status"],
+			order_by="creation asc",
+			limit_page_length=0,
+		)
+		said = [
+			(r.get("content") or "").strip()
+			for r in rows
+			if (r.get("content") or "").strip() and r.get("status") not in ("running", "error", "cancelled")
+		]
+		if not said:
+			return ""
+		kept, room = [], self.EARLIER_WORDS_CHARS - min(len(said[0]), self.EARLIER_WORDS_CHARS // 2)
+		for words in reversed(said[1:]):
+			if len(words) > room:
+				break
+			kept.append(words)
+			room -= len(words)
+		kept = [said[0][: self.EARLIER_WORDS_CHARS // 2], *reversed(kept)]
+		return (
+			"Earlier in this conversation, before the messages that follow, the person wrote what is below: their own words, oldest first. "
+			"It still holds, unless they changed it since.\n\n" + "\n\n".join(f"- {words}" for words in kept)
+		)
+
+	# //// Neoffice ▲▲▲
 
 	def images_to_replay(self, history: list[dict]) -> dict[int, TurnImages]:
 		"""The newest user turns' attachments to re-show, by row index, bounded so a
