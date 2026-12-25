@@ -48,11 +48,13 @@ jobs:
       # //// at apps/frappe/ui; a CI checkout has nothing there, so frappe's version-15 branch (the
       # //// branch that carries ui/) is fetched, only that folder. Our frappe fork does not carry
       # //// ui/ yet, hence the upstream repository. Drop this step once it does.
+      # //// Its Phone component reads two folders outside ui/ (countries, flags), fetched as well: frappe's
+      # //// develop imports Phone in every form field since 2026-12-24, and this branch moves with upstream.
       - name: Fetch @framework/ui (frappe/ui)
         run: |
           git clone --depth 1 --filter=blob:none --sparse --branch version-15 \
             https://github.com/frappe/frappe.git "${GITHUB_WORKSPACE}/../frappe"
-          git -C "${GITHUB_WORKSPACE}/../frappe" sparse-checkout set ui
+          git -C "${GITHUB_WORKSPACE}/../frappe" sparse-checkout set ui frappe/geo frappe/public/js/frappe/utils
           test -f "${GITHUB_WORKSPACE}/../frappe/ui/package.json"
 
       - name: Install (workspace)
