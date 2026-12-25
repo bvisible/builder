@@ -250,6 +250,92 @@ def cards_keep_their_side_padding(blocks: list) -> int:
     return edits
 
 
+GAP_KEYS = ("gap", "rowGap", "gridGap", "gridRowGap")
+MARGIN_SIDE = {"marginTop": 0, "marginBottom": 2}
+
+
+def _own_margin(child: dict, side: str) -> float:
+    """What a child keeps above or below itself on the phone, in pixels; one that cannot be read (auto, calc) counts as some."""
+    found = 0
+    for styles in (child.get("baseStyles") or {}, child.get("mobileStyles") or {}):
+        if styles.get("margin") not in (None, ""):
+            parts = _top_level(str(styles["margin"]))
+            found = parts[MARGIN_SIDE[side] if len(parts) > 2 else 0] if parts else 0
+        if styles.get(side) not in (None, ""):
+            found = styles[side]
+    return 0.0 if _nothing(found) else (_px(found) or 1.0)
+
+
+def stacked_children_keep_a_gap(blocks: list) -> int:
+    """The site's row has a gap between its columns only (`columnGap`). On the phone it lays one column, its children stand one under the other, and nothing
+    keeps them apart: the button touched the last line of its text, the eyebrow the paragraph under it (2026-12-25). A grid that goes from several columns
+    to one and has two neighbours with no margin between them takes its column gap between its rows, on the phone. Returns the edit count."""
+    edits = 0
+    for block in _walk(blocks):
+        base, phone = block.get("baseStyles") or {}, block.get("mobileStyles") or {}
+        if base.get("display") != "grid" or _tracks(base.get("gridTemplateColumns")) < 2 or _tracks(phone.get("gridTemplateColumns")) != 1:
+            continue
+        if any(key in styles for key in GAP_KEYS for styles in (base, phone)):
+            continue
+        shown = [
+            c for c in block.get("children") or []
+            if isinstance(c, dict)
+            and (c.get("baseStyles") or {}).get("position") not in ("absolute", "fixed")
+            and "none" not in ((c.get("mobileStyles") or {}).get("display"), (c.get("baseStyles") or {}).get("display"))
+        ]
+        if not any(not _own_margin(a, "marginBottom") and not _own_margin(b, "marginTop") for a, b in itertools.pairwise(shown)):
+            continue
+        across = _px(base.get("columnGap"))
+        block["mobileStyles"] = {**phone, "rowGap": base["columnGap"] if across and 12 <= across <= 40 else "24px"}
+        edits += 1
+    return edits
+
+
+ROUND = frozenset({"50%", "100%", "999px", "9999px"})
+
+
+def _holds_nothing(block: dict) -> bool:
+    """Nothing to read and nothing to see in it: no word, picture, field, include, data nor background image."""
+    if str(block.get("element") or "").lower() in SHOWS_SOMETHING or str(block.get("innerHTML") or "").strip():
+        return False
+    if block.get("dynamicValues") or block.get("isRepeaterBlock") or block.get("dataKey") or block.get("extendedFromComponent"):
+        return False
+    base = block.get("baseStyles") or {}
+    if "url(" in f"{base.get('backgroundImage', '')} {base.get('background', '')}":
+        return False
+    return all(_holds_nothing(c) for c in block.get("children") or [] if isinstance(c, dict))
+
+
+def drop_empty_frames(blocks: list) -> int:
+    """A round frame (a border all around, 32 to 240 px) made for a photograph or a sign, and left with nothing in it: the signature of a site, a photo in a
+    ring, stood empty above the title of three pages (2026-12-25). It is a hole, not an ornament: it goes. A disc with no border is an ornament, a frame
+    laid over something (absolute) is a decoration: neither is touched. Returns how many went."""
+    dropped = 0
+    for block in _walk(blocks):
+        children = block.get("children")
+        if not isinstance(children, list):
+            continue
+        kept = []
+        for child in children:
+            base = (child.get("baseStyles") or {}) if isinstance(child, dict) else {}
+            size = _px(base.get("width"))
+            framed = (
+                str(base.get("borderRadius") or "").strip() in ROUND
+                and size is not None
+                and 32 <= size <= 240
+                and size == _px(base.get("height"))
+                and str(base.get("border") or "").strip().lower() not in ("", "0", "0px", "none")
+                and base.get("position") not in ("absolute", "fixed")
+            )
+            if framed and _holds_nothing(child):
+                dropped += 1
+            else:
+                kept.append(child)
+        if len(kept) != len(children):
+            block["children"] = kept
+    return dropped
+
+
 SCROLLING_ROW = re.compile(r"carousel|slider|marquee|scroll", re.I)
 
 
