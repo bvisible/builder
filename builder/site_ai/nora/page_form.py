@@ -11,6 +11,9 @@ Two things, so that the form is there whatever the plan and the writer do:
     section of its own, right after the opening section. The include is the form itself (it is adopted as a Site Form by the build,
     like any contact form), the section carries no copy of its own: the title band above it already says what the page is for.
 
+A page made to BOOK is written to by booking (2026-12-25): where the site can take the booking in the page (a component that says `books`,
+components.py), that component is what the page is for, and a contact form beside it would ask the visitor to write what she can do.
+
 No model is called."""
 
 import re
@@ -22,6 +25,10 @@ FORM_TITLE = re.compile(
 )
 # the forms that ask for a quote ("questions": what the request is about, the budget, the timing) and the one that only takes a message
 QUOTE_TITLE = re.compile(r"\b(?:devis|quotes?|quotation|offerte\w*|anfrage\w*)\b")
+# //// Neoffice — the titles of FORM_TITLE that say the visitor books, and not that she writes
+BOOKING_TITLE = re.compile(
+	r"\b(?:reserv\w*|book(?:ing|ings)?|termin(?:vereinbarung| buchen)|rendez-?vous|rdv|appointments?)\b"
+)
 CONTACT_INCLUDE = "builder/templates/includes/contact_form.html"
 FORM_MARKERS = ("contact_form.html", "site_form.html")
 
@@ -54,6 +61,25 @@ def has_form(blocks: list) -> bool:
 	return False
 
 
+def made_to_book(title: str) -> bool:
+	"""//// Neoffice — whether a page with this bare title is made to book."""
+	return bool(BOOKING_TITLE.search(title or ""))
+
+
+def carries_booking(blocks: list) -> bool:
+	"""//// Neoffice — whether the page carries a component the visitor books through."""
+	from builder.site_ai.nora.layout import _walk
+
+	from builder.site_ai import components
+
+	for block in _walk(blocks):
+		html = block.get("innerHTML")
+		component = components.component_of(html) if isinstance(html, str) and "include" in html else None
+		if component is not None and component.books:
+			return True
+	return False
+
+
 def form_node(handles: dict, palette: dict | None, model: str = "simple") -> dict:
 	"""The section that carries the form, in the writer's own format (recipes.py): a card on a tinted ground, the include inside."""
 	from builder.site_ai.nora import recipes as R
@@ -77,6 +103,9 @@ def ensure_form(blocks: list, page: dict, bare_title: str, handles: dict, palett
 	if page.get("type") == "legal" or not (page.get("type") == "contact" or wants_form(bare_title)):
 		return False
 	if not blocks or not isinstance(blocks[0], dict) or has_form(blocks):
+		return False
+	# //// Neoffice — a page made to book that takes the booking itself has what it is for
+	if made_to_book(bare_title) and carries_booking(blocks):
 		return False
 	# //// Neoffice — convert_node: upstream 1.38's name for convert_yaml_block (one converter for YAML and markup)
 	from builder.ai.page_writer import convert_node
