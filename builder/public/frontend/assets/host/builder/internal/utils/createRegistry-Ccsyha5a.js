@@ -1,0 +1,1 @@
+export{t as PLUGIN_KEY,n as createRegistry,r as trackPluginItems,i as unregisterPluginItems}from"../../../../createRegistry~84-B-6y_9L_.js";

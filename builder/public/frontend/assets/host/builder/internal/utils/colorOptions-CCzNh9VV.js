@@ -1,1 +1,0 @@
-export{a as getColorVariableOptions}from"../../../../ColorInput~18-DSONh6v8.js";

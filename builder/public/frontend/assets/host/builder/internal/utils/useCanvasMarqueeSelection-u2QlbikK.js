@@ -1,0 +1,1 @@
+export{x as useCanvasMarqueeSelection}from"../../../../PageBuilder~51-SOsVo73s.js";

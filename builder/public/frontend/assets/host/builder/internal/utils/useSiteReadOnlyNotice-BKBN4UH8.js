@@ -1,0 +1,1 @@
+export{i as useSiteReadOnlyNotice}from"../../../../index~6-C82X3aWg.js";

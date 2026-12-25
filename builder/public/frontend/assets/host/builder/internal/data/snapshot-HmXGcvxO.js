@@ -1,0 +1,1 @@
+export{sn as getVersionedDoc}from"../../../../createRegistry~84-B-6y_9L_.js";

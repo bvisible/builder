@@ -1,0 +1,1 @@
+export{n as useDomains}from"../../../../GlobalDomains~32-DWFzw1EC.js";
