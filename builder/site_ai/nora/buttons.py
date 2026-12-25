@@ -107,9 +107,13 @@ def rendered_buttons(palette: dict) -> tuple[Color | None, Color | None]:
 def repair_button_variants(blocks: list, palette: dict) -> list[str]:
     """A u-btn--primary on a background of the colour the theme paints it with becomes
     secondary (or outline), and a u-btn--secondary on a background of its own fill becomes
-    primary (or outline). An outlined secondary reads everywhere and is left alone. The
-    colours are the ones the page will show (rendered_buttons), not the raw palette."""
+    primary (or outline); one the theme draws as an outline takes the text colour on a
+    background of its line. The colours are the ones the page will show (rendered_buttons),
+    not the raw palette."""
     primary, secondary = rendered_buttons(palette)
+    # //// Neoffice — an outlined secondary is drawn in the action colour (theme_variables.html), so on a band of that colour it is
+    # //// not there to be read: judged on its line, and it takes the text colour of the band (2026-12-25)
+    outlined = secondary is None
     default_bg = _role(palette, "background") or (255.0, 255.0, 255.0, 1.0)
     edits: list[str] = []
 
@@ -128,7 +132,10 @@ def repair_button_variants(blocks: list, palette: dict) -> list[str]:
         if not photo and "u-btn--on-image" in classes:
             block["classes"] = classes = ["u-btn--primary" if c == "u-btn--on-image" else c for c in classes]
             edits.append(f"'{_text(block)}': an on-image button with no picture under it -> u-btn--primary")
-        for variant, colour, other, other_name in (("u-btn--primary", primary, secondary, "u-btn--secondary"), ("u-btn--secondary", secondary, primary, "u-btn--primary")):
+        for variant, colour, other, other_name in (
+            ("u-btn--primary", primary, secondary, "u-btn--secondary"),
+            ("u-btn--secondary", primary if outlined and not photo else secondary, None if outlined else primary, "u-btn--primary"),
+        ):
             if variant in classes and colour is not None and bg is not None and contrast(colour, bg) < BUTTON_MIN_RATIO:
                 new = other_name if other is not None and contrast(other, bg) >= BUTTON_MIN_RATIO else "u-btn--outline"
                 block["classes"] = [new if c == variant else c for c in classes]
@@ -176,7 +183,8 @@ def settle_rendered_variants(blocks: list, palette: dict) -> int:
     def settle(button: dict, row: list, bg: Color) -> bool:
         classes = list(button.get("classes") or [])
         for variant, other in (("u-btn--primary", "u-btn--secondary"), ("u-btn--secondary", "u-btn--primary")):
-            colour = painted[variant]
+            # //// Neoffice — an outlined secondary is judged on its line, the action colour (repair_button_variants, 2026-12-25)
+            colour = painted[variant] or (primary if variant == "u-btn--secondary" else None)
             if variant not in classes or colour is None or contrast(colour, bg) >= BUTTON_MIN_RATIO:
                 continue
             fill = painted[other]
@@ -263,6 +271,16 @@ def guess_target(text: str, routes: list[str], fallback: str) -> str:
     return fallback
 
 
+def named_page(path: str, routes: list[str]) -> str | None:
+    """//// Neoffice — added (2026-12-25): the page of this site an invented path ends on, None when there is none or several.
+
+    A home linked its four cards to /sessions/adultes, /sessions/enfants… while the pages were /adultes, /enfants…: nothing was
+    guessed from their words, and the four cards that sell the site all led to the contact form."""
+    last = path.rstrip("/").rsplit("/", 1)[-1].lower()
+    found = {r for r in routes if last and r.rstrip("/").rsplit("/", 1)[-1].lower() == last}
+    return found.pop() if len(found) == 1 else None
+
+
 def repair_foreign_links(blocks: list, routes: list[str], fallback: str, categories: list[str] | None = None, listing: str | None = None) -> list[str]:
     """A link to a route that is not this site's (another site of the instance, a page
     the model invented) goes to the page of this site its words mean, or to the site's
@@ -287,7 +305,8 @@ def repair_foreign_links(blocks: list, routes: list[str], fallback: str, categor
                 # and "/culture/snow", which the seventh build's tiles linked to (2026-09-12)
                 named = {(_text(block) or "").strip().lower(), path.strip("/").replace("-", " ").lower()}
                 named |= set(re.split(r"[/\s_-]+", path.strip("/").lower()))
-                target = listing if listing and named & category_keys else guess_target(words, routes, fallback)
+                # //// Neoffice — see named_page
+                target = named_page(path, routes) or (listing if listing and named & category_keys else guess_target(words, routes, fallback))
                 block["attributes"] = dict(attrs, href=target)
                 edits.append(f"'{_text(block)}' {href} -> {target}")
         heading = _heading(block) if (block.get("element") or "").lower() != "a" else ""
@@ -353,7 +372,8 @@ def repair_data_routes(
         slug = path.strip("/").replace("-", " ").lower()
         # the path's words: "/culture/snow" names Snow as much as "/snow" does
         named = slug in category_keys or bool(set(re.split(r"[/\s_]+", slug)) & category_keys)
-        target = listing if listing and named else guess_target(slug, routes, fallback)
+        # //// Neoffice — see named_page
+        target = named_page(path, routes) or (listing if listing and named else guess_target(slug, routes, fallback))
         edits.append(f"{m.group(2)} -> {target}")
         return f"{m.group(1)}{target}{m.group(3)}{m.group(4)}"
 

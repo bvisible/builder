@@ -216,6 +216,40 @@ def fit_phone_gutters(blocks: list, gutter: str, phone_gutter: str) -> int:
     return edits
 
 
+# //// Neoffice — added (2026-12-25)
+CARD_SIDE = "24px"
+
+
+def _nothing(value) -> bool:
+    return re.fullmatch(r"0(?:px|rem|em|%)?", str(value).strip()) is not None
+
+
+def cards_keep_their_side_padding(blocks: list) -> int:
+    """A `u-card` is a box the theme draws, with its ground and its line. The writer gives it `padding: 32px 0`, the padding of a column under a rule, and the
+    words touch the edges of the box, on every card of the page. Air above and none at the sides: the sides take the card's own. A card with no padding at all
+    holds a picture from edge to edge, and one whose ground and line are both taken away is no box: neither is touched. Returns the edit count."""
+    edits = 0
+    for block in _walk(blocks):
+        if not _is_card(block):
+            continue
+        base = block.get("baseStyles") or {}
+        ground = str(base.get("backgroundColor") or base.get("background") or "").strip().lower()
+        if ground in ("transparent", "none") and str(base.get("border") or "").strip().lower() in ("0", "0px", "none"):
+            continue
+        for styles in (base, block.get("tabletStyles") or {}, block.get("mobileStyles") or {}):
+            sides = _top_level(str(styles.get("padding") or ""))
+            if not 2 <= len(sides) <= 4 or _nothing(sides[0]) or not _nothing(sides[1]) or not _nothing(sides[3] if len(sides) == 4 else sides[1]):
+                continue
+            if "paddingLeft" in styles or "paddingRight" in styles:
+                continue
+            sides[1] = CARD_SIDE
+            if len(sides) == 4:
+                sides[3] = CARD_SIDE
+            styles["padding"] = " ".join(sides)
+            edits += 1
+    return edits
+
+
 SCROLLING_ROW = re.compile(r"carousel|slider|marquee|scroll", re.I)
 
 
