@@ -292,6 +292,17 @@ class TestTheRenderIsThisPage(unittest.TestCase):
 			report = visual_check.review_page({"name": "p1", "title": "Accueil", "route": "/home"}, "A Site", "judge", expect=["La glisse en stock, livrée en 48 h."])
 		self.assertTrue(visual_check.accepted(report))
 
+	def test_a_headline_with_a_coloured_word_or_an_ampersand_is_recognised(self):
+		"""The one headline of a page about birthdays coloured a word before a comma: read from its HTML it had a space the browser
+		does not show, the page was taken for another one and left unjudged (2026-12-25)."""
+		from builder.site_ai.nora.site_builder import page_headlines
+
+		blocks = [{"element": "h2", "innerHTML": "Un forfait <em>clair</em>, trois prix"}]
+		self.assertIs(True, visual_check.rendered_the_page(self.measured("Anniversaires Un forfait clair, trois prix Forfait"), page_headlines(blocks)))
+		blocks = [{"element": "h2", "innerHTML": "Coupe &amp; couleur <b>dans la journée</b>."}]
+		self.assertIs(True, visual_check.rendered_the_page(self.measured("Coupe & couleur dans la journée."), page_headlines(blocks)))
+		self.assertIs(False, visual_check.rendered_the_page(self.measured("Un forfait clair, deux prix"), ["Un forfait clair , trois prix"]))
+
 	def test_nothing_expected_means_nothing_checked(self):
 		self.assertIsNone(visual_check.rendered_the_page(self.measured("anything"), []))
 		self.assertTrue(visual_check.rendered_the_page(self.measured("<h2>Nos <b>marques</b></h2> et plus"), ["Nos marques"]))
