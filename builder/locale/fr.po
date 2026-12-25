@@ -15673,3 +15673,12 @@ msgstr "{0} : répondez « continue » et je reprendrai là où je me suis ar
 #: builder/api.py
 msgid "Check your inbox: a link there confirms your subscription."
 msgstr "Consultez votre boîte de réception : un lien y confirme votre abonnement."
+
+#: frontend/src/components/DashboardFilter.vue:40
+#: frontend/src/components/DashboardFilter.vue:41
+msgid "Clear All Filters"
+msgstr "Effacer tous les filtres"
+
+#: frontend/src/components/DashboardFilter.vue:22
+msgid "Created by"
+msgstr "Créé par"
