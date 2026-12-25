@@ -184,6 +184,21 @@ def _said_rows(param: dict, most: int = MOST_ROWS_IN_A_BRIEF) -> str:
 	return f", exactly one of: {said}" + (f" and {len(rows) - most} more" if len(rows) > most else "")
 
 
+def booked_categories(profile: str | None = None, most: int = MOST_ROWS_IN_A_PLAN) -> list[str]:
+	"""//// Neoffice — the categories this instance takes bookings for: the first list of rows a component one books with can be limited
+	to, [] where nothing is booked or nothing can be read. The assistant proposes a page for each of them (nora/prompts.py, 2026-12-25)."""
+	try:
+		for component in enabled_catalogue():
+			if not component.books or has_data(component, profile) is False:
+				continue
+			for param in component.params:
+				if rows := _rows_of(param):
+					return [row["label"] for row in rows[:most]]
+	except Exception as e:
+		frappe.log_error("Booked categories unread", str(e))
+	return []
+
+
 def param_label(param: dict) -> str:
 	"""What a person reads over a parameter: its declared label, else its name made readable."""
 	return param.get("label") or param["name"].replace("_", " ").capitalize()
@@ -699,4 +714,9 @@ def prompt_block(components: list[Component]) -> str:
 			"site's REAL data — products, brands, hours, posts — so never draw by hand what one of them shows:"
 		)
 		lines += [c.describes() for c in optional]
+	# //// Neoffice — see layout.components_keep_their_height: said to the writer too, the pass is only the net (2026-12-25)
+	lines.append(
+		"A component takes the height of what it shows, which you cannot know: never give its div, or a box around it, a height, a "
+		"max-height or a scroll."
+	)
 	return "\n".join(lines)

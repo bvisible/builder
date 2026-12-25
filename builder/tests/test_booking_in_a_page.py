@@ -8,7 +8,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from builder.site_ai import components
-from builder.site_ai.nora import page_form
+from builder.site_ai.nora import page_form, prompts
+from builder.site_ai.nora.layout import components_keep_their_height
 from builder.site_ai.nora.site_builder import _bare, normalise_pages, page_sections, repair_includes
 from builder.site_ai.nora.site_plan import SECTION_KINDS, plan_prompt
 
@@ -180,6 +181,78 @@ class TestThePlans(BookingCase):
 		self.assertIn('"Birthdays" (Anniversaires)', prompt(True))
 		self.assertNotIn("BOOKING IN THE PAGE", prompt(False))
 		self.assertIn("booking", SECTION_KINDS)
+
+
+class TestAComponentTakesTheHeightItNeeds(BookingCase):
+	"""Written by the generator on a page that sells one thing: the booking in a box of 360 px, with a scroll of its own."""
+
+	def boxed(self):
+		block = {
+			"element": "div",
+			"baseStyles": {"display": "block", "maxHeight": "360px", "overflowY": "auto", "width": "100%"},
+			"tabletStyles": {"height": "30rem"},
+			"innerHTML": f'{{%- set group = "Birthdays" -%}}\n{{% include "{PATH}" %}}',
+		}
+		card = {
+			"element": "div",
+			"baseStyles": {"height": "480px", "overflow": "scroll", "padding": "32px"},
+			"mobileStyles": {"maxHeight": "80vh"},
+			"children": [block],
+		}
+		beside = {
+			"element": "div",
+			"baseStyles": {"maxHeight": "200px", "overflowY": "auto"},
+			"innerHTML": "<p>x</p>",
+		}
+		column = {
+			"element": "div",
+			"baseStyles": {"height": "100%", "overflow": "hidden"},
+			"children": [card],
+		}
+		return {"element": "section", "children": [beside, column]}, block, card, column, beside
+
+	def test_the_booking_is_never_shut_in_a_box_that_scrolls(self):
+		section, block, card, _column, _beside = self.boxed()
+		self.assertEqual(components_keep_their_height([section]), 6)
+		self.assertEqual(block["baseStyles"], {"display": "block", "width": "100%"})
+		self.assertEqual(block["tabletStyles"], {})
+		self.assertEqual(card["baseStyles"], {"padding": "32px", "minHeight": "480px"})
+		self.assertEqual(card["mobileStyles"], {})
+
+	def test_the_rest_of_the_section_is_left_as_written(self):
+		section, _block, _card, column, beside = self.boxed()
+		components_keep_their_height([section])
+		self.assertEqual(column["baseStyles"], {"height": "100%", "overflow": "hidden"})
+		self.assertEqual(beside["baseStyles"], {"maxHeight": "200px", "overflowY": "auto"})
+		self.assertEqual(components_keep_their_height([section]), 0)
+
+	def test_the_writer_is_told(self):
+		self.assertIn("takes the height of what it shows", components.prompt_block([booking()]))
+
+
+class TestTheAssistantProposesAPagePerCategory(BookingCase):
+	"""The person had said that every kind of session is booked online: the pages card offered Home, Prices, FAQ and Contact."""
+
+	def pages_card(self):
+		return prompts.site_playbook(None).split("2. The pages.")[1].split("3. Colours")[0]
+
+	def test_the_pages_card_names_what_is_booked_here(self):
+		card = self.pages_card()
+		self.assertIn('"Anniversaires", "Food & Drinks"', card)
+		self.assertIn("ONE option per such category", card)
+
+	def test_nothing_is_said_where_nothing_is_booked(self):
+		for catalogue in ([], [booking(books=False)]):
+			with patch.object(components, "catalogue", return_value=catalogue):
+				self.assertEqual(components.booked_categories(), [])
+				self.assertNotIn("takes bookings online", self.pages_card())
+
+	def test_a_list_that_cannot_be_read_stops_nothing(self):
+		with patch.object(components, "choices_of", side_effect=RuntimeError("no table")):
+			self.assertEqual(components.booked_categories(), [])
+
+	def test_the_recap_names_no_file_address(self):
+		self.assertIn("never by its address", prompts.site_playbook(None))
 
 
 if __name__ == "__main__":
