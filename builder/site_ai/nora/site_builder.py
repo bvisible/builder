@@ -23,6 +23,7 @@ from frappe.utils import now
 
 from builder.shop_routes import get_listing_route, has_shop  # //// Neoffice — see _webshop_installed
 from builder.site_ai.nora import (
+    held_pages,  # //// Neoffice — a refused page, held then published, see held_pages.py
     legal,  # //// Neoffice — the legal pages, see legal.py
     thinking,  # //// Neoffice — how hard the host's model thinks at each step, see thinking.py
 )
@@ -4199,19 +4200,19 @@ def build_site(ctx, spec: dict) -> str:
     # //// Neoffice — a link to a held page would be a dead link (2026-09-17): a home's category tile
     # //// pointed at /nos-marques#snow while that page was held. Those links go to the home until
     # //// the page is rebuilt, and the summary says so.
-    if hidden:
-        from builder.site_ai.nora.buttons import repoint_links
+    # //// Neoffice — and both come back when the page is published (held_pages.py, 2026-12-25)
+    def close_held():
+        moved_links = held_pages.close(
+            [h for h in held if h["name"] in hidden],
+            created,
+            shown,
+            lambda p, blocks, script: _write_page(by_route_page(pages, p), blocks, script, profile, p["name"], _describe(blocks)),
+        )
+        if moved_links:
+            ai_log("info", "Links to a held page repointed", edits=moved_links)
 
-        held_routes = [h["route"] for h in held if h["name"] in hidden]
-        for p in shown:
-            try:
-                stored_blocks, stored_script = stored_page(p["name"])
-                moved_links = repoint_links(stored_blocks, held_routes, "/")
-                if moved_links:
-                    _write_page(by_route_page(pages, p), stored_blocks, stored_script, profile, p["name"], _describe(stored_blocks))
-                    ai_log("info", "Links to a held page repointed", page=p["title"], edits=moved_links)
-            except Exception as e:
-                ai_log("warning", "Links to a held page not repointed", page=p["title"], error=str(e)[:160])
+    if hidden:
+        close_held()
     # 6. menu, footer, home
     _progress(ctx, job_id, _("Menu, footer and home page"), 92, {"pages_created": created})
     apply_navigation(config, shown, site_type, footer_text, profile, lang_code, site_name=site_name)
@@ -4385,6 +4386,8 @@ def build_site(ctx, spec: dict) -> str:
     if any(h["name"] in hidden for h in held) and len([p for p in created if p["name"] not in hidden]) != len(shown):
         shown = [p for p in created if p["name"] not in hidden]
         try:
+            # //// Neoffice — its links too: the final pass left them dead (2026-12-25)
+            close_held()
             apply_navigation(config, shown, site_type, footer_text, profile, lang_code, site_name=site_name)
         except Exception as e:
             ai_log("warning", "Menu not rebuilt after the final pass", error=str(e)[:160])

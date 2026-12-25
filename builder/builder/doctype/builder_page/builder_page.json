@@ -23,6 +23,7 @@
   "template_group",
   "ai_generated_at",
   "ai_blocks_hash",
+  "held_by_build",
   "page_nature",
   "legal_type",
   "app",
@@ -215,6 +216,15 @@
    "description": "bvisible: hash of the blocks at generation time — differs when a user edited the page since"
   },
   {
+   "fieldname": "held_by_build",
+   "fieldtype": "Long Text",
+   "label": "Held by the Site Build",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "bvisible: what publishing this page puts back (its place in the menu, the links to it), when the site build held it back"
+  },
+  {
    "default": "Designed",
    "fieldname": "page_nature",
    "fieldtype": "Select",
@@ -308,7 +318,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-16 18:30:00.000000",
+ "modified": "2026-12-25 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder",
  "name": "Builder Page",

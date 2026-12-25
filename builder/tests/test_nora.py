@@ -116,7 +116,8 @@ class TestPageBrief(unittest.TestCase):
 		self.assertIn("builder/templates/includes/contact_form.html", text)
 		self.assertIn("`text` of its own plain div block", text)
 		self.assertTrue(all(c.tag().startswith("{%") for c in available_includes("contact")))
-		self.assertEqual(available_includes("generic"), [])
+		# //// Neoffice — an ordinary page is offered what books, and nothing else (2026-12-25: a page that sells one thing takes its booking)
+		self.assertTrue(all(c.books for c in available_includes("generic")))
 		# the contact form is an order, not an option: the model wrote its own inert <form>
 		self.assertIn("COMPONENTS REQUIRED", text)
 		self.assertIn("the include IS the working block", text)

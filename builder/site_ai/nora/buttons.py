@@ -611,9 +611,9 @@ def _include_block(blocks: list, template: str) -> dict | None:
 
 
 # //// Neoffice ▼▼▼ — links to a page the build held (2026-09-17)
-def repoint_links(blocks: list, routes: list[str], target: str) -> int:
+def repoint_links(blocks: list, routes: list[str], target: str, taken: list[dict] | None = None) -> int:
     """Every href pointing at one of `routes` (with or without a fragment) now points at `target`.
-    Returns the number of links changed."""
+    Returns the number of links changed; `taken` receives each one, its block and what it said (held_pages.py)."""
     wanted = {str(r).strip("/").lower() for r in routes if str(r).strip("/")}
     if not wanted:
         return 0
@@ -628,6 +628,8 @@ def repoint_links(blocks: list, routes: list[str], target: str) -> int:
             href = str(attrs.get("href") or "")
             path = href.split("#", 1)[0].split("?", 1)[0].strip("/").lower()
             if path in wanted:
+                if taken is not None:
+                    taken.append({"block": node.get("blockId"), "href": href})
                 attrs["href"] = target
                 changed += 1
         for child in node.get("children") or []:
