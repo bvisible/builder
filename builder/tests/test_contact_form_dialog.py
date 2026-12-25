@@ -74,11 +74,11 @@ class TestContactFormDialog(unittest.TestCase):
 
 	def test_the_send_button_outweighs_frappes_small_button(self):
 		"""Frappe's `.btn:not(.btn-md):not(.btn-lg)` (three classes) flattened it to 32 px under fields of 50 px, on every site (2026-12-25)."""
-		sheet = render()
-		rules = re.findall(r"^(\.builder-contact-form button[^{\n]*\[type=\"submit\"\]) \{([^}]*)\}", sheet, re.M)
-		heaviest = max((rule for rule in rules if "padding" in rule[1]), key=lambda rule: rule[0].count(".") + rule[0].count("["))
-		self.assertGreaterEqual(heaviest[0].count(".") + heaviest[0].count("["), 3)
-		self.assertIn("padding: 1rem 2rem", heaviest[1])
+		for sheet in (render(), frappe.render_template('{% include "builder/templates/includes/contact_form_style.html" %}', {})):
+			rules = re.findall(r"^(\.builder-contact-form button[^{\n]*\[type=\"submit\"\]) \{([^}]*)\}", sheet, re.M)
+			heaviest = max((rule for rule in rules if "padding" in rule[1]), key=lambda rule: rule[0].count(".") + rule[0].count("["))
+			self.assertGreaterEqual(heaviest[0].count(".") + heaviest[0].count("["), 3)
+			self.assertIn("padding: 1rem 2rem", heaviest[1])
 
 	def test_the_catalogue_offers_every_parameter_the_template_reads(self):
 		from builder.site_ai.components import catalogue
