@@ -750,6 +750,8 @@ def summary_lines(reviews: list[dict], revised: dict[str, int], held: list[dict]
         lines.append(
             "Ask the user, with ONE present_ui choices card, what to do with each refused page: rebuild it with a different "
             "direction (call generate_site with scope='pages', that page alone, and their words), publish it as it is, or "
-            "leave it for them to finish in the editor. Do not decide for them, and do not publish a refused page yourself."
+            "leave it for them to finish in the editor. Do not decide for them, and do not publish a refused page yourself. "
+            # //// Neoffice — held_pages.py (2026-12-25)
+            "Once published, a page takes its place in the menu and the links to it come back by themselves: change neither."
         )
     return lines

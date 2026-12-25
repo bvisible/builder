@@ -244,6 +244,10 @@ def publish_one(ref: str, held: set[str], ctx=None) -> tuple[str | None, str]:
 	if doc.published and not doc.draft_blocks:
 		return None, f"ALREADY LIVE: {name} has no unpublished changes."
 	doc.publish()
+	# //// Neoffice — a page the site build held back takes its place when it goes live (site_ai/nora/held_pages.py): the model is told, so
+	# //// it says it and does not write the menu itself
+	if doc.flags.reopened:
+		return page_id, f"Published {name}. It took its place in the menu, and the links to it lead to it again."
 	return page_id, f"Published {name}."
 
 

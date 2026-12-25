@@ -85,6 +85,7 @@ full path.
 | `builder/builder/doctype/builder_page/builder_page.json` | `ai_generated_at` (Datetime, hidden, read_only, no_copy) | written by the site-generation worker when it creates the page | **yes** — pure Neoffice state on an upstream doctype |
 | | `ai_blocks_hash` (Data, hidden, read_only, no_copy) | hash of the blocks at generation time, so we can tell an untouched generated page from one the client edited | **yes** |
 | | both added to `field_order` after `template_group` | | |
+| | `held_by_build` (Long Text, hidden, read_only, no_copy), after `ai_blocks_hash` | what publishing a page the site build held back puts in place again: its entry in the menu and the links to it (`site_ai/nora/held_pages.py`) | **yes** |
 | | `page_nature` (Select: Designed / Information / Legal, default Designed), `legal_type` (Select, shown when Legal), both after `ai_blocks_hash` | the site editor writes information and legal pages without the canvas, and the footer links the legal ones | no (they are part of the page) |
 | | trailing newline removed at EOF | accident, not intent — take upstream's EOF at the merge | — |
 | `builder/builder/doctype/block_template/block_template.json` | `description` (Small Text) + its `field_order` entry | the AI generator picks a template by its description | **yes** |

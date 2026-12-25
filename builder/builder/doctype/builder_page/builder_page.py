@@ -369,6 +369,13 @@ class BuilderPage(WebsiteGenerator):
 			else:
 				self.db_set("dynamic_route", 0)
 
+		# //// Neoffice — a page the site build held back takes its place in the menu, and the links to it are its own again
+		# //// (site_ai/nora/held_pages.py)
+		if self.published and self.get("held_by_build"):
+			from builder.site_ai.nora.held_pages import reopen
+
+			self.flags.reopened = reopen(self)
+
 		if self.has_value_changed("published") and not self.published and not self.is_new():
 			capture("builder_page_unpublished", "builder", properties={"page": self.name})
 
