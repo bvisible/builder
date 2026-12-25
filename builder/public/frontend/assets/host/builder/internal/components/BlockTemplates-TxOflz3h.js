@@ -1,0 +1,1 @@
+export{I as blockTemplates,L as getBlockTemplateSections}from"../../../../LeftPanelTabs~47-DjFvGVQM.js";

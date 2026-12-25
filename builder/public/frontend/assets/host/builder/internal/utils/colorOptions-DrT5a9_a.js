@@ -1,1 +1,0 @@
-export{a as getColorVariableOptions}from"../../../../ColorInput~18-jrMv2Lub.js";

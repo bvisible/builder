@@ -1,0 +1,1 @@
+export{_n as default}from"../../../../createRegistry~84-x6hHUPIR.js";

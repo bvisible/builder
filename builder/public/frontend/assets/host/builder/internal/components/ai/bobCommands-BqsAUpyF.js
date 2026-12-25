@@ -1,0 +1,1 @@
+export{F as registerBobCommands}from"../../../../../BuilderAIChatPanel~13-B8D1gc67.js";

@@ -1,1 +1,0 @@
-export{l as default}from"../../../../../TemplateGallery~74-CqoNyokl.js";
