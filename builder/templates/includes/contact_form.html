@@ -267,6 +267,11 @@
    button turned blue (#2563eb) under the pointer on every site. */
 /* //// Neoffice — the chrome's button colours, not the raw primary (2026-11-01): on a site whose primary is its background the header had already moved to the secondary
    (button_colours), and this button melted into a dark card, its label floating on nothing. */
+/* //// Neoffice — the padding said with `.btn` too (2026-12-25): Frappe's `.btn:not(.btn-md):not(.btn-lg)` outweighs the rule below and gave the
+   button 4px 8px, a strip of 32 px under fields of 50 px, on every site. */
+.builder-contact-form button.btn[type="submit"] {
+    padding: 1rem 2rem;
+}
 .builder-contact-form button[type="submit"] {
     width: 100%;
     padding: 1rem 2rem;

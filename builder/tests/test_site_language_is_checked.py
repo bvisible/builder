@@ -61,6 +61,12 @@ class TestTheJudgeKnowsTheLanguage(unittest.TestCase):
 		source = inspect.getsource(site_builder.build_site)
 		self.assertEqual(source.count("names=given_names"), source.count("visual_check.review_page("))
 
+	def test_the_judge_knows_the_picture_is_cut_and_not_the_page(self):
+		"""The hours of a contact page went on below the 3600 px the judge is shown, and it was refused as « ending abruptly » (2026-12-25)."""
+		context = self.context_for(site_name="A Hall", activity="a hall")
+		self.assertIn(f"{visual_check.READ_MAX_HEIGHT} pixels of it at most", context)
+		self.assertIn("Never report that a picture or a page ends abruptly", context)
+
 	def test_every_review_of_a_build_passes_the_language(self):
 		source = inspect.getsource(site_builder.build_site)
 		calls = source.count("visual_check.review_page(")

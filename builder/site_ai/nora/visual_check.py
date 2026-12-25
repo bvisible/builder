@@ -394,6 +394,13 @@ LANGUAGE_CONTEXT = (
 # //// French home as English, and the revision renamed the card « Cohésion d'équipe », which the menu and the page do not say.
 NAMES_CONTEXT = " These are names the business gave to its pages and to what it offers, right as they are in any language: {names}."
 
+# //// Neoffice — the picture is cut, not the page (2026-12-25): _readable_data_url keeps the top READ_MAX_HEIGHT pixels, and a contact page
+# //// whose opening hours went on below was refused as « ending abruptly », a fault no revision of the page can mend.
+CUT_CONTEXT = (
+    " Each picture shows the top of its page, {height} pixels of it at most: a longer page goes on below the last line you see. Never report "
+    "that a picture or a page ends abruptly, that a section is clipped at the bottom of the picture, or that what would come under it is missing."
+)
+
 # //// Neoffice — what a legal page is (2026-09-15; rewritten 2026-10-26). The reviewer read the bracketed blanks of a privacy policy as
 # //// "unfinished placeholders" and spent a revision erasing them, so it was told they were deliberate. They are not any more: no legal page
 # //// asks its owner to complete it (legal.py reads the company record, the model is told to leave out what it was not given), so a
@@ -609,6 +616,7 @@ def review_page(page: dict, profile: str | None, model: str, site_name: str = ""
         phone_picture = _readable_data_url(phone) if phone and phone.get("success") else None
         picture = _readable_data_url(shot) or shot["file_url"]
         context = REVIEW_CONTEXT.format(site_name=site_name, activity=activity[:160]) + (LEGAL_CONTEXT if str(page.get("type") or "") == "legal" else "")
+        context += CUT_CONTEXT.format(height=READ_MAX_HEIGHT)
         # //// Neoffice — see LANGUAGE_CONTEXT
         if language:
             context += LANGUAGE_CONTEXT.format(language=language)
