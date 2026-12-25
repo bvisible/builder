@@ -2186,6 +2186,42 @@ class TestHeaderOffLogo(unittest.TestCase):
 			safe = NS(header_bg_color="#ffffff", header_text_color="#111111", get=lambda k, d=None: getattr(safe, k, d))
 			self.assertIsNone(header_off_logo_palette(safe, "/files/logo.png", {}, "tb"))
 
+	def test_a_logo_that_is_seen_keeps_the_header_the_brief_gave(self):
+		"""A badge of white, yellow and black on the near-black bar of a black site: black is one of its colours, and the badge
+		is seen all the same. The bar turned white under the site's light text, and the logo was lost (2026-12-25)."""
+		from types import SimpleNamespace as NS
+
+		from builder.site_ai.nora.inspiration import header_off_logo_palette
+
+		palette = {"tb-background": "#0b0b0d", "tb-text": "#d1d5db"}
+		seen_on = {"#0b0b0d": True, "#ffffff": False}
+		with (
+			patch("builder.site_ai.nora.inspiration.logo_colours", return_value=["#ffffff", "#fbbc00", "#0a0a0a"]),
+			patch("builder.site_ai.nora.logo_contrast.logo_reads", side_effect=lambda logo, ground, *_: seen_on.get(ground)),
+		):
+			bar = NS(header_bg_color="#0b0b0d", header_text_color="#ffffff", get=lambda k, d=None: getattr(bar, k, d))
+			self.assertIsNone(header_off_logo_palette(bar, "/files/badge.png", palette, "tb"))
+			self.assertEqual((bar.header_bg_color, bar.header_text_color), ("#0b0b0d", "#ffffff"))
+			white = NS(header_bg_color="#ffffff", header_text_color="#1a1a1a", get=lambda k, d=None: getattr(white, k, d))
+			self.assertEqual(header_off_logo_palette(white, "/files/badge.png", palette, "tb"), "#0b0b0d")
+			self.assertEqual((white.header_bg_color, white.header_text_color), ("#0b0b0d", "#d1d5db"))
+
+	def test_the_text_of_a_moved_header_reads_on_its_new_ground(self):
+		"""The site's light text is not written on a white bar."""
+		from types import SimpleNamespace as NS
+
+		from builder.site_ai.nora.inspiration import header_off_logo_palette
+
+		seen_on = {"#0b0b0d": False, "#ffffff": True}
+		with (
+			patch("builder.site_ai.nora.inspiration.logo_colours", return_value=["#0a0a0a"]),
+			patch("builder.site_ai.nora.logo_contrast.logo_reads", side_effect=lambda logo, ground, *_: seen_on.get(ground)),
+		):
+			bar = NS(header_bg_color="#0b0b0d", header_text_color="#ffffff", get=lambda k, d=None: getattr(bar, k, d))
+			palette = {"tb-background": "#0b0b0d", "tb-text": "#d1d5db"}
+			self.assertEqual(header_off_logo_palette(bar, "/files/black.png", palette, "tb"), "#ffffff")
+			self.assertEqual(bar.header_text_color, "#1a1a1a")
+
 
 class TestJsonCards(unittest.TestCase):
 	def test_a_recap_printed_as_json_becomes_the_last_card_drafted(self):

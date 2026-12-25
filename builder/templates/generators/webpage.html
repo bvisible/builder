@@ -91,7 +91,9 @@
 		/* //// Neoffice — the text of an information page (site editor): one block of plain HTML, spaced and set in the
 		   //// site's own faces, which the rule above and reset.css would leave flat. */
 		.neo-text { font-family: var(--body-font, inherit); font-size: 1.0625rem; line-height: 1.7; color: var(--text-color, inherit); }
-		.neo-text h2, .neo-text h3 { font-family: var(--heading-font, inherit); font-weight: 700; line-height: 1.25; }
+		/* //// Neoffice — the headings take the ink of their text (2026-12-25): frappe's website.bundle.css paints every h2 in
+		   //// #171717, so on a dark site the headings of the legal pages were black on black, 1.1:1, and the pages were refused. */
+		.neo-text h2, .neo-text h3 { font-family: var(--heading-font, inherit); font-weight: 700; line-height: 1.25; color: inherit; }
 		.neo-text h2 { margin: 2.5rem 0 0.75rem; font-size: 1.5rem; }
 		.neo-text h3 { margin: 1.5rem 0 0.5rem; font-size: 1.2rem; }
 		.neo-text p, .neo-text ul, .neo-text ol, .neo-text table { margin: 0 0 1rem; }

@@ -1372,7 +1372,7 @@ def include_rule(site_type: str = "vitrine", profile: str | None = None, site_na
 # //// Neoffice — the booking in the page, in the static plans (page_sections)
 BOOKING_SECTION = (
     "the booking itself, with the component of the COMPONENTS section the visitor books through, set to the category or the service "
-    "this page is about (never a form, a calendar or a list of prices drawn beside it)"
+    "this page is about (it brings its own calendar, hours and prices: draw none of them beside it)"
 )
 
 
@@ -1759,6 +1759,7 @@ def page_brief_text(site: dict, brief, page: dict, handles: dict, contact_prompt
         today_line(frappe.utils.today()),
         f"BRAND: {site['site_name']}. Activity: {site['activity']}",
         f"POSITIONING: {site.get('differentiators') or 'derive it from the activity'}",
+        planner.address_line(site),  # //// Neoffice — « tu » where the client asked for it (site_plan.address_line)
         # //// Neoffice — the words of the page this one replaces, kept at the client's request (page_texts, #2624)
         client_words_line(site, page),
         contact_prompt.strip() if contact_prompt else "",
@@ -2073,12 +2074,19 @@ def _stream_text(ctx, model: str, messages: list, params: dict, keep_cut: bool =
     model carries on from there, up to CONTINUATION_ROUNDS times. A local model behind a gate that caps
     max_tokens at 4 096 cut every page at about 17 000 characters, and the page was built from its prefix;
     a small model with a short output window does the same. Resumed, the ceiling stops mattering. A
-    provider that refuses the resume leaves the page as it was: cut, retried or kept (see OutputCut)."""
+    provider that refuses the resume leaves the page as it was: cut, retried or kept (see OutputCut).
+
+    //// Neoffice — two more cases since 2026-12-25. The host's own model does not carry on (thinking.resumes): it is
+    never asked to, its cut page is asked again, shorter. And a resume that does not fit what it follows (another
+    indentation, a comment, the page from its middle) leaves the page cut as it was: glued, the two parts were no YAML
+    at all, and three pages of seven were lost with "no usable blocks" where a shorter page was one retry away."""
+    from builder.ai.page_writer import parse_generation_yaml
     from builder.site_ai.logging import ai_log
+    from builder.site_ai.nora import thinking
 
     text, finish = _stream_once(ctx, model, messages, params)
-    rounds = 0
-    while finish == "length" and rounds < CONTINUATION_ROUNDS and len(text) < PAGE_STREAM_MAX_CHARS and not ctx.is_cancelled():
+    first, rounds, most = text, 0, CONTINUATION_ROUNDS if thinking.resumes(model) else 0
+    while finish == "length" and rounds < most and len(text) < PAGE_STREAM_MAX_CHARS and not ctx.is_cancelled():
         rounds += 1
         head = text[: text.rfind("\n") + 1] or text
         resume = {**params, "extra_body": {**(params.get("extra_body") or {}), "continue_final_message": True, "add_generation_prompt": False}}
@@ -2098,6 +2106,10 @@ def _stream_text(ctx, model: str, messages: list, params: dict, keep_cut: bool =
             break
         ai_log("info", "Page stream resumed after the output ceiling", model=model, round=rounds, chars=len(head), added=len(more))
         text = head + more
+    # //// Neoffice — the parts of a resumed page read as one document, or the page is the cut one (see the docstring)
+    if rounds and finish != "length" and text != first and not parse_generation_yaml(text):
+        ai_log("warning", "Page stream resume does not fit the page", model=model, rounds=rounds, chars=len(first), added=len(text) - len(first))
+        text, finish = first, "length"
     # //// Neoffice — a stream still cut after its resumes is a half page (see OutputCut)
     if finish == "length":
         ai_log("warning", "Page stream cut at the provider's output ceiling", model=model, chars=len(text), kept=keep_cut)
@@ -3263,6 +3275,8 @@ def build_site(ctx, spec: dict) -> str:
             "client_words": "\n".join(t["text"] for t in client_texts),
             # //// Neoffice — the site's language reaches the includes too (2026-09-15)
             "lang": lang_code,
+            # //// Neoffice — and how it speaks to its visitor (site_plan.address_line, 2026-12-25)
+            "visitor_address": (spec.get("visitor_address") or "").strip().lower(),
             # //// Neoffice — and the ground the client chose reaches every page brief (2026-09-17)
             "background_mode": background_mode}
     site["sells"] = _sells_here

@@ -304,15 +304,33 @@ def header_off_logo_palette(config, logo_image: str | None, palette: dict, prefi
     """A header painted in one of the logo's own colours hides the logo: the brief gave
     the consumer site the rose of its wordmark and the wordmark vanished (2026-09-09). The
     background moves to the site's background token, or to white when that is a logo
-    colour too; the text follows. Returns the new background, None when nothing moved."""
+    colour too; the text follows. Returns the new background, None when nothing moved.
+
+    //// Neoffice — a colour of the logo is not the logo (2026-12-25). A badge of white, yellow and black is seen on a
+    near-black header, and that header was taken from it for the black of its ring; so was the site's own near-black
+    ground, then white came without a look: on a black site the bar was white, under the light text of the site, and the
+    logo, white too, gave way to a name nobody could read. The logo is measured on each ground first
+    (logo_contrast.logo_reads); its colours only decide where it cannot be measured. And the text is one that reads there."""
+    from builder.site_ai.nora.contrast import contrast, parse_color
+    from builder.site_ai.nora.logo_contrast import logo_reads
+
     current = (config.get("header_bg_color") or "").strip()
     colours = logo_colours(logo_image)
     if not current or not colours or not any(colour_near(current, c) for c in colours):
         return None
+
+    def shows(ground: str) -> bool:
+        seen = logo_reads(logo_image, ground)
+        return not any(colour_near(ground, c) for c in colours) if seen is None else seen
+
+    if shows(current):
+        return None
     background = (palette or {}).get(f"{prefix}-background") or "#ffffff"
-    if any(colour_near(background, c) for c in colours):
-        background = "#ffffff"
+    background = next((ground for ground in (background, "#ffffff", "#171717") if shows(ground)), "#ffffff")
+    ground = parse_color(background, {})
+    inks = [(palette or {}).get(f"{prefix}-text") or "#1a1a1a", "#1a1a1a", "#ffffff"]
+    readable = [ink for ink in inks if ground and parse_color(ink, {}) and contrast(parse_color(ink, {}), ground) >= 4.5]
     config.header_bg_color = background
-    config.header_text_color = (palette or {}).get(f"{prefix}-text") or "#1a1a1a"
+    config.header_text_color = (readable or inks)[0]
     return background
 # //// Neoffice ▲▲▲

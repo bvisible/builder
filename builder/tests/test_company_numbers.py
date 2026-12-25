@@ -17,13 +17,13 @@ def company(**values):
 	return frappe._dict({**base, **values})
 
 
-def context(record, chrome=None):
-	"""get_site_contact_context with the company record and the site's chrome replaced."""
+def context(record, chrome=None, linked_address=None):
+	"""get_site_contact_context with the company record, its linked address and the site's chrome replaced."""
 	from unittest.mock import MagicMock
 
 	db = MagicMock()
 	db.get_default.return_value = record.company_name
-	db.get_value.return_value = None
+	db.get_value.return_value = linked_address
 	with (
 		patch.object(api.frappe, "db", db),
 		patch.object(api.frappe, "get_doc", return_value=record),
@@ -67,6 +67,24 @@ class TestTheContactDataCarriesThem(unittest.TestCase):
 		self.assertEqual("A Shop SA", data["company_name"])
 		self.assertNotIn("uid", data)
 		self.assertNotIn("vat_registered", data)
+
+
+class TestTheAddressIsInTheLanguageOfTheSite(unittest.TestCase):
+	def address_on(self, language):
+		"""The address a site in `language` publishes, the record's country being ERPNext's English name."""
+		record = company(address_line1="Rue du Test 1", pincode="1000", city="Lausanne", country="Switzerland")
+		names = {("Switzerland", "fr"): "Suisse", ("Switzerland", "de"): "Schweiz"}
+		with (
+			patch.object(api, "_site_language", return_value=language),
+			patch.object(api, "_", side_effect=lambda text, lang=None, **_kw: names.get((text, lang), text)),
+		):
+			return context(record, linked_address="Office")["address"]
+
+	def test_the_country_is_said_in_it(self):
+		"""The legal notice of a French site gave its publisher's address in « Switzerland » (2026-12-25)."""
+		self.assertEqual("Rue du Test 1, 1000 Lausanne, Suisse", self.address_on("fr"))
+		self.assertEqual("Rue du Test 1, 1000 Lausanne, Schweiz", self.address_on("de"))
+		self.assertEqual("Rue du Test 1, 1000 Lausanne, Switzerland", self.address_on(None))
 
 
 class TestTheWriterIsGivenThem(unittest.TestCase):

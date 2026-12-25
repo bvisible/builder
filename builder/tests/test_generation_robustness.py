@@ -328,6 +328,40 @@ class TestCutStream(FrappeTestCase):
 		self.assertEqual(len(calls), 2)
 		self.assertEqual(raised.exception.text, page)
 
+	def test_the_host_s_own_model_is_asked_again_and_never_to_carry_on(self):
+		"""Given back the start of its page, it does not carry on from it (thinking.resumes): one call, a page cut."""
+		calls = []
+
+		def complete(model, messages, params, stream):
+			calls.append(params)
+			return iter_stream([chunk("el: div\nc:\n  - el: p\n    te", "length")])
+
+		with patch.object(llm, "complete", complete):
+			with self.assertRaises(site_builder.OutputCut):
+				site_builder._stream_text(FakeCtx(), "nora-think/nora", [], {})
+		self.assertEqual(len(calls), 1)
+
+	def test_a_resume_that_does_not_fit_leaves_the_page_cut(self):
+		"""What the resume wrote at another indentation is no part of the page: the page is the cut one, asked again."""
+		cut = "el: div\nc:\n  - el: section\n    style:\n      width: 100%\n      m"
+		calls = []
+
+		def complete(model, messages, params, stream):
+			calls.append(1)
+			return iter_stream(
+				[chunk(cut, "length")]
+				if len(calls) == 1
+				else [chunk("".join(f" x{i}: [\n" for i in range(12)), "stop")]
+			)
+
+		with patch.object(llm, "complete", complete):
+			with self.assertRaises(site_builder.OutputCut) as raised:
+				site_builder._stream_text(FakeCtx(), "m", [], {})
+			calls.clear()
+			kept = site_builder._stream_text(FakeCtx(), "m", [], {}, keep_cut=True)
+		self.assertEqual(raised.exception.text, cut)
+		self.assertEqual(kept, cut)
+
 	def test_a_page_written_again_to_its_end_is_the_page(self):
 		cut = "el: div\nname: body\nc:\n  - el: section\n    na"
 		whole = "el: div\nname: body\nc: []\n"

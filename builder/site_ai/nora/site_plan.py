@@ -169,6 +169,21 @@ def _photo_lines(photos: list[dict]) -> str:
     return "\n".join(lines)
 
 
+# //// Neoffice — added (2026-12-25): how the site speaks to its visitor. The person asked for « tu », the assistant passed it on inside the
+# //// positioning text, and all the pages said « vous »: nothing in the generator said which one to write. The assistant now says it by name
+# //// (generate_site's visitor_address), and the plan and every page brief carry this one line.
+INFORMAL_ADDRESS = {"fr": ("« tu »", "« vous »"), "de": ("« du »", "« Sie »"), "it": ("« tu »", "« Lei »")}
+
+
+def address_line(site: dict) -> str:
+    """The line that says how the visitor is addressed, "" where the site keeps the language's usual way."""
+    if site.get("visitor_address") != "informal":
+        return ""
+    familiar, formal = INFORMAL_ADDRESS.get(str(site.get("lang") or "")[:2].lower(), ("", ""))
+    words = f": {familiar}, never {formal}" if familiar else ""
+    return f"VISITOR: the client wants the site to speak to its visitor informally{words}, in every title, sentence and button of every page."
+
+
 def plan_prompt(site: dict, brief, pages: list[dict], includes_by_route: dict[str, list[str]], photos: list[dict], language: str, background_mode: str = "auto") -> str:
     """The plan's prompt: the brief, the material, the pages and what each may carry."""
     lines = [
@@ -176,6 +191,7 @@ def plan_prompt(site: dict, brief, pages: list[dict], includes_by_route: dict[st
         f"POSITIONING: {site.get('differentiators') or 'derive it from the activity'}",
         f"SITE TYPE: {site.get('site_type')}; the site {'SELLS online (it has a shop)' if site.get('sells') else 'does not sell online'}.",
         f"LANGUAGE of every text: {language}.",
+        *([address] if (address := address_line(site)) else []),  # //// Neoffice — see address_line
         "",
         "DESIGN BRIEF already decided (keep it, make it concrete):",
         f"- concept: {getattr(brief, 'design_concept', '') or ''}",
@@ -234,8 +250,8 @@ def plan_prompt(site: dict, brief, pages: list[dict], includes_by_route: dict[st
                 "- BOOKING IN THE PAGE: some pages above are offered a component the visitor books through. A page about one thing this site "
                 "takes bookings for (its subject is one of the categories or services the component names) carries ONE 'booking' section with "
                 "that component, high on the page, and says in the page's notes the exact category or service it is set to. A page made to "
-                "book carries it in the place of the 'contact-form' section: never a form beside it. Any other page leads to the page that "
-                "books with a button, and carries none."
+                "book carries it in the place of the 'contact-form' section. Any other page leads to the page that books with a button, and "
+                "carries none. A section's purpose and copy say what the visitor does there, never what the page does without."
             ]
             if site.get("books")
             else []
@@ -424,7 +440,9 @@ def section_lines(page: PlannedPage, hero_dressed: bool = False, recipes: dict |
     writer, reading the plan first, followed it over the recipe: 2026-10-20)."""
     out = []
     for index, section in enumerate(page.sections):
-        parts = [f"[{section.kind}] {section.purpose or ''}".strip()]
+        # //// Neoffice — the purpose is said to the writer, never to the visitor (2026-12-25): « book directly, without going through a
+        # //// contact form », the plan's reason for a section, was printed on the page as a sentence of its own
+        parts = [f"[{section.kind}]" + (f" (its purpose, for you: never written on the page) {section.purpose}" if section.purpose else "")]
         if section.copy:
             parts.append(f"copy: {section.copy}")
         # //// Neoffice — a section with a recipe starts from its structure (recipes.brief_lines): the plan's own layout words
