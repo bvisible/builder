@@ -221,7 +221,7 @@ DATA_CHECKS = {
 }
 
 
-def include_has_data(path: str, profile: str | None = None) -> bool | None:
+def include_has_data(path: str, profile: str | None = None, tag: str = "") -> bool | None:
 	"""Whether the include at `path` has something to show on this site: True or False for an
 	include listed in DATA_CHECKS, or for a component the catalogue holds at exactly this path
 	with a `data_check`; None for any other. A check that fails counts as nothing to show: the
@@ -231,14 +231,18 @@ def include_has_data(path: str, profile: str | None = None) -> bool | None:
 	//// FILE NAME, and the eight files in it keep the decision they always had. Only a file the table
 	//// does not know goes on to the catalogue, so the component of any other app (a hotel's rooms, a
 	//// salon's services) is judged by the check its own app declared in hooks.py, the one the editor
-	//// and the generator already read."""
+	//// and the generator already read.
+
+	//// Neoffice — `tag` is the include as the page writes it, with its parameters (2026-12-26): a check that takes
+	them judges what THIS block shows. A row of one category left the page because the newest products of the
+	whole shop had no picture."""
 	# //// Neoffice — a replaced include is judged as its replacement, and a replacement answers with its own
 	# //// check, not the file-name table's: that one reads the data of the app it replaces.
 	replaced = _replaced_includes()
 	path = replaced.get(path, path)
 	check = DATA_CHECKS.get(str(path or "").rsplit("/", 1)[-1])
 	if not check or path in replaced.values():
-		return _catalogue_has_data(path, profile)
+		return _catalogue_has_data(path, profile, tag)
 	try:
 		return bool(check(profile))
 	except Exception:
@@ -254,7 +258,7 @@ def _replaced_includes() -> dict[str, str]:
 		return {}
 
 
-def _catalogue_has_data(path: str, profile: str | None = None) -> bool | None:
+def _catalogue_has_data(path: str, profile: str | None = None, tag: str = "") -> bool | None:
 	"""The answer of the `data_check` the catalogue declares for the component at `path`, matched by the
 	WHOLE path (two apps may ship a file of the same name); None when it holds none for it."""
 	try:
@@ -263,7 +267,8 @@ def _catalogue_has_data(path: str, profile: str | None = None) -> bool | None:
 		entry = next((c for c in components.catalogue() if c.path == path), None)
 		if entry is None or not entry.data_check:
 			return None
-		return components.has_data(entry, profile)
+		parsed = components.parse_tag(tag)
+		return components.has_data(entry, profile, parsed[1] if parsed else None)
 	except Exception:
 		# the catalogue could not be read: the include is drawn as it was before it was consulted
 		return None
@@ -283,15 +288,15 @@ def prune_for_render(blocks, profile: str | None = None, page: str | None = None
 
 		replaced = _replaced_includes()  # //// Neoffice
 
-		def has_data(path):
-			if path not in checked:
+		def has_data(path, tag):
+			if tag not in checked:
 				# //// Neoffice — an include another app took over is not missing when its first app is gone.
 				if template_is_missing(replaced.get(path, path)):
 					report_missing_include(path, page)
-					checked[path] = False
+					checked[tag] = False
 				else:
-					checked[path] = include_has_data(path, profile)
-			return checked[path]
+					checked[tag] = include_has_data(path, profile, tag)
+			return checked[tag]
 
 		return data if prune_empty_includes(data, has_data) else blocks
 	except Exception:
@@ -300,7 +305,7 @@ def prune_for_render(blocks, profile: str | None = None, page: str | None = None
 
 
 def prune_empty_includes(blocks, has_data) -> int:
-	"""Removes, in place, each bare include block for which has_data(path) is False, the short
+	"""Removes, in place, each bare include block for which has_data(path, its tag) is False, the short
 	text-only blocks right before it that announce it (ANNOUNCEMENT_MAX_CHARS together, and
 	only when nothing with content follows it in the same parent: a heading over more than
 	the include, such as key figures the page's data fills, stays), and every block the
@@ -313,7 +318,7 @@ def prune_empty_includes(blocks, has_data) -> int:
 		if block.get("children") or not isinstance(text, str):
 			return False
 		match = BARE_INCLUDE.match(text)
-		return bool(match) and has_data(match.group(1)) is False
+		return bool(match) and has_data(match.group(1), text) is False
 
 	def prune(block: dict) -> bool:
 		# prunes the block's children; True when that left the block with nothing to show

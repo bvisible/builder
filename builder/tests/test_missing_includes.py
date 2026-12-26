@@ -72,9 +72,14 @@ def a_page_name():
 	return f"test-missing-include-{frappe.generate_hash(length=8)}"
 
 
-def component(path, check="", app="frappe"):
+def component(path, check="", app="frappe", params=()):
 	return components.Component(
-		path=path, label="A test component", shows="a test component", app=app, data_check=check
+		path=path,
+		label="A test component",
+		shows="a test component",
+		app=app,
+		data_check=check,
+		params=params,
 	)
 
 
@@ -93,6 +98,10 @@ def shows_only_for_the_north(profile=None):
 
 def shows_nothing_without_a_profile():
 	return False
+
+
+def shows_only_the_boots(profile=None, **row):
+	return row.get("carousel_item_group") == "Boots"
 
 
 def broken_check(profile=None):
@@ -463,6 +472,27 @@ class TestTheCataloguesDataCheckIsReadAtRenderTime(FrappeTestCase):
 	def test_a_check_without_a_parameter_is_called_without_one(self):
 		with self.catalogue(f"{CHECKS}.shows_nothing_without_a_profile"):
 			self.assertIs(empty_includes.include_has_data(self.PATH, "north"), False)
+
+	def a_row(self, check):
+		params = [{"name": "carousel_item_group", "about": "one category"}]
+		return component(THERE, f"{CHECKS}.{check}", app="builder", params=params)
+
+	def test_the_check_gets_the_parameters_of_the_block_it_judges(self):
+		row = self.a_row("shows_only_the_boots")
+		boots, hats = (row.tag({"carousel_item_group": name}) for name in ("Boots", "Hats"))
+		sections = [box(heading("Our boots"), tag_block(boots)), box(heading("Our hats"), tag_block(hats))]
+		with patch.object(components, "catalogue", return_value=[row]):
+			kept = empty_includes.prune_for_render(
+				[box(*sections, text("Open every day"))], page=a_page_name()
+			)
+		self.assertEqual(texts(kept), ["Our boots", boots, "Open every day"])
+
+	def test_a_check_that_takes_no_parameter_is_asked_as_before(self):
+		row = self.a_row("shows_only_for_the_north")
+		tag = row.tag({"carousel_item_group": "Boots"})
+		with patch.object(components, "catalogue", return_value=[row]):
+			self.assertIs(empty_includes.include_has_data(THERE, "north", tag), True)
+			self.assertIs(empty_includes.include_has_data(THERE, "south", tag), False)
 
 	def test_a_check_that_fails_counts_as_nothing_to_show(self):
 		with self.catalogue(f"{CHECKS}.broken_check"):

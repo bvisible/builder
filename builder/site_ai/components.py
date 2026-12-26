@@ -377,7 +377,7 @@ def catalogue() -> list[Component]:
 	return [c for c in out if c.app in installed]
 
 
-def has_data(component: Component, profile: str | None) -> bool | None:
+def has_data(component: Component, profile: str | None, values: dict | None = None) -> bool | None:
 	"""Whether the component has anything to show on this site: True, False, or None when it
 	declares no check. A check that raises counts as nothing to show — the include would fail
 	the same way at render time.
@@ -386,11 +386,15 @@ def has_data(component: Component, profile: str | None) -> bool | None:
 	"nothing to show") and, since 2026-11-27, THE RENDERER (empty_includes.include_has_data: a page
 	that carries the component loses its block when the check says False). So it must answer "does
 	this component draw something on this site NOW", never "should the generator propose it": a
-	check that also asks for a switch the page does not need would take a working block off a page."""
+	check that also asks for a switch the page does not need would take a working block off a page.
+
+	`values` holds the parameters one block gives it (parse_tag), and the check gets those it takes: a row of
+	one category is judged on that category. None: the component as it comes, for what is offered to a site."""
 	if not component.data_check:
 		return None
 	try:
-		return bool(frappe.get_attr(component.data_check)(profile))
+		check = frappe.get_attr(component.data_check)
+		return bool(check(profile, **frappe.get_newargs(check, values or {})))
 	except TypeError:
 		try:
 			return bool(frappe.get_attr(component.data_check)())

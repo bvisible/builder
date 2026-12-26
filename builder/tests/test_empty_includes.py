@@ -46,7 +46,7 @@ def photo():
 	return text("img", "", attributes={"src": "/files/shop.jpg"})
 
 
-def nothing(path):
+def nothing(path, tag=""):
 	# every include that draws a record finds it empty; any other is not a record include
 	return False if path.rsplit("/", 1)[-1] in DATA_CHECKS else None
 
@@ -179,7 +179,7 @@ class TestPruneEmptyIncludes(unittest.TestCase):
 		page = [box(box(text("p", "Hours"), include(HOURS)), box(text("p", "Write to us"), include(FORM)))]
 		before = copy.deepcopy(page)
 		self.assertEqual(
-			prune_empty_includes(page, lambda path: True if "opening_hours" in path else None), 0
+			prune_empty_includes(page, lambda path, tag: True if "opening_hours" in path else None), 0
 		)
 		self.assertEqual(page, before)
 

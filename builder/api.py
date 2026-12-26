@@ -396,7 +396,8 @@ def render_component_preview(text: str | None = None, page: str | None = None) -
 		# the page's own profile: a page of a secondary site draws that site's address, not the default one's
 		if page and frappe.db.exists("Builder Page", page):
 			frappe.get_cached_doc("Builder Page", page)._name_website_profile()
-		if components.has_data(component, getattr(frappe.local, "website_profile", None)) is False:
+		# //// Neoffice — judged with its own parameters, as the published page is (empty_includes)
+		if components.has_data(component, getattr(frappe.local, "website_profile", None), parsed[1]) is False:
 			return {"state": "empty", "html": ""}
 		return {"state": "ok", "html": render_template(tag, {})}
 	except Exception as e:
