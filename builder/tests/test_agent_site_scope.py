@@ -353,6 +353,9 @@ class TestTheOpenPageContext(unittest.TestCase):
 
 
 class FakePage(SimpleNamespace):
+	# //// Neoffice — a real document carries `flags` (publish_one reads `flags.reopened`); the stand-in needs it too
+	flags = SimpleNamespace(reopened=False)
+
 	def has_permission(self, ptype):
 		return True
 
