@@ -1151,6 +1151,8 @@ TEMPLATE_HUB_DOWN_KEY = "builder:template_hub_down"
 TEMPLATE_HUB_DOWN_SECONDS = 600
 TEMPLATE_HUB_ERROR_LOGGED_KEY = "builder:template_hub_error_logged"
 TEMPLATE_HUB_ERROR_LOG_SECONDS = 3600
+# //// Neoffice — added: seconds to reach the hub, then to wait for its answer (see hub_get_cached).
+TEMPLATE_HUB_TIMEOUT = (5, 20)
 
 
 def hub_url() -> str:
@@ -1159,14 +1161,22 @@ def hub_url() -> str:
 
 @redis_cache(ttl=600)
 def hub_get_cached(method: str, params_key: tuple):
-	# make_get_request (not builder's make_safe_get_request, which blocks private
-	# IPs and would reject a localhost hub). Trust = admin-set hub URL.
-	from frappe.integrations.utils import make_get_request
+	# not builder's make_safe_get_request, which blocks private IPs and would reject a
+	# localhost hub. Trust = admin-set hub URL.
+	# //// Neoffice — upstream calls frappe's make_get_request, which waits without a limit. The
+	# //// gallery is asked for at every opening of the editor: a hub that took the connection and
+	# //// said nothing held a web worker for two minutes, until gunicorn killed it
+	# //// (neoffice-maintenance#1970). Remove when upstream gives the call a time limit.
+	import requests
 
-	resp = make_get_request(
-		f"{hub_url()}/api/method/builder_hub.api.{method}", params=dict(params_key) or None
+	resp = requests.get(
+		f"{hub_url()}/api/method/builder_hub.api.{method}",
+		params=dict(params_key) or None,
+		timeout=TEMPLATE_HUB_TIMEOUT,
 	)
-	return resp.get("message") if resp else None
+	# //// Neoffice — what make_get_request did: a refusal is raised, the caller remembers the hub is down
+	resp.raise_for_status()
+	return resp.json().get("message")
 
 
 def hub_get(method: str, **params):
