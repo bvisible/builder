@@ -21,6 +21,7 @@ Ces règles s'appliquent à TOUT travail sur le Builder AI (chat, génération, 
 # Git Configuration
 
 ## Branch de production
+<!-- //// Neoffice — Frappe 15 is abandoned since 29.12.2026; renamed the branch/bench named here from version-15/old bench to version-16 (18de871ec "docs(rules): this app is worked on in version-16 and tried on Horus") -->
 - **Branche:** `version-16`
 - **Remote:** `origin` (bvisible)
 
@@ -33,6 +34,7 @@ Ces règles s'appliquent à TOUT travail sur le Builder AI (chat, génération, 
 ## Règles
 1. TOUJOURS push sur `origin`, JAMAIS sur `upstream`
 2. Pour sync: `git fetch upstream && git merge upstream/develop`
+<!-- //// Neoffice — Frappe 15 is abandoned since 29.12.2026; renamed the work branch named here from version-15/old bench to version-16 (18de871ec "docs(rules): this app is worked on in version-16 and tried on Horus") -->
 3. Branch de travail: `version-16`
 
 ## Build pipeline (commit-the-build)
@@ -41,6 +43,7 @@ Ces règles s'appliquent à TOUT travail sur le Builder AI (chat, génération, 
 
 ### Comment ça marche
 
+<!-- //// Neoffice — Frappe 15 is abandoned since 29.12.2026; renamed the push target named here from version-15/old bench to version-16 (18de871ec "docs(rules): this app is worked on in version-16 and tried on Horus") -->
 1. Modif d'un fichier source (`frontend/...`) en local → `git commit` → `git push origin version-16`. **Ne pas builder localement.**
 2. Le workflow `.github/workflows/build-frontend.yml` détecte le push, lance `yarn build` sur ubuntu-latest (~1-2 min) et commit les artefacts back avec un commit `[skip-build] frontend artifacts for <SHA>` (par `github-actions[bot]`).
 3. Sur les instances clients, le pipeline d'update fait `git pull` (ramène ton commit + le commit du bot). Quand `bench build --app builder` tourne, il appelle `yarn build` à la racine — **le `package.json` voit les artefacts déjà présents et skip vite** (gate). Plus d'OOM-kill.
