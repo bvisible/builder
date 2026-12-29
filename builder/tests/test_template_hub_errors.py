@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import frappe
+import requests
 from frappe.tests.utils import FrappeTestCase
 
 from builder import api
@@ -99,3 +100,18 @@ class TestAHubThatCannotAnswer(FrappeTestCase):
 			patch.object(api, "hub_get", return_value=groups),
 		):
 			self.assertEqual(api.get_template_groups(), groups)
+
+	def test_a_hub_that_says_nothing_does_not_hold_the_web_worker(self):
+		"""The call had no time limit: a hub that kept the connection open held the worker until gunicorn
+		killed it, two minutes later (neoffice-maintenance#1970)."""
+		answer = requests.Response()
+		answer.status_code = 200
+		answer.headers["content-type"] = "application/json"
+		answer._content = b'{"message": [{"group_name": "Landing pages"}]}'
+		with patch("requests.sessions.Session.send", return_value=answer) as send:
+			groups = api.hub_get("get_catalog", probe=frappe.generate_hash())
+
+		self.assertEqual(groups, [{"group_name": "Landing pages"}])
+		limit = send.call_args.kwargs.get("timeout")
+		self.assertIsNotNone(limit)
+		self.assertLessEqual(sum(limit), 30)
