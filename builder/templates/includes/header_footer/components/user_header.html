@@ -353,20 +353,28 @@
 	}
 
 	// Handle logout
+	// //// Neoffice — Frappe 16 signs a person out by POST alone: this asked by GET, was refused, and the click did nothing.
+	// //// With the token of the session where the page knows it. A page kept for every visitor may not, and is refused: Frappe's
+	// //// own page, never kept, signs out then.
+	const csrfToken = () => window.frappe?.csrf_token || window.commera_storefront_config?.csrf_token || '';
+
 	function handleLogout(e) {
 		e.preventDefault();
 
 		fetch('/api/method/logout', {
-			method: 'GET',
+			method: 'POST',
 			headers: {
 				'Accept': 'application/json',
-				'X-Requested-With': 'XMLHttpRequest'
+				'X-Requested-With': 'XMLHttpRequest',
+				'X-Frappe-CSRF-Token': csrfToken()
 			},
 			credentials: 'same-origin'
 		})
 		.then(response => {
 			if (response.ok) {
 				window.location.reload();
+			} else {
+				window.location.href = '/logout';
 			}
 		})
 		.catch(error => {
