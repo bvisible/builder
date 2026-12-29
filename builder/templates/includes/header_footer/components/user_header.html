@@ -371,11 +371,9 @@
 			credentials: 'same-origin'
 		})
 		.then(response => {
-			if (response.ok) {
-				window.location.reload();
-			} else {
-				window.location.href = '/logout';
-			}
+			// //// Neoffice — to the home page, as the shop's own sign-out does, in the language read: a page of the account
+			// //// asked again without a session answers « Not permitted ».
+			window.location.href = response.ok ? (window.__ml?.prefix || '') + '/' : '/logout';
 		})
 		.catch(error => {
 			console.error('Logout error:', error);

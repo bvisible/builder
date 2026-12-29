@@ -23,7 +23,7 @@ globalThis.document = {
 	querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, documentElement: element("html"),
 };
 globalThis.addEventListener = () => {};
-globalThis.location = { reload: () => went.push("reload"), set href(address) { went.push(address); } };
+globalThis.location = { set href(address) { went.push(address); } };
 const asked = [];
 globalThis.fetch = (url, options) => {
 	if (url === LOGOUT) asked.push([options.method, options.headers["X-Frappe-CSRF-Token"]]);
@@ -48,7 +48,11 @@ class TestSigningOutFromTheHeader(unittest.TestCase):
 		return json.loads(done.stdout)
 
 	def test_frappe_16_signs_out_by_post(self):
-		self.assertEqual({"asked": [["POST", ""]], "went": ["reload"]}, self.click(["POST"]))
+		self.assertEqual({"asked": [["POST", ""]], "went": ["/"]}, self.click(["POST"]))
+
+	def test_the_customer_is_led_to_the_home_page_of_their_language(self):
+		"""Asked again without a session, a page of the account answered « Not permitted »."""
+		self.assertEqual(["/de/"], self.click(["POST"], "window.__ml = { prefix: '/de' };")["went"])
 
 	def test_the_token_of_the_session_goes_with_it(self):
 		site = self.click(["POST"], "window.frappe = { csrf_token: 'site' };")
