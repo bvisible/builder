@@ -520,8 +520,26 @@ def sync_registry() -> dict:
 			kept[row.template_path] = row.name
 		else:
 			stale.append(row.name)
+	# //// Neoffice — a row bears the name of its component: one whose file moved (to another folder, or to the app that
+	# //// takes it over under the same name) still has its row, found by that name, and the row keeps its switch. Read as
+	# //// new, it was refused for a duplicate name, then the old row went as stale: the block was missing from the list
+	# //// until the next migrate, and one the site had turned off came back on.
+	path_of = {row["shortcode_name"].casefold(): path for path, row in wanted.items()}
+	for name in list(stale):
+		path = path_of.get(name.casefold())
+		if path and path not in kept:
+			kept[path] = name
+			stale.remove(name)
 
 	done = {"added": 0, "updated": 0, "removed": 0, "failed": 0}
+	# //// Neoffice — the rows nothing holds any more go first: one of them may bear the name a row below is about to take
+	for name in stale:
+		try:
+			frappe.delete_doc(REGISTRY, name, ignore_permissions=True, force=True)
+			done["removed"] += 1
+		except Exception:
+			done["failed"] += 1
+			frappe.log_error(f"Builder Shortcode: {name[:100]}", f"sync_registry could not remove this row:\n\n{frappe.get_traceback()}")
 	for index, (path, row) in enumerate(wanted.items()):
 		name = row["shortcode_name"]
 		# a fixed identifier: a savepoint named after the label broke on "The company's timeline" (an apostrophe), and the
@@ -556,13 +574,6 @@ def sync_registry() -> dict:
 				pass
 			done["failed"] += 1
 			frappe.log_error(f"Builder Shortcode: {name[:100]}", f"sync_registry could not write this row:\n\n{frappe.get_traceback()}")
-	for name in stale:
-		try:
-			frappe.delete_doc(REGISTRY, name, ignore_permissions=True, force=True)
-			done["removed"] += 1
-		except Exception:
-			done["failed"] += 1
-			frappe.log_error(f"Builder Shortcode: {name[:100]}", f"sync_registry could not remove this row:\n\n{frappe.get_traceback()}")
 	return done
 
 

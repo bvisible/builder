@@ -217,6 +217,49 @@ class TestTheRegistryReachesASite(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value(components.REGISTRY, CONTACT_FORM, "enabled"), 0)
 		self.assertEqual(frappe.db.count(components.REGISTRY, {"template_path": INCLUDE}), 1)
 
+	def test_a_block_whose_file_moved_keeps_its_row_and_its_switch(self):
+		"""The row is named after the block. A file moved in the code made a second row of the same name: refused, and the
+		first one removed after it, so the site lost the row and the choice written in it."""
+		sync_shortcodes()
+		frappe.db.set_value(
+			components.REGISTRY,
+			CONTACT_FORM,
+			{"enabled": 0, "template_path": "builder/templates/includes/moved/contact_form.html"},
+		)
+
+		done = sync_shortcodes_counts()
+
+		self.assertEqual((done["added"], done["updated"], done["removed"], done["failed"]), (0, 1, 0, 0))
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, CONTACT_FORM, "template_path"), INCLUDE)
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, CONTACT_FORM, "enabled"), 0)
+		self.assertNotIn(INCLUDE, [c.path for c in components.enabled_catalogue()])
+
+	def test_a_block_takes_the_name_a_row_of_no_component_still_bears(self):
+		"""A block renamed in the code to a name an outdated row holds: that row goes first, or the rename is refused."""
+		sync_shortcodes()
+		frappe.db.delete(components.REGISTRY, {"name": CONTACT_FORM})
+		for name, path, enabled in (
+			("Write to us", INCLUDE, 0),
+			(CONTACT_FORM, "builder/templates/includes/not_catalogued.html", 1),
+		):
+			frappe.get_doc(
+				{
+					"doctype": components.REGISTRY,
+					"shortcode_name": name,
+					"category": "Other",
+					"source_app": "builder",
+					"template_path": path,
+					"enabled": enabled,
+				}
+			).insert(ignore_permissions=True)
+
+		done = sync_shortcodes_counts()
+
+		self.assertEqual((done["added"], done["removed"], done["failed"]), (0, 1, 0))
+		self.assertFalse(frappe.db.exists(components.REGISTRY, "Write to us"))
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, CONTACT_FORM, "template_path"), INCLUDE)
+		self.assertEqual(frappe.db.get_value(components.REGISTRY, CONTACT_FORM, "enabled"), 0)
+
 	def test_what_the_catalogue_does_not_hold_is_removed(self):
 		"""A retired component, an include of the old fixture that was never a block (Order Summary needs a `doc`),
 		a row typed by hand: nothing reads them, and they looked like something."""

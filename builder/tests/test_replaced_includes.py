@@ -119,11 +119,11 @@ class TestTheSwitchOfATakenOverBlock(FrappeTestCase):
 		self.addCleanup(frappe.db.rollback)
 		frappe.db.delete(components.REGISTRY)
 
-	def make_old_row(self, enabled):
+	def make_old_row(self, enabled, name="Products carousel (webshop)"):
 		frappe.get_doc(
 			{
 				"doctype": components.REGISTRY,
-				"shortcode_name": "Products carousel (webshop)",
+				"shortcode_name": name,
 				"category": "Other",
 				"source_app": "webshop",
 				"template_path": OLD,
@@ -144,6 +144,21 @@ class TestTheSwitchOfATakenOverBlock(FrappeTestCase):
 
 		self.assertEqual(frappe.db.get_value(components.REGISTRY, {"template_path": NEW}, "enabled"), 0)
 		self.assertFalse(frappe.db.exists(components.REGISTRY, {"template_path": OLD}))
+
+	def test_a_block_taken_over_under_the_same_name_keeps_its_row(self):
+		"""The usual case (opening hours, carousels): both apps call the block the same."""
+		for enabled in (0, 1):
+			with self.subTest(enabled=enabled):
+				frappe.db.delete(components.REGISTRY)
+				self.make_old_row(enabled=enabled, name="Products carousel")
+
+				done = self.sync()
+
+				self.assertEqual(done["failed"], 0)
+				row = frappe.db.get_value(
+					components.REGISTRY, "Products carousel", ["template_path", "enabled"], as_dict=True
+				)
+				self.assertEqual(row, {"template_path": NEW, "enabled": enabled})
 
 	def test_a_block_left_on_stays_on(self):
 		self.make_old_row(enabled=1)
