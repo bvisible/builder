@@ -8,6 +8,7 @@ Every template that draws the chrome (Builder's pages, the shop's navbar and foo
 import frappe
 from frappe import _
 
+from builder.shop_routes import leads_to_no_shop
 from builder.site_menu.tree import tree
 
 LISTS = ("menu_items", "footer_links")
@@ -92,7 +93,8 @@ def footer_rows(nodes: list) -> list:
 
 
 def with_menus(config):
-	"""The configuration in hand with its lists taken from its menus; a list without a menu stays as written.
+	"""The configuration in hand with its lists taken from its menus; a list without a menu stays as written, but for an entry
+	that leads to a shop no longer there.
 
 	The document is the request's own copy, never saved afterwards. A menu that cannot be read costs the menu, never
 	the header: the flat list stays.
@@ -102,8 +104,12 @@ def with_menus(config):
 	try:
 		if header := config.get("header_menu"):
 			config.menu_items = tree(header)
+		elif config.get("menu_items"):
+			config.menu_items = [row for row in config.menu_items if not leads_to_no_shop(row.url)]
 		if footer := config.get("footer_menu"):
 			config.footer_links = footer_rows(tree(footer))
+		elif config.get("footer_links"):
+			config.footer_links = [row for row in config.footer_links if not leads_to_no_shop(row.url)]
 	except Exception:
 		frappe.log_error("Site menu: the chrome's menus could not be read", frappe.get_traceback())
 	return config

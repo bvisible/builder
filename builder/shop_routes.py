@@ -15,6 +15,15 @@ def get_listing_route() -> str:
 	return bridge.get("catalogue_url") or WEBSHOP_LISTING
 
 
+def leads_to_no_shop(url: str | None) -> bool:
+	"""Whether an address of the site is the shop's products list while no shop serves the site, and no page of its own has
+	that address: what leads there would open a page that does not exist."""
+	path = (url or "").split("?")[0].split("#")[0].strip("/")
+	if path != WEBSHOP_LISTING.strip("/") or has_shop():
+		return False
+	return not frappe.db.exists("Builder Page", {"route": path, "published": 1})
+
+
 def has_shop() -> bool:
 	"""Whether a shop serves this site: the webshop is installed, or a shop app answers for the header."""
 	try:

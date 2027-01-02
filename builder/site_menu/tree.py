@@ -3,6 +3,7 @@
 
 import frappe
 
+from builder.shop_routes import leads_to_no_shop
 from builder.site_menu import MAX_DEPTH, link_types
 from builder.translation import menu_label
 
@@ -44,7 +45,8 @@ def tree(menu: str) -> list:
 	rows = entries(menu)
 	gone = link_types.hidden(rows)
 	rows = [row for row in rows if row.name not in gone]
-	found = link_types.addresses(rows)
+	# The entry to a shop that no longer serves the site leads nowhere: not drawn, and back with the shop.
+	found = {name: url for name, url in link_types.addresses(rows).items() if not leads_to_no_shop(url)}
 	nodes = {
 		row.name: frappe._dict(
 			name=row.name,
