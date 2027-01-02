@@ -1,1 +1,0 @@
-export{I as slashCommands}from"../../../../../BuilderAIChatPanel~13-DHJH5oVO.js";

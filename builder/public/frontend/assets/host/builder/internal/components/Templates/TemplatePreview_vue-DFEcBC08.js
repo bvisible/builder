@@ -1,0 +1,1 @@
+export{n as default}from"../../../../../TemplateGallery~74-_5o09dTk.js";

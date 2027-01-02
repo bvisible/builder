@@ -1,0 +1,1 @@
+export{j as default}from"../../../../BlockPropertySections~11-ClO-B-rl.js";

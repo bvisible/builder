@@ -1,0 +1,1 @@
+export{tt as default}from"../../../../neofficeEditorItems~97-Duz-j6wB.js";
